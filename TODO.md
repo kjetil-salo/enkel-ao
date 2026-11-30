@@ -668,18 +668,9 @@ atskilt fra produksjonens navngitte volum), deler kun den skrivebeskyttede
 `shared-locations`-volumet med produksjon (så `LOCATION_DB_PATH` faktisk
 virker — bekreftet med treff på "Herdla" uten AO-innlogging). Deploy:
 `./deploy-staging-pi.sh` (kjører tester, rsync, `docker compose -f
-docker-compose.staging.yml up -d --build`). Cloudflare Tunnel-ingress lagt
-til i `/etc/cloudflared/config.yml` på Pi-en, DNS-CNAME opprettet via
-`cloudflared tunnel route dns`. Fly-staging (`enkel-ao-staging.fly.dev`)
-beholdes som i dag — ingen endring der.
-
-**Gotcha oppdaget under oppsettet:** `cloudflared tunnel route dns <navn>
-<hostname>` uten `--config` kan plukke opp feil tunnel hvis
-`~/.cloudflared/config.yml` (brukerens default) peker på en annen tunnel enn
-den som faktisk kjører fra `/etc/cloudflared/config.yml`. Bruk tunnelens
-fulle UUID (fra `cloudflared tunnel list`) i stedet for navnet for å unngå
-tvetydighet, og verifiser alltid `tunnelID=...` i kommandoens output stemmer
-med den tiltenkte tunnelen før du går videre.
+docker-compose.staging.yml up -d --build`). Trafikken kommer inn via en
+Cloudflare Tunnel på Pi-en; driftsdetaljene står i eierens egne driftsnotater.
+Fly-staging (`enkel-ao-staging.fly.dev`) beholdes som i dag — ingen endring der.
 
 ## 15. Fjern kråke-unntak i toCsv (~juli 2026)
 
