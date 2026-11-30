@@ -7,7 +7,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.66.0" />
+    <link rel="stylesheet" href="style.css?v=v1.66.1" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -57,6 +57,9 @@
           <a href="https://www.artsobservasjoner.no/UserAccount" target="_blank" rel="noopener"
             style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>
         </p>
+        <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;">
+          <a href="/vilkar.html" style="color:var(--accent,#3b82f6);text-decoration:underline;">Vilkår og personvern</a>
+        </p>
         <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
           Bruk e-postadressen til AO-kontoen din hvis du vil bruke AO3 når AO2 er nede.
         </p>
@@ -91,9 +94,9 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.66.0';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.66.1';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.66.0';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.66.1';
 
       applyTranslations();
       document.title = t('profile.page_title');
