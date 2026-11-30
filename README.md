@@ -119,8 +119,19 @@ Se [fly.toml](fly.toml) og [docs/deploy_strategy.md](docs/deploy_strategy.md) fo
 
 Forslag? Send en e-post til [k@vikebo.com](mailto:k@vikebo.com)!
 
-## Lisens
-Dette prosjektet er lisensiert under MIT-lisensen. Se [LICENSE](LICENSE) for detaljer.
+## Lisens, navn og bruk
+Koden er fri under MIT-lisensen (se [LICENSE](LICENSE)). Du kan bruke, endre, kjøre og videreutvikle
+den — også i en egen tjeneste — uten å spørre først. MIT krever at copyright-linja følger med koden.
+
+**Kreditering.** Bygger du videre på Enkel-AO, setter jeg stor pris på en synlig linje i appen, for
+eksempel på om-siden: «Basert på Enkel-AO av Kjetil Salomonsen». Ta også gjerne kontakt — jeg hjelper
+gjerne, og vil vite hvor koden havner. Dette er en oppfordring, ikke et lisenskrav.
+
+**Navnet.** En fork som kjører en offentlig tjeneste, skal ikke kalle seg bare «Enkel-AO». Brukerne må
+kunne se hvem som driver tjenesten, siden den håndterer observasjonene og AO-innloggingen deres.
+«Ditt navn, basert på Enkel-AO» er velkomment. Ugle-logoen følger samme regel.
+
+Bruksvilkår og personvern for tjenesten på ao.efugl.no står på [/vilkar.html](public/vilkar.html).
 
 ---
 
