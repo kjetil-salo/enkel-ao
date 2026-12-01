@@ -13,7 +13,7 @@ import {
   isGenericSubspeciesName,
   translateDedicatedSubspeciesToNynorsk,
   isHybridItem,
-} from './species-matcher.js?v=v1.68.2';
+} from './species-matcher.js?v=v1.69.0';
 
 export {
   searchSpecies,
