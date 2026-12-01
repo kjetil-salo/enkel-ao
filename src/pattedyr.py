@@ -121,9 +121,30 @@ def former_fra_rader(rader, ider):
     return ut
 
 
+def _rader_med_deling(boks, ao_base_url, dybde=0):
+    """ByBoundingBox, men delt i fire når AO3 svarer 400 (utsnittet er for stort for AO3).
+
+    Målt 01.12.2026: 0,58 × 0,10 grader ved Bergen ga «400 Bad Request».
+    """
+    import httpx
+    from src.api_handlers import _fetch_public_sites
+    try:
+        return _fetch_public_sites(boks, ao_base_url)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 400 or dybde >= 3:
+            raise
+    mx, my = (boks['min_x'] + boks['max_x']) / 2, (boks['min_y'] + boks['max_y']) / 2
+    rader = []
+    for b in ({'min_x': boks['min_x'], 'max_x': mx, 'min_y': boks['min_y'], 'max_y': my},
+              {'min_x': mx, 'max_x': boks['max_x'], 'min_y': boks['min_y'], 'max_y': my},
+              {'min_x': boks['min_x'], 'max_x': mx, 'min_y': my, 'max_y': boks['max_y']},
+              {'min_x': mx, 'max_x': boks['max_x'], 'min_y': my, 'max_y': boks['max_y']}):
+        rader.extend(_rader_med_deling(b, ao_base_url, dybde + 1))
+    return rader
+
+
 def hent_former(nord, sor, ost, vest, ider, ao_base_url):
     """Former for de oppgitte lokalitets-ID-ene i utsnittet. AO-feil gir tomt svar."""
-    from src.api_handlers import _fetch_public_sites
 
     nord, sor, ost, vest = (float(v) for v in (nord, sor, ost, vest))
     ider = {int(i) for i in ider if str(i).strip().isdigit()}
@@ -131,7 +152,7 @@ def hent_former(nord, sor, ost, vest, ider, ao_base_url):
             or nord - sor > _MAKS_BOKS_GRADER or ost - vest > _MAKS_BOKS_GRADER * 2):
         return {}
     try:
-        rader = _fetch_public_sites({'min_x': vest, 'max_x': ost, 'min_y': sor, 'max_y': nord}, ao_base_url)
+        rader = _rader_med_deling({'min_x': vest, 'max_x': ost, 'min_y': sor, 'max_y': nord}, ao_base_url)
         return former_fra_rader(rader, ider)
     except Exception as e:
         logger.warning(f'[PATTEDYR] Henting av former feilet: {e}')

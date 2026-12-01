@@ -154,14 +154,18 @@ export function lagKartvisning(valg) {
   async function hentFormer() {
     if (!valg.hentFormer || !kart || kart.getZoom() < MIN_ZOOM_FORMER) return;
     const b = kart.getBounds();
-    const mangler = sisteSites
+    const sites = sisteSites
       .filter(s => s.lat != null && b.contains([s.lat, s.lon]) && !former.has(String(s.id)))
-      .map(s => String(s.id));
-    if (!mangler.length) return;
+      .slice(0, 200);
+    if (!sites.length) return;
+    const mangler = sites.map(s => String(s.id));
     const nr = ++formNr;
+    // Stramt rundt lokalitetene, ikke hele utsnittet: AO3 avviser for store utsnitt
+    const margin = 0.003;
     const svar = await valg.hentFormer({
-      north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest(),
-    }, mangler.slice(0, 200));
+      north: Math.max(...sites.map(s => s.lat)) + margin, south: Math.min(...sites.map(s => s.lat)) - margin,
+      east: Math.max(...sites.map(s => s.lon)) + margin, west: Math.min(...sites.map(s => s.lon)) - margin,
+    }, mangler);
     if (!svar) return;  // feil: prøv igjen ved neste panorering
     for (const id of mangler) former.set(id, svar[id] || {});
     if (nr === formNr) tegn(sisteSites);

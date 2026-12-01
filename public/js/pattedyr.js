@@ -15,7 +15,7 @@ import {
 } from './api.js?v=v1.67.1';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKartvisning } from './pattedyr-kart.js?v=p9'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js?v=p10'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -89,6 +89,15 @@ export function lagFunn(v) {
     if (verdi && String(verdi).trim()) funn[felt] = String(verdi).trim();
   }
   return { funn };
+}
+
+/** Melding når AO2-innloggingen mangler. E-postkontoer (AO3) får en egen forklaring. */
+export function ao2Mangler(brukernavn, handling) {
+  if (String(brukernavn || '').includes('@')) {
+    return `Innlogging med e-post (AO3) støttes ikke for pattedyr ennå, så du kan ikke ${handling}. `
+      + 'Logg inn med brukernavnet ditt på Artsobservasjoner på profilsiden i stedet.';
+  }
+  return 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.';
 }
 
 export function formaterTid(iso) {
@@ -271,11 +280,12 @@ function visLokaliteter(tilstand = 'klar') {
 
 async function hentLokaliteter() {
   visLokaliteter(alleLokaliteter().length ? 'klar' : 'laster');
-  const ok = await ensureAoTokens();
-  // Hent egne private på nytt hver gang siden åpnes, selv om cachen ser fersk ut. Cachen kan
-  // inneholde bare én lokalitet: var den tom da en lokalitet ble opprettet, skriver
-  // createAoSite() i api.js en «fersk» cache med bare den nye (sett på telefon 01.12.2026).
-  const fersk = ok && await fetchAndCachePrivateSites();
+  await ensureAoTokens();
+  // Hent egne private på nytt hver gang siden åpnes, selv om cachen ser fersk ut (den kunne
+  // før v1.67.1 inneholde bare én lokalitet, se createAoSite() i api.js).
+  // IKKE betinget av ensureAoTokens(): den krever AO2-innlogging, mens hentingen selv går
+  // via AO3 for e-postkontoer der AO2-innloggingen avvises (Espen, 01.12.2026).
+  const fersk = await fetchAndCachePrivateSites();
   visLokaliteter(fersk || hasFreshPrivateSitesCache() || alleLokaliteter().length ? 'klar' : 'feil');
 }
 
@@ -327,7 +337,7 @@ async function opprettLokalitet(navn, lat, lon, noyaktighet) {
   // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
   // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
   try {
-    if (!(await ensureAoTokens())) return { feil: 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.' };
+    if (!(await ensureAoTokens())) return { feil: ao2Mangler(localStorage.getItem('ao_username'), 'opprette lokaliteter') };
     let svar = await createAoSite(navn, lat, lon, noyaktighet);
     if (!svar.success && /utløpt|innlogget|login/i.test(svar.message || svar.error || '')
         && await loggInnMedLagretLegitimasjon('pattedyr-lokalitet')) {
@@ -523,7 +533,12 @@ async function send() {
   let forespørselSendt = false;
   try {
     if (!(await ensureAoTokens())) {
-      visBoks('pd-send-status', sendeKvittering({ needsLogin: true }, liste));
+      const brukernavn = localStorage.getItem('ao_username');
+      visBoks('pd-send-status', String(brukernavn || '').includes('@')
+        ? { type: 'feil', tittel: 'Kan ikke sende med e-postinnlogging ennå.',
+          tekst: `${ao2Mangler(brukernavn, 'sende pattedyr')} Ingenting er sendt, og lista er beholdt.`,
+          lenke: { href: '/profil.html', tekst: 'Til profilsiden' } }
+        : sendeKvittering({ needsLogin: true }, liste));
       return;
     }
     forespørselSendt = true;

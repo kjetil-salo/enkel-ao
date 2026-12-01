@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering, etterSending, huskBrukt } from '../../public/js/pattedyr.js';
+import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering, etterSending, huskBrukt, ao2Mangler } from '../../public/js/pattedyr.js';
 
 const RÅDYR = { taxonId: 205990, taxonName: 'Rådyr' };
 const LOK = { id: 3654379, name: 'Testpunkt' };
@@ -87,7 +87,7 @@ it('formaterTid viser norsk dato og klokkeslett', () => {
 });
 
 describe('kjerneområde', async () => {
-  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p9');
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p10');
   it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
     const sites = [
       { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
@@ -177,7 +177,7 @@ describe('kartdata', async () => {
 });
 
 describe('formFor (polygon foran radius, som fuglekartet)', async () => {
-  const { formFor } = await import('../../public/js/pattedyr-kart.js?v=p9');
+  const { formFor } = await import('../../public/js/pattedyr-kart.js?v=p10');
 
   it('bruker hentet polygon først', () => {
     const poly = [[60, 5], [60, 5.1], [60.1, 5.1]];
@@ -194,4 +194,9 @@ describe('formFor (polygon foran radius, som fuglekartet)', async () => {
     expect(formFor({ acc: 50 }, {})).toEqual({ radius: 50 });
     expect(formFor({}, {})).toBeNull();
   });
+});
+
+it('e-postkontoer (AO3) får en egen forklaring når AO2-innloggingen mangler', () => {
+  expect(ao2Mangler('espen@eksempel.no', 'sende pattedyr')).toMatch(/e-post \(AO3\).*sende pattedyr/);
+  expect(ao2Mangler('kjetils', 'sende pattedyr')).toMatch(/Logg inn på nytt/);
 });

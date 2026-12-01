@@ -206,3 +206,18 @@ def test_hent_former_krever_ider_og_lite_utsnitt(monkeypatch):
 def test_hent_former_ao_feil_gir_tomt(monkeypatch):
     monkeypatch.setattr('src.api_handlers._fetch_public_sites', Mock(side_effect=RuntimeError('nede')))
     assert hent_former(60.52, 60.50, 5.36, 5.32, ['1'], 'https://x') == {}
+
+
+def test_hent_former_deler_utsnittet_naar_ao3_svarer_400(monkeypatch):
+    import httpx
+    kall = []
+
+    def ao(bbox, url):
+        kall.append(bbox)
+        if len(kall) == 1:
+            raise httpx.HTTPStatusError('for stort', request=Mock(), response=Mock(status_code=400))
+        return [{'id': 1, 'isPolygon': False, 'accuracy': 30}]
+    monkeypatch.setattr('src.api_handlers._fetch_public_sites', ao)
+    former = hent_former(60.56, 60.45, 5.65, 5.06, ['1'], 'https://x')
+    assert len(kall) == 5
+    assert former == {1: {'polygon': None, 'radius': 30.0}}
