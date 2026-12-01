@@ -1,9 +1,9 @@
 /**
  * Fullskjermkart for pattedyrsiden. Samme mønster som fuglekartet (map.html), men lite og
  * uavhengig av map.js:
- * - lokalitetene for kartutsnittet hentes fra AO når man panorerer (via siden, se
- *   `hentLokaliteter`). AO svarer med det rapportkartet viser for pattedyr, altså egne
- *   lokaliteter og andres offentlige for andre artsgrupper, men ikke allmenne fuglelokaliteter
+ * - viser bare brukerens egne lokaliteter. Pattedyr rapporteres på egne lokaliteter; allmenne
+ *   lokaliteter i AO gjelder bare fugl (AOs ordliste). Lista hentes på nytt av siden hver
+ *   gang den åpnes, så kartet viser det som faktisk ligger på kontoen
  * - navn vises på kartet når man er zoomet inn nok til at de ikke dekker alt
  * - trykk på en lokalitet åpner en boble med «Velg denne», slik at et bomtrykk ikke velger
  * - «+» setter en nål (på GPS-posisjonen hvis den finnes) som kan dras eller flyttes med et
@@ -14,7 +14,6 @@
 
 const FLISER_TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 const FLISER_GRAA = 'https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png';
-const MIN_ZOOM_HENTING = 12;   // utenfor dette blir utsnittet for stort å be AO om
 const MIN_ZOOM_NAVN = 14;
 
 /**
@@ -33,12 +32,6 @@ export function kjerneområde(sites) {
   return naer.length ? naer : sites;
 }
 
-/** Slå sammen AO-svaret med egne lokaliteter fra cachen; AO vinner ved samme id. */
-export function slåSammen(aoSites, egne) {
-  const ider = new Set(aoSites.map(s => String(s.id)));
-  return [...aoSites, ...egne.filter(s => !ider.has(String(s.id)))];
-}
-
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -50,7 +43,6 @@ function avstandTekst(m) {
 
 /**
  * @param {object} valg
- * @param {(bbox) => Promise<{sites: Array, feil?: string}>} valg.hentLokaliteter
  * @param {() => Array} valg.egne  brukerens egne lokaliteter fra cachen
  * @param {() => ({lat, lon, acc}|null)} valg.posisjon
  * @param {(navn, lat, lon, noyaktighet) => Promise<{site?: object, feil?: string}>} valg.opprett
@@ -66,8 +58,6 @@ export function lagKartvisning(valg) {
   let nål = null;
   let nøyaktighetSirkel = null;
   let pinModus = false;
-  let hentTimer = null;
-  let hentNr = 0;
   let sisteSites = [];
   let valgtId = null;
   let forrigeFokus = null;
@@ -82,7 +72,7 @@ export function lagKartvisning(valg) {
     const graa = L.tileLayer(FLISER_GRAA, { maxZoom: 18, attribution: '© Kartverket' });
     L.control.layers({ 'Topografisk': topo, 'Gråtone': graa }, null, { position: 'bottomleft' }).addTo(kart);
     lag = L.layerGroup().addTo(kart);
-    kart.on('moveend', planleggHenting);
+    kart.on('moveend', oppdater);
     kart.on('zoomend', () => tegn(sisteSites));
     kart.on('click', e => { if (pinModus) settNål(e.latlng.lat, e.latlng.lng); });
     return true;
@@ -96,16 +86,15 @@ export function lagKartvisning(valg) {
     const pos = valg.posisjon();
     for (const s of sites) {
       if (s.lat == null || s.lon == null) continue;
-      const egen = Boolean(s.isPrivate || s.egen);
       const valgt = String(s.id) === String(valgtId);
-      const farge = valgt ? '#f59e0b' : egen ? '#eab308' : '#16a34a';
+      const farge = valgt ? '#f59e0b' : '#2563eb';
       const åpne = ev => {
         L.DomEvent.stopPropagation(ev);
         if (pinModus) return;
         const avstand = pos ? avstandTekst(kart.distance([pos.lat, pos.lon], [s.lat, s.lon])) : '';
         const innhold = document.createElement('div');
-        innhold.innerHTML = `<strong>${egen ? '★ ' : ''}${esc(s.name)}</strong>
-          <div style="font-size:0.8rem;opacity:0.8;">${egen ? 'Din private lokalitet' : 'Offentlig lokalitet'}${avstand ? ` · ${avstand}` : ''}</div>
+        innhold.innerHTML = `<strong>${esc(s.name)}</strong>
+          ${avstand ? `<div style="font-size:0.8rem;opacity:0.8;">${avstand}</div>` : ''}
           <button type="button" class="pd-popup-velg">Velg denne</button>`;
         innhold.querySelector('button').addEventListener('click', () => { lukk(); valg.vedValgt(s); });
         L.popup({ offset: [0, -6] }).setLatLng([s.lat, s.lon]).setContent(innhold).openOn(kart);
@@ -116,39 +105,22 @@ export function lagKartvisning(valg) {
         radius: valgt ? 10 : 8, weight: 2, color: '#fff', fillColor: farge, fillOpacity: 0.95,
       }).on('click', åpne).addTo(lag);
       if (visNavn) {
-        prikk.bindTooltip(`${egen ? '★ ' : ''}${esc(s.name)}`, {
+        prikk.bindTooltip(esc(s.name), {
           permanent: true, direction: 'right', offset: [10, 0], className: 'pd-navn',
         });
       }
     }
   }
 
-  function planleggHenting() {
-    clearTimeout(hentTimer);
-    hentTimer = setTimeout(hent, 500);
-  }
-
-  async function hent() {
+  function oppdater() {
     if (!kart) return;
-    const nr = ++hentNr;
-    const b = kart.getBounds();
-    const egne = valg.egne().filter(s => s.lat != null && b.contains([s.lat, s.lon])).map(s => ({ ...s, egen: true }));
-    if (kart.getZoom() < MIN_ZOOM_HENTING) {
-      sisteSites = egne;
-      tegn(sisteSites);
-      status('Zoom inn for å se alle lokaliteter du kan bruke. Viser bare dine egne.');
-      return;
-    }
-    status('Henter lokaliteter fra Artsobservasjoner …');
-    const svar = await valg.hentLokaliteter({
-      north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest(),
-    });
-    if (nr !== hentNr) return;
-    sisteSites = slåSammen(svar.sites || [], egne);
+    sisteSites = valg.egne();
     tegn(sisteSites);
-    if (svar.feil) status(svar.feil);
-    else if (!sisteSites.length) status('Ingen lokaliteter her. Trykk + for å lage en ny.');
-    else status(`${sisteSites.length} lokaliteter. Trykk på en for å velge den.`);
+    const b = kart.getBounds();
+    const her = sisteSites.filter(s => s.lat != null && b.contains([s.lat, s.lon])).length;
+    if (!sisteSites.length) status('Du har ingen egne lokaliteter ennå. Trykk + for å lage en.');
+    else if (!her) status('Ingen av lokalitetene dine her. Trykk + for å lage en ny.');
+    else status(`${her} av lokalitetene dine her. Trykk på en for å velge den.`);
   }
 
   // ---------- Ny lokalitet ----------
@@ -249,7 +221,7 @@ export function lagKartvisning(valg) {
     else if (egne.length) kart.fitBounds(kjerneområde(egne).map(s => [s.lat, s.lon]), { padding: [30, 30], maxZoom: 15 });
     else kart.setView([64.5, 11], 5);
     visMeg(pos);
-    planleggHenting();
+    oppdater();
     $('pd-kv-lukk').focus({ preventScroll: true });
   }
 

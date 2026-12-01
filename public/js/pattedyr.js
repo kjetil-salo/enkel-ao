@@ -15,7 +15,7 @@ import {
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKartvisning } from './pattedyr-kart.js?v=p6'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js?v=p8'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -270,10 +270,13 @@ function visLokaliteter(tilstand = 'klar') {
 }
 
 async function hentLokaliteter() {
-  visLokaliteter('laster');
+  visLokaliteter(alleLokaliteter().length ? 'klar' : 'laster');
   const ok = await ensureAoTokens();
-  // ensureAoTokens svelger feil; en fersk cache er det som sier at hentingen faktisk lyktes
-  visLokaliteter(ok && hasFreshPrivateSitesCache() ? 'klar' : (alleLokaliteter().length ? 'klar' : 'feil'));
+  // Hent egne private på nytt hver gang siden åpnes, selv om cachen ser fersk ut. Cachen kan
+  // inneholde bare én lokalitet: var den tom da en lokalitet ble opprettet, skriver
+  // createAoSite() i api.js en «fersk» cache med bare den nye (sett på telefon 01.12.2026).
+  const fersk = ok && await fetchAndCachePrivateSites();
+  visLokaliteter(fersk || hasFreshPrivateSitesCache() || alleLokaliteter().length ? 'klar' : 'feil');
 }
 
 function vedLokalitetValgt() {
@@ -307,35 +310,6 @@ function hentPosisjon() {
     visLokaliteter();
     kartvisning?.visMeg(state.posisjon);
   }, () => { state.gpsFeil = true; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-}
-
-function aoHoder() {
-  const t = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  const h = {};
-  if (t.loginToken) h['X-AO-Login-Token'] = t.loginToken;
-  if (t.authCookie) h['X-AO-Auth-Cookie'] = t.authCookie;
-  if (t.userId) h['X-AO-User-Id'] = t.userId;
-  const brukernavn = localStorage.getItem('ao_username');
-  if (brukernavn) h['X-AO-Username'] = brukernavn;
-  return h;
-}
-
-/** Lokaliteter AO godtar for pattedyr i kartutsnittet. */
-async function hentKartLokaliteter(bbox) {
-  const spør = async () => {
-    const resp = await fetch(`/api/pattedyr/lokaliteter?${new URLSearchParams(bbox)}`, { headers: aoHoder() });
-    return resp.json();
-  };
-  try {
-    if (!(await ensureAoTokens())) return { sites: [], feil: 'Du er ikke innlogget på Artsobservasjoner. Viser bare dine egne.' };
-    let svar = await spør();
-    if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-kart')) svar = await spør();
-    oppdaterAoTokensFraRespons(svar);
-    if (svar.needsLogin) return { sites: [], feil: 'Innloggingen mot Artsobservasjoner er utløpt. Viser bare dine egne.' };
-    return { sites: svar.sites || [] };
-  } catch {
-    return { sites: [], feil: 'Fikk ikke kontakt med Artsobservasjoner. Viser bare dine egne.' };
-  }
 }
 
 async function opprettLokalitet(navn, lat, lon, noyaktighet) {
@@ -607,7 +581,6 @@ async function init() {
   });
 
   kartvisning = lagKartvisning({
-    hentLokaliteter: hentKartLokaliteter,
     egne: () => getCachedPrivateSites(),
     posisjon: () => state.posisjon,
     oppdaterPosisjon: hentPosisjon,

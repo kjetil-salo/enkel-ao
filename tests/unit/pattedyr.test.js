@@ -87,7 +87,7 @@ it('formaterTid viser norsk dato og klokkeslett', () => {
 });
 
 describe('kjerneområde', async () => {
-  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p6');
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p8');
   it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
     const sites = [
       { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
@@ -165,14 +165,6 @@ describe('lagFunn peker på feltet som er feil', () => {
 });
 
 describe('kartdata', async () => {
-  const { slåSammen } = await import('../../public/js/pattedyr-kart.js?v=p6');
-
-  it('slår sammen AO-svaret med egne, AO vinner ved samme id', () => {
-    const ao = [{ id: 1, name: 'Fra AO' }, { id: 2, name: 'Offentlig' }];
-    const egne = [{ id: 1, name: 'Fra cache' }, { id: 3, name: 'Bare egen' }];
-    expect(slåSammen(ao, egne).map(s => s.name)).toEqual(['Fra AO', 'Offentlig', 'Bare egen']);
-  });
-
   it('husker brukte lokaliteter nyeste først, uten dubletter og maks 20', () => {
     let brukte = [];
     for (let i = 0; i < 25; i++) brukte = huskBrukt(brukte, { id: i, name: `L${i}`, lat: 60, lon: 5, ekstra: 'x' });

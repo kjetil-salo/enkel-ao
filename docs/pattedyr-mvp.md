@@ -47,22 +47,19 @@ skriver da en «fersk» cache med bare den nye). Hovedappens fuglekart har samme
 Nå følger kartet mønsteret fra fuglekartet (`map.html`):
 
 - **Fullskjerm**, åpnet med «🗺️ Kart» ved lokalitetsfeltet. Tilbake-knappen og Escape lukker.
-- **Lokalitetene hentes fra AO for kartutsnittet** når man panorerer
-  (`GET /api/pattedyr/lokaliteter?north&south&east&west`, auth i `X-AO-*`-headers).
-  Serveren spør `/Map/GetSitesGeoJson` med `speciesGroupId=11`, samme kall som AOs eget
-  rapportkart gjør for pattedyr. Svaret er derfor det AO godtar for pattedyr: egne
-  lokaliteter og andres offentlige for andre artsgrupper, ikke allmenne fuglelokaliteter.
-  Egne fra cachen flettes inn. Under zoom 12 hentes ingenting, og et utsnitt større enn
-  0,5 grader avvises på serveren.
+- **Kartet viser bare brukerens egne lokaliteter.** Pattedyr rapporteres på egne lokaliteter;
+  allmenne lokaliteter i AO gjelder bare fugl. Lista (`ao_private_sites`) hentes på nytt
+  hver gang siden åpnes (`fetchAndCachePrivateSites()`), uansett om cachen ser fersk ut.
+- To andre kilder ble prøvd og forkastet 01.12.2026: AO2 `/Map/GetSitesGeoJson` med
+  `speciesGroupId=11` (slik AOs rapportkart gjør) svarte HTTP 200 med tom kropp for alle
+  artsgrupper. Offentlige lokaliteter for andre artsgrupper (AO3 `ByBoundingBox` minus
+  fuglebasen) ble fjernet igjen fordi det er usikkert om AO godtar pattedyr på dem.
 - Navn vises fra zoom 14. Trykk åpner en boble med «Velg denne», så et bomtrykk ikke velger.
-  Egne er gule med ★, andre grønne.
 - **«+»** setter en nål som kan dras, på GPS-posisjonen hvis den er i utsnittet. Panelet
   nederst tar navn og nøyaktighet (25–500 m, med sirkel i kartet).
-- Lokaliteter valgt i kartet som ikke er egne, huskes i `pattedyr_brukte_lokaliteter_v1`
-  (maks 20), så de kan velges igjen i lista uten kartet.
+- En nyopprettet lokalitet som ennå ikke er i cachen, huskes i
+  `pattedyr_brukte_lokaliteter_v1` (maks 20), så den kan velges i lista med en gang.
 
-Feltnavnene i `GetSitesGeoJson`-svaret er ikke dokumentert av AO. `les_geojson_lokaliteter()`
-prøver flere navn og logger egenskapene én gang (`[PATTEDYR] GetSitesGeoJson-egenskaper`).
 
 ## Hva som er med og ikke med
 
