@@ -549,7 +549,102 @@ def _refresh_with_logintoken(login_token: str, user_id: str) -> tuple:
         return None, None
 
 
+# Husker en fornyelse kort, nøklet på hashen av logintokenet som KOM INN + klient-IP
+# + brukernavn (uten brukernavnet kunne en forespørsel uten X-AO-Username, som ikke
+# får prøve passordfallbacket, låse ute en med brukernavn i feil-TTL-en).
+#
+# AO godtar et logintoken til nøyaktig én stille revival og roterer det. Kommer
+# samme gamle token inn på nytt rett etterpå, avviser AO det. Feltmålt 30.11.2026:
+# samme telefon sendte to forespørsler med samme token ett sekund fra hverandre
+# (to sideinnlastinger — den første ble forlatt mens svaret med det nye tokenet
+# var på vei). Den første fornyelsen lyktes, den andre ble avvist og måtte reddes
+# av lagret passord. Uten passordfallbacket ville brukeren blitt logget ut.
+# Verifisert mot ekte AO 01.12.2026: brukt token avvises, gjenbruk virker, og
+# kjeden av roterte tokens brytes ikke.
+#
+# Med denne cachen får andre forespørsel det SAMME nye tokenet og samme cookie,
+# uten et nytt kall til AO. Avveininger:
+# - Et token AO allerede har rotert bort, gir en gyldig sesjon i inntil
+#   _FORNYELSE_TTL_SEK til. Derfor kort TTL (feltvinduet var ett sekund), og
+#   nøkkelen inkluderer IP-en: samme token fra en annen IP får ingen gjenbruk og
+#   oppfører seg som før. Gjelder trafikk via Cloudflare (CF-Connecting-IP); direkte
+#   trafikk fra tailnet/LAN ser lik ut (Docker-gatewayen), og regnes som betrodd.
+# - Gjenbruk logges med egen tagg, [AUTH-RELOGIN-GJENBRUK], og ikke som
+#   [AUTH-RELOGIN-RESULT], slik at RESULT/REQUIRED-tellingen i målingene ikke forskyves.
+# - Et mislykket utfall huskes i _FORNYELSE_FEIL_TTL_SEK, slik at forespørsler
+#   som ventet i køen ikke prøver AO hver for seg når AO er treg eller nede.
+# - Bare hashen lagres, aldri tokenet, og bare i minnet.
+_FORNYELSE_TTL_SEK = 60
+_FORNYELSE_FEIL_TTL_SEK = 15
+_fornyelser: dict = {}  # nøkkel -> (utløper_ts, auth_cookie, nytt_logintoken)
+_fornyelse_lock = threading.Lock()
+# Én lås per nøkkel som er i bruk akkurat nå, så SAMTIDIGE forespørsler med samme
+# token venter på hverandre. Ryddes når siste venter er ferdig; ulike tokens
+# blokkerer aldri hverandre.
+_fornyelse_aktive: dict = {}  # nøkkel -> [Lock, antall_brukere]
+
+
+def _naa() -> float:
+    return time.time()
+
+
+def _hent_husket_fornyelse(nokkel: str):
+    with _fornyelse_lock:
+        treff = _fornyelser.get(nokkel)
+        if treff and treff[0] > _naa():
+            return treff[1], treff[2]
+        _fornyelser.pop(nokkel, None)
+        return None
+
+
+def _husk_fornyelse(nokkel: str, auth_cookie, nytt_token):
+    naa = _naa()
+    ttl = _FORNYELSE_TTL_SEK if auth_cookie else _FORNYELSE_FEIL_TTL_SEK
+    with _fornyelse_lock:
+        for k in [k for k, v in _fornyelser.items() if v[0] <= naa]:
+            del _fornyelser[k]
+        _fornyelser[nokkel] = (naa + ttl, auth_cookie, nytt_token)
+
+
 def _full_relogin(user_id: str, login_token: str = None, username: str = None, client_ip: str = None) -> tuple:
+    """Fornyer session, men gjenbruker en fornyelse som nettopp er gjort for samme token.
+
+    Se `_fornyelser` over for hvorfor. Uten logintoken er det ingenting å nøkle på,
+    og fornyelsen gjøres som før.
+    """
+    if not login_token:
+        return _full_relogin_uten_cache(user_id, login_token, username, client_ip)
+
+    nokkel = _token_hash(f'{login_token}|{client_ip or ""}|{(username or "").lower()}')
+    with _fornyelse_lock:
+        aktiv = _fornyelse_aktive.setdefault(nokkel, [threading.Lock(), 0])
+        aktiv[1] += 1
+    try:
+        with aktiv[0]:
+            husket = _hent_husket_fornyelse(nokkel)
+            if husket:
+                if husket[0]:
+                    logger.info(
+                        f'[AUTH-RELOGIN-GJENBRUK] Gjenbrukte fornyelse for samme logintoken (user_id={user_id}, '
+                        f'ip={client_ip}, logintoken={mask_token(login_token)}, nytt logintoken: {mask_token(husket[1])})'
+                    )
+                else:
+                    logger.warning(
+                        f'[AUTH-RELOGIN-GJENBRUK] Gjenbrukte mislykket fornyelse for samme logintoken, prøvde ikke AO '
+                        f'igjen (user_id={user_id}, ip={client_ip}, logintoken={mask_token(login_token)}) — bruker må logge inn manuelt'
+                    )
+                return husket
+            resultat = _full_relogin_uten_cache(user_id, login_token, username, client_ip)
+            _husk_fornyelse(nokkel, *resultat)
+            return resultat
+    finally:
+        with _fornyelse_lock:
+            aktiv[1] -= 1
+            if aktiv[1] == 0:
+                _fornyelse_aktive.pop(nokkel, None)
+
+
+def _full_relogin_uten_cache(user_id: str, login_token: str = None, username: str = None, client_ip: str = None) -> tuple:
     """Fornyer session. Prøver logintoken først, deretter credentials fra disk.
 
     `username` (brukerens AO-innloggingsnavn, sendt av klienten som `X-AO-Username`)

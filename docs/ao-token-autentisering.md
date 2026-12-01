@@ -1,3 +1,33 @@
+# ⚠️ KORREKSJON 8 (2026-12-01): samme token kom inn to ganger — den andre ble avvist av AO
+
+**Funn i prod (22.11–01.12, eierens egen konto holdt utenfor):** passordfallbacket reddet 4
+hendelser på 3 brukere. To av dem var samme telefon som sendte to forespørsler med SAMME
+logintoken ett sekund fra hverandre. Første fornyelse lyktes og roterte tokenet; den andre
+kom med det gamle og ble avvist av AO. Innenfor én side samler `fetchAndCachePrivateSites()`
+slike kall til ett, så mønsteret betyr to sideinnlastinger: den første ble forlatt mens
+svaret med det nye tokenet var på vei, og telefonen fikk det aldri.
+
+**Rettelse:** `_full_relogin()` husker utfallet kort (`_fornyelser` i `src/api_handlers.py`),
+nøklet på sha256 av innkommende token + klient-IP + brukernavn:
+- Vellykket fornyelse gjenbrukes i 60 s (`_FORNYELSE_TTL_SEK`): andre forespørsel får samme
+  nye token og cookie uten et nytt AO-kall.
+- Mislykket utfall huskes i 15 s (`_FORNYELSE_FEIL_TTL_SEK`), så forespørsler som ventet ikke
+  prøver AO hver for seg når AO er treg.
+- Én lås per nøkkel: samtidige forespørsler med samme token venter på hverandre.
+- Gjenbruk logges som `[AUTH-RELOGIN-GJENBRUK]`, ikke `[AUTH-RELOGIN-RESULT]`, så
+  RESULT/REQUIRED-tellingen fra korreksjon 5–7 er sammenlignbar som før.
+
+**Verifisert mot ekte AO 01.12.2026 (testkonto, kun lesekall):** samme token to ganger og to
+parallelle kall ga ett AO-kall og samme roterte token; etter omstart (tom cache) avviste AO
+de brukte tokenene, mens det nyeste fortsatt kunne fornyes. Kjeden brytes ikke.
+
+**Avveining:** et token AO allerede har rotert bort, gir en gyldig sesjon i inntil 60 s til,
+fra samme IP. IP-skillet gjelder trafikk via Cloudflare; tailnet/LAN ser likt ut.
+
+**Ikke dekket:** `/api/ao-refresh` (server.py) gjør sin egen revival utenom denne cachen.
+
+---
+
 # ⚠️ KORREKSJON 7 (2026-11-20): rå aggregert revival-rate undervurderer fiksen — «dødfødte» pre-fiks-tokens må flushes først
 
 > **Deployet 20.11.2026 (uten versjonsbump — ren backend-logging, ingen atferdsendring):**
