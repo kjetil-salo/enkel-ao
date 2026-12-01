@@ -56,6 +56,13 @@ OSLO = ZoneInfo('Europe/Oslo')
 
 RUNDE_SEK = 600          # en runde hvert 10. minutt
 ANTALL_SPOR = 3          # hver bruker sjekkes i hver tredje runde = 2 ganger i timen
+
+# Testmodus, KUN for staging: AO_MELDINGSVAKT_TEST_MIN=8 gir én runde hvert 8. minutt
+# der alle sjekkes. Settes aldri i prod — der gjelder trafikkavtalen over (2/time).
+_TEST_MIN = int(os.environ.get('AO_MELDINGSVAKT_TEST_MIN') or 0)
+if _TEST_MIN > 0:
+    RUNDE_SEK = _TEST_MIN * 60
+    ANTALL_SPOR = 1
 SPREDNING_SEK = 300      # kallene i en runde spres over de første 5 minuttene
 PUSH_FRA_TIME = 6
 PUSH_TIL_TIME = 23
@@ -453,7 +460,8 @@ def start():
                 logger.warning(f'[MELDINGSVAKT] Runde feilet: {type(e).__name__}: {e}')
 
     threading.Thread(target=loop, daemon=True, name='ao-meldingsvakt').start()
-    logger.info('[MELDINGSVAKT] Startet (beta)')
+    logger.info('[MELDINGSVAKT] Startet (beta)'
+                + (f' — TESTMODUS: alle sjekkes hvert {_TEST_MIN}. minutt' if _TEST_MIN > 0 else ''))
 
 
 try:
