@@ -13,6 +13,7 @@ importmarkør. Fuglekoden røres ikke.
 """
 
 import logging
+import os
 
 from src.ao_import import observations_to_csv
 
@@ -162,6 +163,41 @@ def les_geojson_lokaliteter(data):
     return list(funnet.values())
 
 
+def _struktur(data):
+    if isinstance(data, dict):
+        return {k: (len(v.get('features') or []) if isinstance(v, dict) and 'features' in v
+                    else type(v).__name__) for k, v in data.items()}
+    return type(data).__name__
+
+
+def _diagnose(klient, cookies, x1, y1, x2, y2, user_id, data):
+    """MIDLERTIDIG: forstå hvorfor AO svarer tomt for artsgruppe 11. Fjernes når kjent."""
+    logger.info(f'[PATTEDYR-DIAGNOSE] struktur gruppe 11: {_struktur(data)}')
+    logger.info(f'[PATTEDYR-DIAGNOSE] userId={user_id!r} bbox={int(x1)},{int(y1)},{int(x2)},{int(y2)} '
+                f'cookies={sorted(cookies)}')
+    for gruppe, zoom in (('0', 16), ('11', 14), ('8', 16)):
+        try:
+            r = klient.post(f'{_AO}/Map/GetSitesGeoJson', cookies=cookies, timeout=15,
+                            headers={'X-Requested-With': 'XMLHttpRequest', 'Origin': _AO,
+                                     'Referer': f'{_AO}/SubmitSighting/Report'},
+                            json={'zoomLevel': zoom, 'bbox': f'{int(x1)},{int(y1)},{int(x2)},{int(y2)}',
+                                  'userId': int(user_id), 'coordSyst': 0,
+                                  'speciesGroupId': gruppe, 'taxonId': None})
+            logger.info(f'[PATTEDYR-DIAGNOSE] gruppe {gruppe}: HTTP {r.status_code} '
+                        f'type={r.headers.get("content-type")} lengde={len(r.content)} '
+                        f'enc={r.headers.get("content-encoding")} start={r.text[:120]!r}')
+            d = r.json() if r.text.strip().startswith('{') else None
+            eksempel = None
+            for lag in ('points', 'polygons'):
+                f = ((d or {}).get(lag) or {}).get('features') or []
+                if f:
+                    eksempel = sorted((f[0].get('properties') or {}).keys())
+                    break
+            logger.info(f'[PATTEDYR-DIAGNOSE] gruppe {gruppe} zoom {zoom}: {_struktur(d)} egenskaper={eksempel}')
+        except Exception as e:
+            logger.info(f'[PATTEDYR-DIAGNOSE] gruppe {gruppe} feilet: {e}')
+
+
 def hent_lokaliteter(nord, sor, ost, vest, login_token, auth_cookie, user_id=None,
                      username=None, client_ip=None):
     """Lokaliteter AO godtar for pattedyr i kartutsnittet.
@@ -226,8 +262,11 @@ def hent_lokaliteter(nord, sor, ost, vest, login_token, auth_cookie, user_id=Non
                 logger.warning('[PATTEDYR] GetSitesGeoJson svarte HTML — sesjonen er utløpt')
                 svar['needsLogin'] = True
                 return svar
-            svar['sites'] = les_geojson_lokaliteter(resp.json() if tekst else None)
+            data = resp.json() if tekst else None
+            svar['sites'] = les_geojson_lokaliteter(data)
             logger.info(f'[PATTEDYR] {len(svar["sites"])} lokaliteter i kartutsnittet')
+            if not svar['sites'] and os.getenv('PATTEDYR_DIAGNOSE', '1') == '1':
+                _diagnose(klient, cookies, x1, y1, x2, y2, user_id, data)
     except Exception as e:
         logger.warning(f'[PATTEDYR] Henting av lokaliteter feilet: {e}')
     return svar

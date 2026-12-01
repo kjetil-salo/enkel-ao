@@ -208,6 +208,7 @@ def test_geojson_tåler_søppel():
 
 
 def test_hent_lokaliteter_ber_ao_om_artsgruppe_11(monkeypatch):
+    monkeypatch.setenv('PATTEDYR_DIAGNOSE', '0')
     monkeypatch.setattr('src.api_handlers._ensure_auth', lambda *a, **k: ('AUTH', None, None))
     monkeypatch.setattr('src.ao_import_httpx.fetch_csrf_tokens', lambda lt, ac: ('F', 'C', None))
     resp = Mock(status_code=200, text='{"points": {"features": []}}')
