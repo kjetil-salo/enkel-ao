@@ -92,3 +92,31 @@ Pattedyrsiden har sin egen teller (`?v=pN`) på `pattedyr.js` i `pattedyr.html` 
 importen av `pattedyr-kart.js`. Den økes ved hver endring i pattedyrfilene, uavhengig av
 appens versjon. Da kan siden rettes uten en versjonsbump av hele appen, og Cloudflare
 (`max-age=14400`) holder ikke fast på gammel JS.
+
+## UX-gjennomgang (Codex, 01.12.2026)
+
+Codex gjennomgikk siden og fant 15 punkter. Alle er rettet:
+
+- **Usikker sending.** Et nettbrudd etter at forespørselen gikk ut gir «uavklart», ikke
+  «ingenting er sendt». Funnene beholdes og merkes ⚠️, og bekreftelsen før neste sending
+  advarer mot dubletter. Mens sendingen pågår er «Legg til» og sletting sperret, og bare
+  funnene som var med i sendingen fjernes etterpå (`etterSending()`).
+- **Meldinger der brukeren står.** Valideringsfeil vises ved feltet (`aria-invalid`, fokus),
+  og kvitteringer ved knappen som utløste dem. Det finnes ingen meldingsboks øverst på siden.
+- **Tidspunktet følger klokka** til brukeren endrer det selv, også etter at telefonen har
+  ligget i lomma (`visibilitychange`).
+- **Tydelige tilstander** i artssøket (skriv mer, søker, ingen treff, feil) og i
+  lokalitetslista (henter, ingen ennå, kunne ikke hente + «Prøv igjen»), for GPS
+  (nøyaktighet, feil + «Prøv GPS igjen») og for kart som ikke lastet.
+- **Kartet** er sammenleggbart og åpent bare når ingen lokalitet er valgt. Det lages først
+  når det åpnes. Et kartpunkt ryddes når en eksisterende lokalitet velges, og
+  «Bruk GPS-posisjonen i stedet» fjerner det.
+- **Treffflater** på 44 px: usynlig treffsirkel rundt lokalitetene i kartet, logolenkene
+  (også i `index.html`, uten å endre layouten) og `summary`.
+- **Tilgjengelighet og kontrast:** label på navnefeltet, Enter oppretter lokaliteten,
+  statusmeldinger med `aria-live`, egne lenke-, kant- og varselfarger for lyst tema.
+- **Ett dyr om gangen:** enhet, aktivitet og metode nullstilles etter hvert funn
+  (lokaliteten blir stående), «Antall (tomt = ukjent)», og sletting kan angres i 10 sekunder.
+
+Ikke rettet, men kjent: i nettverksmodus «Offline» serverer service workeren fugleappen
+når man trykker på logoen, fordi pattedyrsiden bevisst ikke er cachet.

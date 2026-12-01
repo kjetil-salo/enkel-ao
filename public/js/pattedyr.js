@@ -11,10 +11,11 @@
 import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
+  hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKart } from './pattedyr-kart.js?v=p4'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKart } from './pattedyr-kart.js?v=p5'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -55,16 +56,16 @@ export function sorterLokaliteter(sites, posisjon) {
 
 /** Bygg et funn fra skjemaverdiene, eller returner { feil } med en lesbar melding. */
 export function lagFunn(v) {
-  if (!v.art || !v.art.taxonName) return { feil: 'Velg en art fra lista.' };
-  if (!v.lokalitet || v.lokalitet.id == null) return { feil: 'Velg en av dine private lokaliteter.' };
-  if (!v.tidspunkt) return { feil: 'Fyll inn dato og klokkeslett.' };
+  if (!v.art || !v.art.taxonName) return { feil: 'Søk opp og velg en art fra treffene.', felt: 'art' };
+  if (!v.lokalitet || v.lokalitet.id == null) return { feil: 'Velg en av dine private lokaliteter, eller lag en ny.', felt: 'lokalitet' };
+  if (!v.tidspunkt) return { feil: 'Fyll inn dato og klokkeslett.', felt: 'tid' };
   const tid = new Date(v.tidspunkt);
-  if (isNaN(tid.getTime())) return { feil: 'Ugyldig dato eller klokkeslett.' };
-  if (tid.getTime() > Date.now() + 5 * 60_000) return { feil: 'Tidspunktet kan ikke være frem i tid.' };
+  if (isNaN(tid.getTime())) return { feil: 'Ugyldig dato eller klokkeslett.', felt: 'tid' };
+  if (tid.getTime() > Date.now() + 5 * 60_000) return { feil: 'Tidspunktet kan ikke være frem i tid.', felt: 'tid' };
   let count = null;
   if (String(v.antall ?? '').trim() !== '') {
     count = Number(v.antall);
-    if (!Number.isInteger(count) || count < 1) return { feil: 'Antall må være et helt tall fra 1 og oppover.' };
+    if (!Number.isInteger(count) || count < 1) return { feil: 'Antall må være et helt tall fra 1 og oppover, eller tomt hvis ukjent.', felt: 'antall' };
   }
   const funn = {
     id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -111,9 +112,9 @@ export function sendeKvittering(svar, liste) {
       tekst: 'Ingenting er sendt. Logg inn på profilsiden og prøv igjen.',
       lenke: { href: '/profil.html', tekst: 'Til profilsiden' } };
   }
-  if (svar.code === 'ao2_import_unconfirmed') {
-    return { type: 'feil', tittel: 'Vi fikk ikke bekreftet sendingen.',
-      tekst: `Funnene (${arter}) kan ha kommet fram likevel. Sjekk på Artsobservasjoner før du registrerer dem på nytt, ellers kan de bli dobbelt.`,
+  if (svar.code === 'ao2_import_unconfirmed' || svar.uavklart) {
+    return { type: 'feil', tittel: 'Vi fikk ikke bekreftet om funnene kom fram.',
+      tekst: `${arter} kan ligge hos Artsobservasjoner likevel. Funnene er beholdt i lista og merket ⚠️. Sjekk Artsobservasjoner før du sender på nytt: har de kommet fram, sletter du dem her.`,
       lenke: { href: `${AO}/ReviewSighting`, tekst: 'Sjekk «Kontroller funn» på Artsobservasjoner' } };
   }
   if (!svar.success) {
@@ -131,21 +132,58 @@ export function sendeKvittering(svar, liste) {
     lenke: { href: `${AO}/User/MyPages`, tekst: 'Se funnene dine på Artsobservasjoner' } };
 }
 
+/** Lista etter en sending: sendte funn fjernes, funn lagt til underveis blir stående. */
+export function etterSending(liste, sendteIder, { uavklart = false } = {}) {
+  const sendt = new Set(sendteIder);
+  if (uavklart) return liste.map(f => (sendt.has(f.id) ? { ...f, uavklart: true } : f));
+  return liste.filter(f => !sendt.has(f.id));
+}
+
 // ---------- Siden ----------
 
 const $ = id => document.getElementById(id);
-const state = { art: null, posisjon: null, nyttPunkt: null, lister: null };
+const state = {
+  art: null, posisjon: null, gpsFeil: false, nyttPunkt: null, lister: null,
+  tidEndret: false, sender: false, sistSlettet: null,
+};
 let kart = null;
+let slettTimer = null;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function melding(tekst, type = 'info') {
-  const el = $('pd-melding');
-  el.textContent = tekst;
-  el.className = `pd-melding pd-melding-${type}`;
-  el.hidden = !tekst;
+function storForbokstav(t) {
+  const s = String(t || '');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Melding i en boks (kvitteringer) — vises der brukeren står, ikke øverst på siden. */
+function visBoks(id, k) {
+  const boks = $(id);
+  if (!k) { boks.hidden = true; return; }
+  boks.className = `pd-melding pd-melding-${k.type}`;
+  boks.innerHTML = `
+    <strong>${k.venter ? '<span class="pd-spinner" aria-hidden="true"></span>' : ''}${esc(k.tittel)}</strong>
+    ${k.tekst ? `<div style="margin-top:4px;">${esc(k.tekst)}</div>` : ''}
+    ${k.lenke ? `<div style="margin-top:6px;"><a href="${esc(k.lenke.href)}"${k.lenke.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(k.lenke.tekst)}${k.lenke.href.startsWith('http') ? ' ↗' : ''}</a></div>` : ''}
+    ${k.knapp ? `<button type="button" class="pd-sekundær" style="margin-top:8px;" data-handling="${esc(k.knapp.handling)}">${esc(k.knapp.tekst)}</button>` : ''}`;
+  boks.hidden = false;
+  if (k.rull !== false) boks.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/** Kort tekst rett under et felt. `feil` gir varselfarge. */
+function feltmelding(id, tekst, feil = false) {
+  const el = $(id);
+  el.textContent = tekst || '';
+  el.classList.toggle('pd-feil', Boolean(feil));
+}
+
+const FELT_ID = { art: 'pd-art', lokalitet: 'pd-lokalitet', tid: 'pd-tid', antall: 'pd-antall' };
+const FELT_STATUS = { art: 'pd-art-status', lokalitet: 'pd-lok-status', tid: 'pd-tid-info', antall: null };
+
+function nullstillFeltfeil() {
+  Object.values(FELT_ID).forEach(id => $(id).removeAttribute('aria-invalid'));
 }
 
 function fyllSelect(select, rader, tomTekst) {
@@ -165,14 +203,42 @@ async function lastVerdilister() {
   fyllSelect($('pd-metode'), state.lister.discoveryMethods || [], 'Ikke oppgitt');
 }
 
-function visLokaliteter() {
+// ---------- Tid ----------
+
+function nå() {
+  return toLocalIso(new Date()).slice(0, 16);
+}
+
+/** Urørt tidspunkt følger klokka: telefonen kan ha ligget i lomma i to timer. */
+function oppdaterTidHvisUrørt() {
+  if (!state.tidEndret) $('pd-tid').value = nå();
+}
+
+// ---------- Lokaliteter ----------
+
+/** tilstand: 'laster' | 'klar' | 'feil' */
+function visLokaliteter(tilstand = 'klar') {
   const select = $('pd-lokalitet');
   const forrige = select.value || localStorage.getItem(SISTE_LOKALITET_KEY) || '';
   const sites = sorterLokaliteter(getCachedPrivateSites(), state.posisjon);
+  $('pd-lok-prov-igjen').hidden = !(tilstand === 'feil' && !sites.length);
   if (!sites.length) {
-    select.innerHTML = '<option value="">Ingen egne private lokaliteter funnet</option>';
+    const tekst = {
+      laster: 'Henter lokalitetene dine …',
+      feil: 'Kunne ikke hente lokalitetene dine',
+      klar: 'Du har ingen egne private lokaliteter ennå',
+    }[tilstand];
+    select.innerHTML = `<option value="">${esc(tekst)}</option>`;
+    feltmelding('pd-lok-status', {
+      laster: '',
+      feil: 'Sjekk nettet og prøv igjen.',
+      klar: 'Lag din første under «Opprett ny privat lokalitet» eller i kartet.',
+    }[tilstand], tilstand === 'feil');
+    if (tilstand === 'klar') { $('pd-kart-boks').open = true; $('pd-ny-lok').open = true; }
+    kart?.visLokaliteter([], null);
     return;
   }
+  feltmelding('pd-lok-status', '');
   select.innerHTML = '<option value="">Velg lokalitet …</option>' + sites.map(s => {
     const avstand = s.avstand != null
       ? ` (${s.avstand < 1000 ? `${Math.round(s.avstand)} m` : `${(s.avstand / 1000).toFixed(1)} km`})`
@@ -183,19 +249,21 @@ function visLokaliteter() {
   kart?.visLokaliteter(sites, select.value);
 }
 
-function vedLokalitetValgt() {
-  const s = valgtLokalitet();
-  kart?.visLokaliteter(getCachedPrivateSites(), s?.id);
-  if (s && s.lat != null) kart?.sentrer(s.lat, s.lon);
+async function hentLokaliteter() {
+  visLokaliteter('laster');
+  const ok = await ensureAoTokens();
+  // ensureAoTokens svelger feil; en fersk cache er det som sier at hentingen faktisk lyktes
+  visLokaliteter(ok && hasFreshPrivateSitesCache() ? 'klar' : (getCachedPrivateSites().length ? 'klar' : 'feil'));
 }
 
-function oppdaterNyLokInfo() {
-  $('pd-ny-lok-knapp').disabled = !(state.nyttPunkt || state.posisjon);
-  $('pd-ny-lok-info').textContent = state.nyttPunkt
-    ? 'Bruker punktet du satte i kartet.'
-    : state.posisjon
-      ? 'Bruker GPS-posisjonen din. Trykk i kartet for å velge et annet punkt.'
-      : 'Trykk i kartet for å velge hvor lokaliteten skal ligge.';
+function vedLokalitetValgt() {
+  const s = valgtLokalitet();
+  $('pd-lokalitet').removeAttribute('aria-invalid');
+  // Et gammelt kartpunkt skal ikke styre neste oppretting når brukeren har valgt en eksisterende
+  if (s) { state.nyttPunkt = null; kart?.fjernNyttPunkt(); oppdaterNyLokInfo(); }
+  kart?.visLokaliteter(getCachedPrivateSites(), s?.id);
+  if (s && s.lat != null) kart?.sentrer(s.lat, s.lon);
+  feltmelding('pd-lok-status', s ? `Valgt: ${s.name}` : '');
 }
 
 function valgtLokalitet() {
@@ -204,24 +272,48 @@ function valgtLokalitet() {
   return getCachedPrivateSites().find(s => String(s.id) === id) || null;
 }
 
+function oppdaterNyLokInfo() {
+  const p = state.posisjon;
+  $('pd-ny-lok-knapp').disabled = !(state.nyttPunkt || p);
+  $('pd-bruk-gps').hidden = !(state.nyttPunkt && p);
+  $('pd-gps-igjen').hidden = !(state.gpsFeil && !state.nyttPunkt);
+  let tekst;
+  let feil = false;
+  if (state.nyttPunkt) tekst = 'Lokaliteten lages der du trykket i kartet.';
+  else if (p) tekst = `Lokaliteten lages der du står (GPS, ±${Math.round(p.acc || 0)} m). Trykk i kartet for å velge et annet sted.`;
+  else if (state.gpsFeil) { tekst = 'Fant ikke posisjonen din. Trykk i kartet for å velge sted, eller prøv GPS igjen.'; feil = true; }
+  else tekst = 'Venter på GPS … Du kan også trykke i kartet for å velge sted.';
+  feltmelding('pd-ny-lok-info', tekst, feil);
+}
+
 function hentPosisjon() {
-  if (!navigator.geolocation) return;
+  if (!navigator.geolocation) { state.gpsFeil = true; oppdaterNyLokInfo(); return; }
+  state.gpsFeil = false;
+  oppdaterNyLokInfo();
   navigator.geolocation.getCurrentPosition(pos => {
     state.posisjon = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
     visLokaliteter();
     kart?.visMeg(state.posisjon);
     oppdaterNyLokInfo();
   }, () => {
+    state.gpsFeil = true;
     oppdaterNyLokInfo();
   }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
 async function opprettLokalitet() {
-  const navn = $('pd-ny-lok-navn').value.trim();
-  if (!navn) { melding('Gi den nye lokaliteten et navn.', 'feil'); return; }
+  const navnFelt = $('pd-ny-lok-navn');
+  const navn = navnFelt.value.trim();
+  if (!navn) {
+    navnFelt.setAttribute('aria-invalid', 'true');
+    feltmelding('pd-ny-lok-info', 'Gi lokaliteten et navn først.', true);
+    navnFelt.focus();
+    return;
+  }
+  navnFelt.removeAttribute('aria-invalid');
   // Et punkt satt i kartet går foran GPS: da har brukeren sagt hvor dyret var
   const punkt = state.nyttPunkt || state.posisjon;
-  if (!punkt) { melding('Trykk i kartet for å velge hvor lokaliteten skal ligge.', 'feil'); return; }
+  if (!punkt) { feltmelding('pd-ny-lok-info', 'Trykk i kartet for å velge hvor lokaliteten skal ligge.', true); return; }
   const knapp = $('pd-ny-lok-knapp');
   knapp.disabled = true;
   try {
@@ -229,33 +321,43 @@ async function opprettLokalitet() {
     const noyaktighet = state.nyttPunkt ? 25 : Math.round(punkt.acc || 25);
     // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
     // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
-    melding('Logger inn på Artsobservasjoner …', 'info');
+    feltmelding('pd-ny-lok-info', 'Logger inn på Artsobservasjoner …');
     if (!(await ensureAoTokens())) {
-      melding('Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.', 'feil');
+      feltmelding('pd-ny-lok-info', 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.', true);
       return;
     }
-    melding('Oppretter lokaliteten …', 'info');
+    feltmelding('pd-ny-lok-info', 'Oppretter lokaliteten …');
     let svar = await createAoSite(navn, lat, lon, noyaktighet);
     if (!svar.success && /utløpt|innlogget|login/i.test(svar.message || svar.error || '')
         && await loggInnMedLagretLegitimasjon('pattedyr-lokalitet')) {
       svar = await createAoSite(navn, lat, lon, noyaktighet);
     }
-    if (!svar.success) { melding(svar.message || svar.error || 'Kunne ikke opprette lokaliteten.', 'feil'); return; }
-    $('pd-ny-lok-navn').value = '';
+    if (!svar.success) {
+      feltmelding('pd-ny-lok-info', svar.message || svar.error || 'Kunne ikke opprette lokaliteten.', true);
+      return;
+    }
+    navnFelt.value = '';
     state.nyttPunkt = null;
     kart?.fjernNyttPunkt();
     visLokaliteter();
     $('pd-lokalitet').value = String(svar.siteId);
     vedLokalitetValgt();
-    melding(`Opprettet privat lokalitet «${svar.siteName || navn}».`, 'ok');
+    $('pd-ny-lok').open = false;
+    feltmelding('pd-lok-status', `✅ Opprettet og valgt: ${svar.siteName || navn}`);
+    $('pd-lokalitet').focus();
   } catch {
-    melding('Kunne ikke opprette lokaliteten.', 'feil');
+    feltmelding('pd-ny-lok-info', 'Kunne ikke opprette lokaliteten. Sjekk nettet og prøv igjen.', true);
   } finally {
-    oppdaterNyLokInfo();
+    if (!$('pd-ny-lok-info').classList.contains('pd-feil')) oppdaterNyLokInfo();
+    else $('pd-ny-lok-knapp').disabled = !(state.nyttPunkt || state.posisjon);
   }
 }
 
+// ---------- Kart ----------
+
+/** Kartet lages først når det åpnes: Leaflet i en skjult boks får størrelse 0. */
 function startKart() {
+  if (kart) { kart.oppdaterStorrelse(); return; }
   const sist = getCachedPrivateSites().find(s => String(s.id) === localStorage.getItem(SISTE_LOKALITET_KEY));
   kart = lagKart($('pd-kart'), {
     start: sist && sist.lat != null ? { lat: sist.lat, lon: sist.lon } : null,
@@ -267,66 +369,124 @@ function startKart() {
       state.nyttPunkt = punkt;
       $('pd-ny-lok').open = true;
       oppdaterNyLokInfo();
+      $('pd-ny-lok-navn').focus({ preventScroll: true });
     },
   });
-  kart?.visMeg(state.posisjon);
+  if (!kart) {
+    $('pd-kart').hidden = true;
+    feltmelding('pd-kart-info', 'Kartet kunne ikke lastes, trolig på grunn av dårlig nett. Du kan fortsatt velge lokalitet i lista, eller lage en ny der du står.', true);
+    $('pd-kart-last-pa-nytt').hidden = false;
+    return;
+  }
+  kart.visMeg(state.posisjon);
+  kart.visLokaliteter(getCachedPrivateSites(), $('pd-lokalitet').value);
 }
+
+// ---------- Artssøk ----------
 
 let sokTimer = null;
 let sokNr = 0;
 function vedArtsSok() {
   state.art = null;
+  $('pd-art').removeAttribute('aria-invalid');
   const term = $('pd-art').value.trim();
   clearTimeout(sokTimer);
-  if (term.length < 2) { $('pd-art-treff').innerHTML = ''; return; }
+  const nr = ++sokNr;  // alle svar på eldre søk forkastes, også et som kommer etter at feltet er tømt
+  $('pd-art-treff').innerHTML = '';
+  if (!term) { feltmelding('pd-art-status', ''); return; }
+  if (term.length < 2) { feltmelding('pd-art-status', 'Skriv minst to bokstaver.'); return; }
+  feltmelding('pd-art-status', 'Søker …');
   sokTimer = setTimeout(async () => {
-    const nr = ++sokNr;
-    let treff = [];
+    let treff;
     try {
       const resp = await fetch(`/api/pattedyr/arter?search=${encodeURIComponent(term)}`);
+      if (!resp.ok) throw new Error(String(resp.status));
       treff = await resp.json();
-    } catch { /* tom liste */ }
+    } catch {
+      if (nr === sokNr) feltmelding('pd-art-status', 'Kunne ikke hente arter. Sjekk nettet og skriv på nytt.', true);
+      return;
+    }
     if (nr !== sokNr) return;
     const liste = $('pd-art-treff');
     if (!Array.isArray(treff) || !treff.length) {
-      liste.innerHTML = '<li class="pd-tomt">Ingen treff</li>';
+      feltmelding('pd-art-status', `Ingen pattedyr funnet på «${term}».`);
       return;
     }
-    liste.innerHTML = treff.slice(0, 12).map((t, i) =>
-      `<li><button type="button" data-i="${i}">${esc(t.taxonName)}</button></li>`).join('');
+    const vist = treff.slice(0, 12);
+    feltmelding('pd-art-status', `${vist.length} treff. Velg en art.`);
+    liste.innerHTML = vist.map((t, i) =>
+      `<li><button type="button" data-i="${i}">${esc(storForbokstav(t.taxonName))}</button></li>`).join('');
     liste.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-      const t = treff[Number(b.dataset.i)];
+      const t = vist[Number(b.dataset.i)];
       state.art = { taxonId: t.taxonId, taxonName: t.taxonName };
-      $('pd-art').value = t.taxonName;
+      $('pd-art').value = storForbokstav(t.taxonName);
       liste.innerHTML = '';
+      feltmelding('pd-art-status', `✅ Valgt: ${storForbokstav(t.taxonName)}`);
+      // Fokus til et stabilt sted: knappen som hadde fokus finnes ikke lenger
+      (valgtLokalitet() ? $('pd-antall') : $('pd-lokalitet')).focus({ preventScroll: true });
     }));
   }, 300);
 }
 
+// ---------- Lista ----------
+
 function visListe() {
   const liste = lastListe();
   $('pd-antall-funn').textContent = liste.length ? `(${liste.length})` : '';
-  $('pd-send').disabled = !liste.length;
+  $('pd-send').disabled = !liste.length || state.sender;
   $('pd-liste').innerHTML = liste.length
-    ? liste.map(f => `
+    ? liste.map(f => {
+      const navn = storForbokstav(f.species.taxonName);
+      return `
       <li>
         <div>
-          <strong>${esc(f.species.taxonName)}</strong>${f.count != null ? ` × ${esc(f.count)}${f.unit ? ` ${esc(f.unit.toLowerCase())}` : ''}` : ''}
+          <strong>${esc(navn)}</strong>${f.count != null ? ` × ${esc(f.count)}${f.unit ? ` ${esc(f.unit.toLowerCase())}` : ''}` : ' (antall ukjent)'}
           <div class="pd-detalj">${esc(formaterTid(f.timestamp))} · ${esc(f.placeName)}${f.activity ? ` · ${esc(f.activity)}` : ''}${f.discoveryMethod ? ` · ${esc(f.discoveryMethod)}` : ''}</div>
           ${f.comment ? `<div class="pd-detalj">${esc(f.comment)}</div>` : ''}
+          ${f.uavklart ? '<div class="pd-uavklart">⚠️ Uavklart: kan allerede ligge på Artsobservasjoner</div>' : ''}
         </div>
-        <button type="button" class="pd-slett" data-id="${esc(f.id)}" aria-label="Slett funn">✕</button>
-      </li>`).join('')
+        <button type="button" class="pd-slett" data-id="${esc(f.id)}" ${state.sender ? 'disabled' : ''}
+          aria-label="Slett ${esc(navn)}, ${esc(f.placeName)}, ${esc(formaterTid(f.timestamp))}">✕</button>
+      </li>`;
+    }).join('')
     : '<li class="pd-tomt">Ingen funn i lista ennå.</li>';
-  $('pd-liste').querySelectorAll('.pd-slett').forEach(b => b.addEventListener('click', () => {
-    lagreListe(lastListe().filter(f => f.id !== b.dataset.id));
-    visListe();
-  }));
+  $('pd-liste').querySelectorAll('.pd-slett').forEach(b => b.addEventListener('click', () => slett(b.dataset.id)));
+}
+
+function slett(id) {
+  if (state.sender) return;
+  const liste = lastListe();
+  const indeks = liste.findIndex(f => f.id === id);
+  if (indeks < 0) return;
+  state.sistSlettet = { funn: liste[indeks], indeks };
+  lagreListe(liste.filter(f => f.id !== id));
+  visListe();
+  visBoks('pd-liste-melding', {
+    type: 'info', tittel: `${storForbokstav(liste[indeks].species.taxonName)} er slettet.`,
+    knapp: { tekst: 'Angre', handling: 'angre-slett' }, rull: false,
+  });
+  clearTimeout(slettTimer);
+  slettTimer = setTimeout(() => { state.sistSlettet = null; visBoks('pd-liste-melding', null); }, 10_000);
+}
+
+function angreSlett() {
+  const s = state.sistSlettet;
+  if (!s) return;
+  const liste = lastListe();
+  liste.splice(Math.min(s.indeks, liste.length), 0, s.funn);
+  lagreListe(liste);
+  state.sistSlettet = null;
+  clearTimeout(slettTimer);
+  visBoks('pd-liste-melding', null);
+  visListe();
 }
 
 function leggTil(e) {
   e.preventDefault();
-  const { funn, feil } = lagFunn({
+  if (state.sender) return;
+  nullstillFeltfeil();
+  oppdaterTidHvisUrørt();
+  const { funn, feil, felt } = lagFunn({
     art: state.art,
     lokalitet: valgtLokalitet(),
     tidspunkt: $('pd-tid').value,
@@ -336,66 +496,95 @@ function leggTil(e) {
     metode: $('pd-metode').value,
     kommentar: $('pd-kommentar').value,
   });
-  if (feil) { melding(feil, 'feil'); return; }
-  if (!lagreListe([...lastListe(), funn])) { melding('Klarte ikke å lagre på enheten.', 'feil'); return; }
+  if (feil) {
+    const el = $(FELT_ID[felt]);
+    el.setAttribute('aria-invalid', 'true');
+    if (FELT_STATUS[felt]) feltmelding(FELT_STATUS[felt], feil, true);
+    visBoks('pd-skjema-melding', { type: 'feil', tittel: feil, rull: false });
+    el.focus();
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (!lagreListe([...lastListe(), funn])) {
+    visBoks('pd-skjema-melding', { type: 'feil', tittel: 'Klarte ikke å lagre på enheten.', tekst: 'Lagringen på telefonen kan være full.' });
+    return;
+  }
   localStorage.setItem(SISTE_LOKALITET_KEY, String(funn.placeId));
+  // Nullstill alt som hører til ett dyr. Aktivitet og metode («Trafikkdrept») skal ikke
+  // følge med til neste funn uten at brukeren ser det. Lokaliteten blir stående.
   state.art = null;
   $('pd-art').value = '';
+  feltmelding('pd-art-status', '');
   $('pd-antall').value = '1';
+  $('pd-enhet').value = '';
+  $('pd-aktivitet').value = '';
+  $('pd-metode').value = '';
   $('pd-kommentar').value = '';
-  $('pd-tid').value = toLocalIso(new Date()).slice(0, 16);
-  melding(`${funn.species.taxonName} lagt til i lista.`, 'ok');
+  state.tidEndret = false;
+  $('pd-tid').value = nå();
+  feltmelding('pd-tid-info', 'Følger klokka til du endrer den.');
   visListe();
+  const antall = lastListe().length;
+  visBoks('pd-skjema-melding', {
+    type: 'ok', tittel: `✅ ${storForbokstav(funn.species.taxonName)} lagt til i lista.`,
+    tekst: `${antall} funn venter på sending.`,
+    lenke: { href: '#pd-liste-kort', tekst: 'Gå til lista ↓' },
+  });
 }
+
+// ---------- Sending ----------
 
 async function send() {
   const liste = lastListe();
-  if (!liste.length) return;
+  if (!liste.length || state.sender) return;
   const bekreft = $('pd-send-bekreft');
   if (bekreft.hidden) {
     bekreft.hidden = false;
-    visSendeStatus(null);
+    visBoks('pd-send-status', null);
+    const uavklarte = liste.filter(f => f.uavklart).length;
+    $('pd-send-bekreft-tekst').textContent = uavklarte
+      ? `⚠️ ${uavklarte} av funnene er uavklart og kan allerede ligge på Artsobservasjoner. Sjekk der først, ellers kan de bli dobbelt.`
+      : 'Funnene blir publisert på Artsobservasjoner, og fjernes fra lista når de er sendt.';
     $('pd-send').textContent = `Ja, publiser ${liste.length} funn på Artsobservasjoner`;
     return;
   }
   bekreft.hidden = true;
-  const knapp = $('pd-send');
-  knapp.disabled = true;
-  knapp.textContent = 'Sender …';
-  visSendeStatus({
+  const sendteIder = liste.map(f => f.id);
+  state.sender = true;
+  $('pd-legg-til').disabled = true;
+  $('pd-send').textContent = 'Sender …';
+  visListe();
+  visBoks('pd-send-status', {
     type: 'info', tittel: `Sender ${liste.length} funn til Artsobservasjoner …`,
     tekst: 'Det tar vanligvis 10–30 sekunder. Ikke lukk siden.', venter: true,
   });
+  let forespørselSendt = false;
   try {
     if (!(await ensureAoTokens())) {
-      visSendeStatus(sendeKvittering({ needsLogin: true }, liste));
+      visBoks('pd-send-status', sendeKvittering({ needsLogin: true }, liste));
       return;
     }
+    forespørselSendt = true;
     let svar = await postSending(liste);
     if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-send')) svar = await postSending(liste);
     oppdaterAoTokensFraRespons(svar);
-    // Lista tømmes også når noe ble holdt tilbake, og når svaret er uavklart: de
-    // funnene ligger (trolig) allerede hos AO, og en ny sending ville laget dubletter.
-    if (svar.success || svar.code === 'ao2_import_unconfirmed') lagreListe([]);
-    visSendeStatus(sendeKvittering(svar, liste));
+    if (svar.success) {
+      lagreListe(etterSending(lastListe(), sendteIder));
+    } else if (svar.code === 'ao2_import_unconfirmed') {
+      lagreListe(etterSending(lastListe(), sendteIder, { uavklart: true }));
+    }
+    visBoks('pd-send-status', sendeKvittering(svar, liste));
   } catch {
-    visSendeStatus(sendeKvittering({ nettverksfeil: true }, liste));
+    // Brudd FØR forespørselen gikk ut: ingenting er sendt. ETTER: serveren kan ha
+    // rukket å sende til AO, og et «prøv igjen» ville gitt dubletter.
+    if (forespørselSendt) lagreListe(etterSending(lastListe(), sendteIder, { uavklart: true }));
+    visBoks('pd-send-status', sendeKvittering(forespørselSendt ? { uavklart: true } : { nettverksfeil: true }, liste));
   } finally {
-    knapp.textContent = 'Send til Artsobservasjoner';
+    state.sender = false;
+    $('pd-legg-til').disabled = false;
+    $('pd-send').textContent = 'Send til Artsobservasjoner';
     visListe();
   }
-}
-
-function visSendeStatus(k) {
-  const boks = $('pd-send-status');
-  if (!k) { boks.hidden = true; return; }
-  boks.className = `pd-melding pd-melding-${k.type}`;
-  boks.innerHTML = `
-    <strong>${k.venter ? '<span class="pd-spinner" aria-hidden="true"></span>' : ''}${esc(k.tittel)}</strong>
-    ${k.tekst ? `<div style="margin-top:4px;">${esc(k.tekst)}</div>` : ''}
-    ${k.lenke ? `<div style="margin-top:6px;"><a href="${esc(k.lenke.href)}" target="_blank" rel="noopener">${esc(k.lenke.tekst)} ↗</a></div>` : ''}`;
-  boks.hidden = false;
-  boks.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 async function postSending(liste) {
@@ -408,6 +597,8 @@ async function postSending(liste) {
   return resp.json();
 }
 
+// ---------- Oppstart ----------
+
 async function init() {
   if (!hasActiveAoLogin()) {
     $('pd-ikke-innlogget').hidden = false;
@@ -417,25 +608,56 @@ async function init() {
   const brukernavn = (localStorage.getItem('ao_username') || '').trim();
   if (brukernavn) $('pd-konto-navn').textContent = brukernavn;
   $('pd-konto').hidden = !brukernavn;
-  $('pd-tid').value = toLocalIso(new Date()).slice(0, 16);
+
+  $('pd-tid').value = nå();
+  $('pd-tid').addEventListener('input', () => {
+    state.tidEndret = true;
+    $('pd-tid').removeAttribute('aria-invalid');
+    feltmelding('pd-tid-info', 'Du har satt tidspunktet selv.');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') oppdaterTidHvisUrørt();
+  });
+  $('pd-antall').addEventListener('input', () => $('pd-antall').removeAttribute('aria-invalid'));
+
   $('pd-art').addEventListener('input', vedArtsSok);
   $('pd-skjema').addEventListener('submit', leggTil);
-  $('pd-ny-lok-knapp').addEventListener('click', opprettLokalitet);
   $('pd-lokalitet').addEventListener('change', vedLokalitetValgt);
-  startKart();
-  oppdaterNyLokInfo();
+  $('pd-lok-prov-igjen').addEventListener('click', async () => {
+    visLokaliteter('laster');
+    const ok = await fetchAndCachePrivateSites();
+    visLokaliteter(ok ? 'klar' : 'feil');
+  });
+
+  $('pd-ny-lok-knapp').addEventListener('click', opprettLokalitet);
+  $('pd-ny-lok-navn').addEventListener('keydown', e => {
+    // Enter skal opprette lokaliteten, ikke sende hovedskjemaet
+    if (e.key === 'Enter') { e.preventDefault(); opprettLokalitet(); }
+  });
+  $('pd-bruk-gps').addEventListener('click', () => { state.nyttPunkt = null; kart?.fjernNyttPunkt(); oppdaterNyLokInfo(); });
+  $('pd-gps-igjen').addEventListener('click', hentPosisjon);
+  $('pd-kart-boks').addEventListener('toggle', () => { if ($('pd-kart-boks').open) startKart(); });
+  $('pd-ny-lok').addEventListener('toggle', () => { if ($('pd-ny-lok').open) $('pd-kart-boks').open = true; });
+  $('pd-kart-last-pa-nytt').addEventListener('click', () => location.reload());
+
   $('pd-send').addEventListener('click', send);
   $('pd-send-avbryt').addEventListener('click', () => {
     $('pd-send-bekreft').hidden = true;
-    visSendeStatus(null);
+    visBoks('pd-send-status', null);
     $('pd-send').textContent = 'Send til Artsobservasjoner';
   });
+  $('pd-liste-melding').addEventListener('click', e => {
+    if (e.target.dataset.handling === 'angre-slett') angreSlett();
+  });
+
   visListe();
-  visLokaliteter();
+  // Kartet er åpent når ingen lokalitet er valgt ennå, ellers sammenlagt for å spare rulling
+  const harSist = getCachedPrivateSites().some(s => String(s.id) === localStorage.getItem(SISTE_LOKALITET_KEY));
+  visLokaliteter(getCachedPrivateSites().length ? 'klar' : 'laster');
+  if (!harSist) $('pd-kart-boks').open = true;
   hentPosisjon();
   await lastVerdilister();
-  await ensureAoTokens();
-  visLokaliteter();
+  await hentLokaliteter();
 }
 
 if (typeof document !== 'undefined' && document.getElementById('pattedyr-app')) init();

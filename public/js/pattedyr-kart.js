@@ -27,6 +27,7 @@ export function kjerneområde(sites) {
   return naer.length ? naer : sites;
 }
 
+/** Returnerer null hvis Leaflet ikke kunne lastes (typisk dårlig nett). */
 export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt, start = null }) {
   const L = window.L;
   if (!L) return null;
@@ -60,11 +61,16 @@ export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt, start = null 
       }
       for (const s of medKoordinater) {
         const valgt = String(s.id) === String(valgtId);
+        const velg = ev => { L.DomEvent.stopPropagation(ev); vedVelgLokalitet(s); };
+        // Usynlig, større treffområde (~44 px) under den synlige prikken. Uten det
+        // traff et bomtrykk med hanske kartet, og satte et nytt lokalitetspunkt.
+        L.circleMarker([s.lat, s.lon], { radius: 22, stroke: false, fillOpacity: 0 })
+          .on('click', velg).addTo(lokaliteter);
         L.circleMarker([s.lat, s.lon], {
           radius: valgt ? 10 : 7, weight: 2, color: valgt ? '#f59e0b' : '#2563eb',
           fillColor: valgt ? '#fbbf24' : '#60a5fa', fillOpacity: 0.85,
         }).bindTooltip(s.name, { direction: 'top' })
-          .on('click', ev => { L.DomEvent.stopPropagation(ev); vedVelgLokalitet(s); })
+          .on('click', velg)
           .addTo(lokaliteter);
       }
     },

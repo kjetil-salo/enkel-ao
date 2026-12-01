@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering } from '../../public/js/pattedyr.js';
+import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering, etterSending } from '../../public/js/pattedyr.js';
 
 const RÅDYR = { taxonId: 205990, taxonName: 'Rådyr' };
 const LOK = { id: 3654379, name: 'Testpunkt' };
@@ -126,13 +126,40 @@ describe('sendeKvittering', () => {
     expect(k.lenke.href).toMatch(/ReviewSighting/);
   });
 
-  it('uavklart sending advarer mot å sende på nytt', () => {
-    expect(sendeKvittering({ code: 'ao2_import_unconfirmed' }, liste).tekst).toMatch(/dobbelt/);
+  it('uavklart sending (fra AO eller nettbrudd underveis) ber om sjekk før ny sending', () => {
+    for (const svar of [{ code: 'ao2_import_unconfirmed' }, { uavklart: true }]) {
+      const k = sendeKvittering(svar, liste);
+      expect(k.tekst).toMatch(/Sjekk Artsobservasjoner før du sender på nytt/);
+      expect(k.tekst).not.toMatch(/Ingenting er sendt/);
+    }
   });
 
   it('feil, nettverksfeil og manglende innlogging sier at ingenting er sendt', () => {
     expect(sendeKvittering({ success: false, error: 'AO nede.' }, liste).tekst).toMatch(/AO nede\. Ingenting er publisert/);
     expect(sendeKvittering({ nettverksfeil: true }, liste).tekst).toMatch(/Ingenting er sendt/);
     expect(sendeKvittering({ needsLogin: true }, liste).tekst).toMatch(/Ingenting er sendt/);
+  });
+});
+
+describe('etterSending', () => {
+  const liste = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+
+  it('fjerner bare funnene som var med i sendingen', () => {
+    // «c» ble lagt til mens sendingen pågikk og skal ikke forsvinne
+    expect(etterSending(liste, ['a', 'b'])).toEqual([{ id: 'c' }]);
+  });
+
+  it('beholder og merker sendte funn som uavklart når svaret er ukjent', () => {
+    expect(etterSending(liste, ['a'], { uavklart: true })).toEqual([
+      { id: 'a', uavklart: true }, { id: 'b' }, { id: 'c' }]);
+  });
+});
+
+describe('lagFunn peker på feltet som er feil', () => {
+  it('gir felt-nøkkel for fokus og aria-invalid', () => {
+    expect(lagFunn(gyldig({ art: null })).felt).toBe('art');
+    expect(lagFunn(gyldig({ lokalitet: null })).felt).toBe('lokalitet');
+    expect(lagFunn(gyldig({ tidspunkt: '' })).felt).toBe('tid');
+    expect(lagFunn(gyldig({ antall: '0' })).felt).toBe('antall');
   });
 });
