@@ -15,6 +15,7 @@
 const FLISER_TOPO = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 const FLISER_GRAA = 'https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png';
 const MIN_ZOOM_NAVN = 14;
+const MIN_ZOOM_FORMER = 12;   // polygonene hentes bare for et rimelig lite utsnitt
 
 /**
  * Lokalitetene innen 100 km fra medianpunktet. Noen få lokaliteter langt unna (en tur
@@ -42,7 +43,23 @@ function avstandTekst(m) {
 }
 
 /**
+ * Formen en lokalitet skal tegnes med: polygon hvis AO har det, ellers radius
+ * (nøyaktigheten), ellers ingen. Samme prioritet som fuglekartet (renderSites i map.js).
+ * @returns {{polygon: Array<[number, number]>}|{radius: number}|null}
+ */
+export function formFor(site, hentet) {
+  if (hentet?.polygon?.length >= 3) return { polygon: hentet.polygon };
+  const raw = site.raw;
+  if (raw?.isPolygon && Array.isArray(raw.polygonCoordinates) && raw.polygonCoordinates.length >= 3) {
+    return { polygon: raw.polygonCoordinates.map(p => [p[1], p[0]]) };
+  }
+  const r = Number(hentet?.radius ?? site.acc ?? raw?.accuracy);
+  return r > 0 ? { radius: r } : null;
+}
+
+/**
  * @param {object} valg
+ * @param {(bbox, ider) => Promise<object>} [valg.hentFormer]  {id: {polygon, radius}}
  * @param {() => Array} valg.egne  brukerens egne lokaliteter fra cachen
  * @param {() => ({lat, lon, acc}|null)} valg.posisjon
  * @param {(navn, lat, lon, noyaktighet) => Promise<{site?: object, feil?: string}>} valg.opprett
@@ -59,6 +76,9 @@ export function lagKartvisning(valg) {
   let nøyaktighetSirkel = null;
   let pinModus = false;
   let sisteSites = [];
+  let formLag = null;
+  const former = new Map();   // id → {polygon, radius} fra AO, også tomme svar (hentes ikke igjen)
+  let formNr = 0;
   let valgtId = null;
   let forrigeFokus = null;
 
@@ -71,6 +91,7 @@ export function lagKartvisning(valg) {
     const topo = L.tileLayer(FLISER_TOPO, { maxZoom: 18, attribution: '© Kartverket' }).addTo(kart);
     const graa = L.tileLayer(FLISER_GRAA, { maxZoom: 18, attribution: '© Kartverket' });
     L.control.layers({ 'Topografisk': topo, 'Gråtone': graa }, null, { position: 'bottomleft' }).addTo(kart);
+    formLag = L.layerGroup().addTo(kart);   // under prikkene
     lag = L.layerGroup().addTo(kart);
     kart.on('moveend', oppdater);
     kart.on('zoomend', () => tegn(sisteSites));
@@ -82,6 +103,7 @@ export function lagKartvisning(valg) {
     if (!kart) return;
     const L = window.L;
     lag.clearLayers();
+    formLag.clearLayers();
     const visNavn = kart.getZoom() >= MIN_ZOOM_NAVN;
     const pos = valg.posisjon();
     for (const s of sites) {
@@ -99,6 +121,10 @@ export function lagKartvisning(valg) {
         innhold.querySelector('button').addEventListener('click', () => { lukk(); valg.vedValgt(s); });
         L.popup({ offset: [0, -6] }).setLatLng([s.lat, s.lon]).setContent(innhold).openOn(kart);
       };
+      const form = formFor(s, former.get(String(s.id)));
+      const stil = { color: farge, weight: 2, opacity: 0.85, fillColor: farge, fillOpacity: 0.12 };
+      if (form?.polygon) L.polygon(form.polygon, stil).on('click', åpne).addTo(formLag);
+      else if (form?.radius) L.circle([s.lat, s.lon], { ...stil, radius: form.radius, dashArray: '5 5' }).on('click', åpne).addTo(formLag);
       // Usynlig treffområde (~44 px) rundt prikken, så det går an å treffe med hanske
       L.circleMarker([s.lat, s.lon], { radius: 22, stroke: false, fillOpacity: 0 }).on('click', åpne).addTo(lag);
       const prikk = L.circleMarker([s.lat, s.lon], {
@@ -118,9 +144,27 @@ export function lagKartvisning(valg) {
     tegn(sisteSites);
     const b = kart.getBounds();
     const her = sisteSites.filter(s => s.lat != null && b.contains([s.lat, s.lon])).length;
+    hentFormer();
     if (!sisteSites.length) status('Du har ingen egne lokaliteter ennå. Trykk + for å lage en.');
     else if (!her) status('Ingen av lokalitetene dine her. Trykk + for å lage en ny.');
     else status(`${her} av lokalitetene dine her. Trykk på en for å velge den.`);
+  }
+
+  /** Polygonene finnes ikke i lista over egne lokaliteter; hent dem for utsnittet. */
+  async function hentFormer() {
+    if (!valg.hentFormer || !kart || kart.getZoom() < MIN_ZOOM_FORMER) return;
+    const b = kart.getBounds();
+    const mangler = sisteSites
+      .filter(s => s.lat != null && b.contains([s.lat, s.lon]) && !former.has(String(s.id)))
+      .map(s => String(s.id));
+    if (!mangler.length) return;
+    const nr = ++formNr;
+    const svar = await valg.hentFormer({
+      north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest(),
+    }, mangler.slice(0, 200));
+    if (!svar) return;  // feil: prøv igjen ved neste panorering
+    for (const id of mangler) former.set(id, svar[id] || {});
+    if (nr === formNr) tegn(sisteSites);
   }
 
   // ---------- Ny lokalitet ----------

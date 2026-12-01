@@ -39,10 +39,10 @@ funn uten en numerisk lokalitets-ID.
 
 ### Kartet (fra 01.12.2026)
 
-Første versjon viste bare cachen med egne private lokaliteter (`ao_private_sites`). Det holdt
-ikke: brukeren visste om mange lokaliteter rundt seg som ikke dukket opp. Cachen kan dessuten
-inneholde bare én lokalitet hvis den var tom da man opprettet en (`createAoSite()` i `api.js`
-skriver da en «fersk» cache med bare den nye). Hovedappens fuglekart har samme svakhet.
+Første versjon viste lokalitetene rundt brukeren dårlig. Årsaken var at cachen med egne
+private lokaliteter (`ao_private_sites`) kunne inneholde bare én: var den tom da man opprettet
+en lokalitet, lagret `createAoSite()` i `api.js` en «fersk» liste med bare den nye. Det er
+rettet i v1.67.1 for hele appen (hele lista hentes først, se `createAoSite()`).
 
 Nå følger kartet mønsteret fra fuglekartet (`map.html`):
 
@@ -54,6 +54,11 @@ Nå følger kartet mønsteret fra fuglekartet (`map.html`):
   `speciesGroupId=11` (slik AOs rapportkart gjør) svarte HTTP 200 med tom kropp for alle
   artsgrupper. Offentlige lokaliteter for andre artsgrupper (AO3 `ByBoundingBox` minus
   fuglebasen) ble fjernet igjen fordi det er usikkert om AO godtar pattedyr på dem.
+- **Polygon og radius** som fuglekartet: polygon hvis lokaliteten har det, ellers en stiplet
+  sirkel med nøyaktigheten (`formFor()` i `pattedyr-kart.js`). Lista over egne har bare
+  nøyaktigheten, så polygonene hentes for egne lokaliteter i utsnittet fra zoom 12
+  (`GET /api/pattedyr/former?north&south&east&west&ids=…`). Serveren slår dem opp i AO3
+  `ByBoundingBox`, som har med også private lokaliteter, uten innlogging.
 - Navn vises fra zoom 14. Trykk åpner en boble med «Velg denne», så et bomtrykk ikke velger.
 - **«+»** setter en nål som kan dras, på GPS-posisjonen hvis den er i utsnittet. Panelet
   nederst tar navn og nøyaktighet (25–500 m, med sirkel i kartet).

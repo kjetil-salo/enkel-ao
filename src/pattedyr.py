@@ -81,3 +81,58 @@ def pattedyr_obs(obs):
         if isinstance(verdi, str) and verdi.strip():
             renset[felt] = verdi.strip()[:1000]
     return renset
+
+
+# --- Former (polygon og radius) for egne lokaliteter på pattedyrkartet ----------------
+#
+# Lista over egne private lokaliteter (`/api/ao-private-sites`) har bare punkt og
+# nøyaktighet. Polygonet finnes i AO3 `ByBoundingBox`, som har med alle lokaliteter i
+# utsnittet, også private, uten innlogging. Fuglekartet leser de samme feltene
+# (`isPolygon`, `polygonCoordinates`, `accuracy`, se renderSites() i map.js).
+
+_MAKS_BOKS_GRADER = 0.5   # vern mot å be AO om halve landet i ett kall
+_MAKS_IDER = 200
+
+
+def former_fra_rader(rader, ider):
+    """ByBoundingBox-rader → {id: {polygon: [[lat, lon], ...] | None, radius: m | None}}."""
+    ut = {}
+    for r in rader:
+        if not isinstance(r, dict):
+            continue
+        try:
+            sid = int(r.get('id'))
+        except (TypeError, ValueError):
+            continue
+        if sid not in ider:
+            continue
+        polygon = None
+        koordinater = r.get('polygonCoordinates')
+        if r.get('isPolygon') and isinstance(koordinater, list) and len(koordinater) >= 3:
+            try:
+                polygon = [[round(float(p[1]), 6), round(float(p[0]), 6)] for p in koordinater]
+            except (TypeError, ValueError, IndexError):
+                polygon = None
+        try:
+            radius = float(r.get('accuracy')) if r.get('accuracy') is not None else None
+        except (TypeError, ValueError):
+            radius = None
+        ut[sid] = {'polygon': polygon, 'radius': radius if radius and radius > 0 else None}
+    return ut
+
+
+def hent_former(nord, sor, ost, vest, ider, ao_base_url):
+    """Former for de oppgitte lokalitets-ID-ene i utsnittet. AO-feil gir tomt svar."""
+    from src.api_handlers import _fetch_public_sites
+
+    nord, sor, ost, vest = (float(v) for v in (nord, sor, ost, vest))
+    ider = {int(i) for i in ider if str(i).strip().isdigit()}
+    if (not ider or len(ider) > _MAKS_IDER or nord <= sor or ost <= vest
+            or nord - sor > _MAKS_BOKS_GRADER or ost - vest > _MAKS_BOKS_GRADER * 2):
+        return {}
+    try:
+        rader = _fetch_public_sites({'min_x': vest, 'max_x': ost, 'min_y': sor, 'max_y': nord}, ao_base_url)
+        return former_fra_rader(rader, ider)
+    except Exception as e:
+        logger.warning(f'[PATTEDYR] Henting av former feilet: {e}')
+        return {}

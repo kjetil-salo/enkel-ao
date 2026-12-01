@@ -12,10 +12,10 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js';
+} from './api.js?v=v1.67.1';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKartvisning } from './pattedyr-kart.js?v=p8'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js?v=p9'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -312,6 +312,17 @@ function hentPosisjon() {
   }, () => { state.gpsFeil = true; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
+/** Polygon og radius for egne lokaliteter i utsnittet. null ved feil. */
+async function hentFormer(bbox, ider) {
+  try {
+    const resp = await fetch(`/api/pattedyr/former?${new URLSearchParams({ ...bbox, ids: ider.join(',') })}`);
+    if (!resp.ok) return null;
+    return (await resp.json()).former || {};
+  } catch {
+    return null;
+  }
+}
+
 async function opprettLokalitet(navn, lat, lon, noyaktighet) {
   // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
   // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
@@ -582,6 +593,7 @@ async function init() {
 
   kartvisning = lagKartvisning({
     egne: () => getCachedPrivateSites(),
+    hentFormer,
     posisjon: () => state.posisjon,
     oppdaterPosisjon: hentPosisjon,
     opprett: opprettLokalitet,

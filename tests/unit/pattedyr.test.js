@@ -87,7 +87,7 @@ it('formaterTid viser norsk dato og klokkeslett', () => {
 });
 
 describe('kjerneområde', async () => {
-  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p8');
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p9');
   it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
     const sites = [
       { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
@@ -173,5 +173,25 @@ describe('kartdata', async () => {
     expect(brukte[0].id).toBe(10);
     expect(brukte.filter(b => b.id === 10)).toHaveLength(1);
     expect(brukte[1]).not.toHaveProperty('ekstra');
+  });
+});
+
+describe('formFor (polygon foran radius, som fuglekartet)', async () => {
+  const { formFor } = await import('../../public/js/pattedyr-kart.js?v=p9');
+
+  it('bruker hentet polygon først', () => {
+    const poly = [[60, 5], [60, 5.1], [60.1, 5.1]];
+    expect(formFor({ acc: 50 }, { polygon: poly })).toEqual({ polygon: poly });
+  });
+
+  it('bruker polygon fra rådata (lon/lat snus til lat/lon)', () => {
+    const site = { raw: { isPolygon: true, polygonCoordinates: [[5, 60], [5.1, 60], [5.1, 60.1]] } };
+    expect(formFor(site, undefined)).toEqual({ polygon: [[60, 5], [60, 5.1], [60.1, 5.1]] });
+  });
+
+  it('faller tilbake til radius fra AO, så fra lista over egne', () => {
+    expect(formFor({ acc: 50 }, { polygon: null, radius: 100 })).toEqual({ radius: 100 });
+    expect(formFor({ acc: 50 }, {})).toEqual({ radius: 50 });
+    expect(formFor({}, {})).toBeNull();
   });
 });

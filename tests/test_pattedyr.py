@@ -173,3 +173,36 @@ def test_send_krever_innlogging(monkeypatch):
     h._handle_pattedyr_send(n)
     send.assert_not_called()
     assert h._send_json.call_args.args[0]['needsLogin'] is True
+
+
+# --- former for egne lokaliteter ---------------------------------------------------
+
+from src.pattedyr import former_fra_rader, hent_former
+
+
+def test_former_gir_polygon_som_lat_lon_og_radius():
+    rader = [
+        {'id': 1, 'isPolygon': True, 'accuracy': 10,
+         'polygonCoordinates': [[5.35, 60.51], [5.36, 60.51], [5.36, 60.52]]},
+        {'id': 2, 'isPolygon': False, 'polygonCoordinates': None, 'accuracy': 50},
+        {'id': 3, 'isPolygon': False, 'accuracy': 25},  # ikke spurt etter
+    ]
+    former = former_fra_rader(rader, {1, 2})
+    assert former[1]['polygon'][0] == [60.51, 5.35]
+    assert former[2] == {'polygon': None, 'radius': 50.0}
+    assert 3 not in former
+
+
+def test_hent_former_krever_ider_og_lite_utsnitt(monkeypatch):
+    kalt = Mock(return_value=[])
+    monkeypatch.setattr('src.api_handlers._fetch_public_sites', kalt)
+    assert hent_former(60.52, 60.50, 5.36, 5.32, [], 'https://x') == {}
+    assert hent_former(62, 58, 10, 4, ['1'], 'https://x') == {}
+    kalt.assert_not_called()
+    hent_former(60.52, 60.50, 5.36, 5.32, ['1', 'x'], 'https://x')
+    kalt.assert_called_once()
+
+
+def test_hent_former_ao_feil_gir_tomt(monkeypatch):
+    monkeypatch.setattr('src.api_handlers._fetch_public_sites', Mock(side_effect=RuntimeError('nede')))
+    assert hent_former(60.52, 60.50, 5.36, 5.32, ['1'], 'https://x') == {}
