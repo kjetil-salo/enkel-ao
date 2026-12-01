@@ -14,7 +14,7 @@ import {
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKart } from './pattedyr-kart.js';
+import { lagKart } from './pattedyr-kart.js?v=p2'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -184,8 +184,20 @@ async function opprettLokalitet() {
   try {
     const { lat, lon } = punkt;
     const noyaktighet = state.nyttPunkt ? 25 : Math.round(punkt.acc || 25);
-    const svar = await createAoSite(navn, lat, lon, noyaktighet);
-    if (!svar.success) { melding(svar.message || 'Kunne ikke opprette lokaliteten.', 'feil'); return; }
+    // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
+    // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
+    melding('Logger inn på Artsobservasjoner …', 'info');
+    if (!(await ensureAoTokens())) {
+      melding('Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.', 'feil');
+      return;
+    }
+    melding('Oppretter lokaliteten …', 'info');
+    let svar = await createAoSite(navn, lat, lon, noyaktighet);
+    if (!svar.success && /utløpt|innlogget|login/i.test(svar.message || svar.error || '')
+        && await loggInnMedLagretLegitimasjon('pattedyr-lokalitet')) {
+      svar = await createAoSite(navn, lat, lon, noyaktighet);
+    }
+    if (!svar.success) { melding(svar.message || svar.error || 'Kunne ikke opprette lokaliteten.', 'feil'); return; }
     $('pd-ny-lok-navn').value = '';
     state.nyttPunkt = null;
     kart?.fjernNyttPunkt();
@@ -201,7 +213,9 @@ async function opprettLokalitet() {
 }
 
 function startKart() {
+  const sist = getCachedPrivateSites().find(s => String(s.id) === localStorage.getItem(SISTE_LOKALITET_KEY));
   kart = lagKart($('pd-kart'), {
+    start: sist && sist.lat != null ? { lat: sist.lat, lon: sist.lon } : null,
     vedVelgLokalitet: site => {
       $('pd-lokalitet').value = String(site.id);
       vedLokalitetValgt();
@@ -343,6 +357,9 @@ async function init() {
     $('pd-innhold').hidden = true;
     return;
   }
+  const brukernavn = (localStorage.getItem('ao_username') || '').trim();
+  if (brukernavn) $('pd-konto-navn').textContent = brukernavn;
+  $('pd-konto').hidden = !brukernavn;
   $('pd-tid').value = toLocalIso(new Date()).slice(0, 16);
   $('pd-art').addEventListener('input', vedArtsSok);
   $('pd-skjema').addEventListener('submit', leggTil);

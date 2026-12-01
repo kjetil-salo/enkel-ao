@@ -11,7 +11,7 @@
 
 const FLISER = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 
-export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt }) {
+export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt, start = null }) {
   const L = window.L;
   if (!L) return null;
   const kart = L.map(element, { zoomControl: true }).setView([64.5, 11], 4);
@@ -21,6 +21,9 @@ export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt }) {
   let nyttPunkt = null;
   let harZoomet = false;     // til GPS-posisjonen eller en valgt lokalitet
   let harTilpasset = false;  // til egne lokaliteter, én gang
+  // Sist brukte lokalitet er et bedre utgangspunkt enn alle lokalitetene på en gang:
+  // de kan ligge spredt over hele landet, og da blir kartet ubrukelig utzoomet.
+  if (start) { kart.setView([start.lat, start.lon], 13); harTilpasset = true; }
 
   kart.on('click', e => {
     const { lat, lng } = e.latlng;
