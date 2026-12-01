@@ -390,7 +390,13 @@ def merge_species_counts_and_names(
                 art['taxonId'] = int(adb_hit['taxonId'])
 
         hit = by_latin_main.get(lat_lower) or by_nob_main.get(nob_lower) or by_nob_any.get(nob_lower)
-        if hit:
+        if art.get('erGruppe'):
+            # Gruppe-takson («ub. …», familier) skal bevisst IKKE ha antallFunn, så de
+            # ligger nederst i artssøket (se CLAUDE.md og test_offline_species_data.py).
+            # Fanget 01.12.2026: synken ga fire «ub.»-takson tall da den kjørte første
+            # gang etter at gruppene ble lagt til.
+            art.pop('antallFunn', None)
+        elif hit:
             tid, cnt, _ = hit
             if tid:
                 art['id'] = tid

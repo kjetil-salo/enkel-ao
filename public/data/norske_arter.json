@@ -30,7 +30,7 @@
     "nynorsk": "knoppsvane",
     "id": 3511,
     "taxonId": 3511,
-    "antallFunn": 314446,
+    "antallFunn": 316311,
     "nameNob": "knoppsvane",
     "nameNno": "knoppsvane",
     "latinName": "Cygnus olor"
@@ -43,18 +43,20 @@
         "norwegian": "nan",
         "latin": "C. c. bewickii",
         "nynorsk": "dvergsvane, underarten bewickii",
-        "antallFunn": 0,
+        "antallFunn": 37,
         "nameNob": "dvergsvane, underarten bewickii",
         "nameNno": "dvergsvane, underarten bewickii",
         "latinName": "Cygnus columbianus bewickii",
         "parentId": 3508,
-        "isSub": true
+        "isSub": true,
+        "id": 3509,
+        "taxonId": 3509
       }
     ],
     "nynorsk": "dvergsvane",
     "id": 3508,
     "taxonId": 3508,
-    "antallFunn": 973,
+    "antallFunn": 963,
     "nameNob": "dvergsvane",
     "nameNno": "dvergsvane",
     "latinName": "Cygnus columbianus"
@@ -66,7 +68,7 @@
     "nynorsk": "songsvane",
     "id": 3510,
     "taxonId": 3510,
-    "antallFunn": 238695,
+    "antallFunn": 240068,
     "nameNob": "sangsvane",
     "nameNno": "songsvane",
     "latinName": "Cygnus cygnus"
@@ -79,40 +81,46 @@
         "norwegian": "svartbuket ringgås",
         "latin": "B. b. nigricans",
         "nynorsk": "svartbuka ringgås",
-        "antallFunn": 0,
+        "antallFunn": 5,
         "nameNob": "svartbuket ringgås",
         "nameNno": "svartbuka ringgås",
         "latinName": "Branta bernicla nigricans",
         "parentId": 3491,
-        "isSub": true
+        "isSub": true,
+        "id": 3494,
+        "taxonId": 3494
       },
       {
         "norwegian": "mørkbuket ringgås",
         "latin": "B. b. bernicla",
         "nynorsk": "mørkbuka ringgås",
-        "antallFunn": 0,
+        "antallFunn": 1380,
         "nameNob": "mørkbuket ringgås",
         "nameNno": "mørkbuka ringgås",
         "latinName": "Branta bernicla bernicla",
         "parentId": 3491,
-        "isSub": true
+        "isSub": true,
+        "id": 3492,
+        "taxonId": 3492
       },
       {
         "norwegian": "lysbuket ringgås",
         "latin": "B. b. hrota",
         "nynorsk": "lysbuka ringgås",
-        "antallFunn": 0,
+        "antallFunn": 4484,
         "nameNob": "lysbuket ringgås",
         "nameNno": "lysbuka ringgås",
         "latinName": "Branta bernicla hrota",
         "parentId": 3491,
-        "isSub": true
+        "isSub": true,
+        "id": 3493,
+        "taxonId": 3493
       }
     ],
     "nynorsk": "ringgås",
     "id": 3491,
     "taxonId": 3491,
-    "antallFunn": 5081,
+    "antallFunn": 5107,
     "nameNob": "ringgås",
     "nameNno": "ringgås",
     "latinName": "Branta bernicla"
@@ -137,29 +145,33 @@
         "norwegian": "nan",
         "latin": "B. c. interior",
         "nynorsk": "kanadagås, underarten interior",
-        "antallFunn": 0,
+        "antallFunn": 31,
         "nameNob": "kanadagås, underarten interior",
         "nameNno": "kanadagås, underarten interior",
         "latinName": "Branta canadensis interior",
         "parentId": 3495,
-        "isSub": true
+        "isSub": true,
+        "id": 3497,
+        "taxonId": 3497
       },
       {
         "norwegian": "nan",
         "latin": "B. c. canadensis",
         "nynorsk": "kanadagås, underarten canadensis",
-        "antallFunn": 0,
+        "antallFunn": 19,
         "nameNob": "kanadagås, underarten canadensis",
         "nameNno": "kanadagås, underarten canadensis",
         "latinName": "Branta canadensis canadensis",
         "parentId": 3495,
-        "isSub": true
+        "isSub": true,
+        "id": 3496,
+        "taxonId": 3496
       }
     ],
     "nynorsk": "kanadagås",
     "id": 3495,
     "taxonId": 3495,
-    "antallFunn": 160145,
+    "antallFunn": 160569,
     "nameNob": "kanadagås",
     "nameNno": "kanadagås",
     "latinName": "Branta canadensis"
@@ -171,7 +183,7 @@
     "nynorsk": "kvitkinngås",
     "id": 3499,
     "taxonId": 3499,
-    "antallFunn": 85494,
+    "antallFunn": 86191,
     "nameNob": "hvitkinngås",
     "nameNno": "kvitkinngås",
     "latinName": "Branta leucopsis"
@@ -184,23 +196,27 @@
         "norwegian": "nan",
         "latin": "B. h. hutchinsii",
         "nynorsk": "polargås, underarten hutchinsii",
-        "antallFunn": 0,
+        "antallFunn": 24,
         "nameNob": "polargås, underarten hutchinsii",
         "nameNno": "polargås, underarten hutchinsii",
         "latinName": "Branta hutchinsii hutchinsii",
         "parentId": 3498,
-        "isSub": true
+        "isSub": true,
+        "id": 1100904,
+        "taxonId": 1100904
       },
       {
         "norwegian": "nan",
         "latin": "B. h. minima",
         "nynorsk": "polargås, underarten minima",
-        "antallFunn": 0,
+        "antallFunn": 10,
         "nameNob": "polargås, underarten minima",
         "nameNno": "polargås, underarten minima",
         "latinName": "Branta hutchinsii minima",
         "parentId": 3498,
-        "isSub": true
+        "isSub": true,
+        "id": 1100108,
+        "taxonId": 1100108
       }
     ],
     "nynorsk": "polargås",
@@ -230,7 +246,7 @@
     "nynorsk": "eskimogås",
     "id": 3482,
     "taxonId": 3482,
-    "antallFunn": 53,
+    "antallFunn": 25,
     "nameNob": "eskimogås",
     "nameNno": "eskimogås",
     "latinName": "Anser rossii"
@@ -254,7 +270,7 @@
     "nynorsk": "snøgås",
     "id": 3474,
     "taxonId": 3474,
-    "antallFunn": 439,
+    "antallFunn": 441,
     "nameNob": "snøgås",
     "nameNno": "snøgås",
     "latinName": "Anser caerulescens"
@@ -267,18 +283,20 @@
         "norwegian": "nan",
         "latin": "A. a. anser",
         "nynorsk": "grågås, underarten anser",
-        "antallFunn": 0,
+        "antallFunn": 9,
         "nameNob": "grågås, underarten anser",
         "nameNno": "grågås, underarten anser",
         "latinName": "Anser anser anser",
         "parentId": 3471,
-        "isSub": true
+        "isSub": true,
+        "id": 3472,
+        "taxonId": 3472
       }
     ],
     "nynorsk": "grågås",
     "id": 3471,
     "taxonId": 3471,
-    "antallFunn": 371211,
+    "antallFunn": 372387,
     "nameNob": "grågås",
     "nameNno": "grågås",
     "latinName": "Anser anser"
@@ -290,7 +308,7 @@
     "nynorsk": "dverggås",
     "id": 3478,
     "taxonId": 3478,
-    "antallFunn": 1755,
+    "antallFunn": 1761,
     "nameNob": "dverggås",
     "nameNno": "dverggås",
     "latinName": "Anser erythropus"
@@ -303,29 +321,33 @@
         "norwegian": "grønlandsk tundragås",
         "latin": "A. a. flavirostris",
         "nynorsk": "grønlandsk tundragås",
-        "antallFunn": 0,
+        "antallFunn": 748,
         "nameNob": "grønlandsk tundragås",
         "nameNno": "grønlandsk tundragås",
         "latinName": "Anser albifrons flavirostris",
         "parentId": 3468,
-        "isSub": true
+        "isSub": true,
+        "id": 3470,
+        "taxonId": 3470
       },
       {
         "norwegian": "nan",
         "latin": "A. a. albifrons",
         "nynorsk": "tundragås, underarten albifrons",
-        "antallFunn": 0,
+        "antallFunn": 4981,
         "nameNob": "tundragås, underarten albifrons",
         "nameNno": "tundragås, underarten albifrons",
         "latinName": "Anser albifrons albifrons",
         "parentId": 3468,
-        "isSub": true
+        "isSub": true,
+        "id": 3469,
+        "taxonId": 3469
       }
     ],
     "nynorsk": "tundragås",
     "id": 3468,
     "taxonId": 3468,
-    "antallFunn": 6797,
+    "antallFunn": 6788,
     "nameNob": "tundragås",
     "nameNno": "tundragås",
     "latinName": "Anser albifrons"
@@ -349,7 +371,7 @@
     "nynorsk": "tundrasædgås",
     "id": 1100091,
     "taxonId": 1100091,
-    "antallFunn": 5578,
+    "antallFunn": 5581,
     "nameNob": "tundrasædgås",
     "nameNno": "tundrasædgås",
     "latinName": "Anser serrirostris"
@@ -361,7 +383,7 @@
     "nynorsk": "kortnebbgås",
     "id": 3473,
     "taxonId": 3473,
-    "antallFunn": 96564,
+    "antallFunn": 97059,
     "nameNob": "kortnebbgås",
     "nameNno": "kortnebbgås",
     "latinName": "Anser brachyrhynchus"
@@ -385,7 +407,7 @@
     "nynorsk": "taigasædgås",
     "id": 3479,
     "taxonId": 3479,
-    "antallFunn": 3002,
+    "antallFunn": 3025,
     "nameNob": "taigasædgås",
     "nameNno": "taigasædgås",
     "latinName": "Anser fabalis"
@@ -397,7 +419,7 @@
     "nynorsk": "mandarinand",
     "id": 3446,
     "taxonId": 3446,
-    "antallFunn": 2404,
+    "antallFunn": 2418,
     "nameNob": "mandarinand",
     "nameNno": "mandarinand",
     "latinName": "Aix galericulata"
@@ -409,7 +431,7 @@
     "nynorsk": "niland",
     "id": 3448,
     "taxonId": 3448,
-    "antallFunn": 30,
+    "antallFunn": 29,
     "nameNob": "niland",
     "nameNno": "niland",
     "latinName": "Alopochen aegyptiaca"
@@ -421,7 +443,7 @@
     "nynorsk": "gravand",
     "id": 3536,
     "taxonId": 3536,
-    "antallFunn": 173561,
+    "antallFunn": 174225,
     "nameNob": "gravand",
     "nameNno": "gravand",
     "latinName": "Tadorna tadorna"
@@ -445,7 +467,7 @@
     "nynorsk": "havelle",
     "id": 3506,
     "taxonId": 3506,
-    "antallFunn": 127761,
+    "antallFunn": 128668,
     "nameNob": "havelle",
     "nameNno": "havelle",
     "latinName": "Clangula hyemalis"
@@ -457,7 +479,7 @@
     "nynorsk": "stellerand",
     "id": 3529,
     "taxonId": 3529,
-    "antallFunn": 4085,
+    "antallFunn": 4128,
     "nameNob": "stellerand",
     "nameNno": "stellerand",
     "latinName": "Polysticta stelleri"
@@ -481,7 +503,7 @@
     "nynorsk": "praktærfugl",
     "id": 3534,
     "taxonId": 3534,
-    "antallFunn": 13542,
+    "antallFunn": 13553,
     "nameNob": "praktærfugl",
     "nameNno": "praktærfugl",
     "latinName": "Somateria spectabilis"
@@ -494,40 +516,46 @@
         "norwegian": "nan",
         "latin": "S. m. v-nigrum",
         "nynorsk": "ærfugl, underarten v-nigrum",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "ærfugl, underarten v-nigrum",
         "nameNno": "ærfugl, underarten v-nigrum",
         "latinName": "Somateria mollissima v-nigrum",
         "parentId": 3531,
-        "isSub": true
+        "isSub": true,
+        "id": 1101053,
+        "taxonId": 1101053
       },
       {
         "norwegian": "nan",
         "latin": "S. m. borealis",
         "nynorsk": "ærfugl, underarten borealis",
-        "antallFunn": 0,
+        "antallFunn": 235,
         "nameNob": "ærfugl, underarten borealis",
         "nameNno": "ærfugl, underarten borealis",
         "latinName": "Somateria mollissima borealis",
         "parentId": 3531,
-        "isSub": true
+        "isSub": true,
+        "id": 3532,
+        "taxonId": 3532
       },
       {
         "norwegian": "nan",
         "latin": "S. m. mollissima",
         "nynorsk": "ærfugl, underarten mollissima",
-        "antallFunn": 0,
+        "antallFunn": 12,
         "nameNob": "ærfugl, underarten mollissima",
         "nameNno": "ærfugl, underarten mollissima",
         "latinName": "Somateria mollissima mollissima",
         "parentId": 3531,
-        "isSub": true
+        "isSub": true,
+        "id": 3533,
+        "taxonId": 3533
       }
     ],
     "nynorsk": "ærfugl",
     "id": 3531,
     "taxonId": 3531,
-    "antallFunn": 435477,
+    "antallFunn": 437689,
     "nameNob": "ærfugl",
     "nameNno": "ærfugl",
     "latinName": "Somateria mollissima"
@@ -551,7 +579,7 @@
     "nynorsk": "svartand",
     "id": 3518,
     "taxonId": 3518,
-    "antallFunn": 150665,
+    "antallFunn": 152277,
     "nameNob": "svartand",
     "nameNno": "svartand",
     "latinName": "Melanitta nigra"
@@ -575,7 +603,7 @@
     "nynorsk": "brilleand",
     "id": 3520,
     "taxonId": 3520,
-    "antallFunn": 277,
+    "antallFunn": 278,
     "nameNob": "brilleand",
     "nameNno": "brilleand",
     "latinName": "Melanitta perspicillata"
@@ -587,7 +615,7 @@
     "nynorsk": "sjøorre",
     "id": 3516,
     "taxonId": 3516,
-    "antallFunn": 154891,
+    "antallFunn": 155868,
     "nameNob": "sjøorre",
     "nameNno": "sjøorre",
     "latinName": "Melanitta fusca"
@@ -659,7 +687,7 @@
     "nynorsk": "kvinand",
     "id": 3501,
     "taxonId": 3501,
-    "antallFunn": 546661,
+    "antallFunn": 548967,
     "nameNob": "kvinand",
     "nameNno": "kvinand",
     "latinName": "Bucephala clangula"
@@ -671,7 +699,7 @@
     "nynorsk": "lappfiskand",
     "id": 3521,
     "taxonId": 3521,
-    "antallFunn": 14957,
+    "antallFunn": 14847,
     "nameNob": "lappfiskand",
     "nameNno": "lappfiskand",
     "latinName": "Mergellus albellus"
@@ -683,7 +711,7 @@
     "nynorsk": "siland",
     "id": 3525,
     "taxonId": 3525,
-    "antallFunn": 384419,
+    "antallFunn": 386723,
     "nameNob": "siland",
     "nameNno": "siland",
     "latinName": "Mergus serrator"
@@ -707,7 +735,7 @@
     "nynorsk": "laksand",
     "id": 3523,
     "taxonId": 3523,
-    "antallFunn": 199115,
+    "antallFunn": 199639,
     "nameNob": "laksand",
     "nameNno": "laksand",
     "latinName": "Mergus merganser"
@@ -743,7 +771,7 @@
     "nynorsk": "taffeland",
     "id": 3486,
     "taxonId": 3486,
-    "antallFunn": 11061,
+    "antallFunn": 11047,
     "nameNob": "taffeland",
     "nameNno": "taffeland",
     "latinName": "Aythya ferina"
@@ -755,7 +783,7 @@
     "nynorsk": "ringand",
     "id": 3485,
     "taxonId": 3485,
-    "antallFunn": 197,
+    "antallFunn": 202,
     "nameNob": "ringand",
     "nameNno": "ringand",
     "latinName": "Aythya collaris"
@@ -767,7 +795,7 @@
     "nynorsk": "toppand",
     "id": 3487,
     "taxonId": 3487,
-    "antallFunn": 251441,
+    "antallFunn": 252265,
     "nameNob": "toppand",
     "nameNno": "toppand",
     "latinName": "Aythya fuligula"
@@ -803,7 +831,7 @@
     "nynorsk": "bergand",
     "id": 3488,
     "taxonId": 3488,
-    "antallFunn": 31862,
+    "antallFunn": 32268,
     "nameNob": "bergand",
     "nameNno": "bergand",
     "latinName": "Aythya marila"
@@ -827,7 +855,7 @@
     "nynorsk": "knekkand",
     "id": 3463,
     "taxonId": 3463,
-    "antallFunn": 7984,
+    "antallFunn": 7918,
     "nameNob": "knekkand",
     "nameNno": "knekkand",
     "latinName": "Spatula querquedula"
@@ -851,7 +879,7 @@
     "nynorsk": "skeiand",
     "id": 3453,
     "taxonId": 3453,
-    "antallFunn": 23224,
+    "antallFunn": 23172,
     "nameNob": "skjeand",
     "nameNno": "skeiand",
     "latinName": "Spatula clypeata"
@@ -875,7 +903,7 @@
     "nynorsk": "snadderand",
     "id": 3466,
     "taxonId": 3466,
-    "antallFunn": 16800,
+    "antallFunn": 16916,
     "nameNob": "snadderand",
     "nameNno": "snadderand",
     "latinName": "Mareca strepera"
@@ -887,7 +915,7 @@
     "nynorsk": "brunnakke",
     "id": 3460,
     "taxonId": 3460,
-    "antallFunn": 207151,
+    "antallFunn": 208211,
     "nameNob": "brunnakke",
     "nameNno": "brunnakke",
     "latinName": "Mareca penelope"
@@ -899,7 +927,7 @@
     "nynorsk": "amerikablesand",
     "id": 3451,
     "taxonId": 3451,
-    "antallFunn": 137,
+    "antallFunn": 158,
     "nameNob": "amerikablesand",
     "nameNno": "amerikablesand",
     "latinName": "Mareca americana"
@@ -923,7 +951,7 @@
     "nynorsk": "stokkand",
     "id": 3461,
     "taxonId": 3461,
-    "antallFunn": 732195,
+    "antallFunn": 735115,
     "nameNob": "stokkand",
     "nameNno": "stokkand",
     "latinName": "Anas platyrhynchos"
@@ -947,7 +975,7 @@
     "nynorsk": "stjertand",
     "id": 3449,
     "taxonId": 3449,
-    "antallFunn": 41452,
+    "antallFunn": 41585,
     "nameNob": "stjertand",
     "nameNno": "stjertand",
     "latinName": "Anas acuta"
@@ -965,7 +993,9 @@
         "nameNno": "krikkand, underarten crecca",
         "latinName": "Anas crecca crecca",
         "parentId": 3454,
-        "isSub": true
+        "isSub": true,
+        "id": 3455,
+        "taxonId": 3455
       },
       {
         "norwegian": "amerikakrikkand",
@@ -973,7 +1003,7 @@
         "nynorsk": "amerikakrikkand",
         "id": 3452,
         "taxonId": 3452,
-        "antallFunn": 438,
+        "antallFunn": 425,
         "nameNob": "amerikakrikkand",
         "nameNno": "amerikakrikkand",
         "latinName": "Anas crecca carolinensis",
@@ -984,7 +1014,7 @@
     "nynorsk": "krikkand",
     "id": 3454,
     "taxonId": 3454,
-    "antallFunn": 283318,
+    "antallFunn": 283994,
     "nameNob": "krikkand",
     "nameNno": "krikkand",
     "latinName": "Anas crecca"
@@ -1002,7 +1032,9 @@
         "nameNno": "jerpe, underarten bonasia",
         "latinName": "Tetrastes bonasia bonasia",
         "parentId": 4062,
-        "isSub": true
+        "isSub": true,
+        "id": 156980,
+        "taxonId": 156980
       },
       {
         "norwegian": "nan",
@@ -1013,13 +1045,15 @@
         "nameNno": "jerpe, underarten griseonota",
         "latinName": "Tetrastes bonasia griseonota",
         "parentId": 4062,
-        "isSub": true
+        "isSub": true,
+        "id": 295757,
+        "taxonId": 295757
       }
     ],
     "nynorsk": "jerpe",
     "id": 4062,
     "taxonId": 4062,
-    "antallFunn": 9981,
+    "antallFunn": 10039,
     "nameNob": "jerpe",
     "nameNno": "jerpe",
     "latinName": "Tetrastes bonasia"
@@ -1032,12 +1066,14 @@
         "norwegian": "nan",
         "latin": "L. m. muta",
         "nynorsk": "fjellrype, underarten muta",
-        "antallFunn": 0,
+        "antallFunn": 9,
         "nameNob": "fjellrype, underarten muta",
         "nameNno": "fjellrype, underarten muta",
         "latinName": "Lagopus muta muta",
         "parentId": 4070,
-        "isSub": true
+        "isSub": true,
+        "id": 4072,
+        "taxonId": 4072
       },
       {
         "norwegian": "svalbardrype",
@@ -1045,7 +1081,7 @@
         "nynorsk": "svalbardrype",
         "id": 4071,
         "taxonId": 4071,
-        "antallFunn": 1854,
+        "antallFunn": 1855,
         "nameNob": "svalbardrype",
         "nameNno": "svalbardrype",
         "latinName": "Lagopus muta hyperborea",
@@ -1056,7 +1092,7 @@
     "nynorsk": "fjellrype",
     "id": 4070,
     "taxonId": 4070,
-    "antallFunn": 12969,
+    "antallFunn": 13005,
     "nameNob": "fjellrype",
     "nameNno": "fjellrype",
     "latinName": "Lagopus muta"
@@ -1082,18 +1118,20 @@
         "norwegian": "nan",
         "latin": "L. l. lagopus",
         "nynorsk": "lirype, underarten lagopus",
-        "antallFunn": 0,
+        "antallFunn": 23,
         "nameNob": "lirype, underarten lagopus",
         "nameNno": "lirype, underarten lagopus",
         "latinName": "Lagopus lagopus lagopus",
         "parentId": 4066,
-        "isSub": true
+        "isSub": true,
+        "id": 4067,
+        "taxonId": 4067
       }
     ],
     "nynorsk": "lirype",
     "id": 4066,
     "taxonId": 4066,
-    "antallFunn": 33427,
+    "antallFunn": 33598,
     "nameNob": "lirype",
     "nameNno": "lirype",
     "latinName": "Lagopus lagopus"
@@ -1117,7 +1155,7 @@
     "nynorsk": "storfugl",
     "id": 4078,
     "taxonId": 4078,
-    "antallFunn": 18054,
+    "antallFunn": 18125,
     "nameNob": "storfugl",
     "nameNno": "storfugl",
     "latinName": "Tetrao urogallus"
@@ -1141,7 +1179,7 @@
     "nynorsk": "orrfugl",
     "id": 4076,
     "taxonId": 4076,
-    "antallFunn": 43747,
+    "antallFunn": 43876,
     "nameNob": "orrfugl",
     "nameNno": "orrfugl",
     "latinName": "Lyrurus tetrix"
@@ -1189,7 +1227,7 @@
     "nynorsk": "vaktel",
     "id": 4052,
     "taxonId": 4052,
-    "antallFunn": 10898,
+    "antallFunn": 10910,
     "nameNob": "vaktel",
     "nameNno": "vaktel",
     "latinName": "Coturnix coturnix"
@@ -1213,7 +1251,7 @@
     "nynorsk": "dvergdukkar",
     "id": 3964,
     "taxonId": 3964,
-    "antallFunn": 22743,
+    "antallFunn": 22908,
     "nameNob": "dvergdykker",
     "nameNno": "dvergdukkar",
     "latinName": "Tachybaptus ruficollis"
@@ -1261,7 +1299,7 @@
     "nynorsk": "horndukkar",
     "id": 3952,
     "taxonId": 3952,
-    "antallFunn": 83840,
+    "antallFunn": 84049,
     "nameNob": "horndykker",
     "nameNno": "horndukkar",
     "latinName": "Podiceps auritus"
@@ -1274,29 +1312,33 @@
         "norwegian": "nan",
         "latin": "P. g. grisegena",
         "nynorsk": "gråstrupedukkar, underarten grisegena",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "gråstrupedykker, underarten grisegena",
         "nameNno": "gråstrupedukkar, underarten grisegena",
         "latinName": "Podiceps grisegena grisegena",
         "parentId": 3955,
-        "isSub": true
+        "isSub": true,
+        "id": 3956,
+        "taxonId": 3956
       },
       {
         "norwegian": "nan",
         "latin": "P. g. holbollii",
         "nynorsk": "gråstrupedukkar, underarten holbollii",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "gråstrupedykker, underarten holbollii",
         "nameNno": "gråstrupedukkar, underarten holbollii",
         "latinName": "Podiceps grisegena holbollii",
         "parentId": 3955,
-        "isSub": true
+        "isSub": true,
+        "id": 3957,
+        "taxonId": 3957
       }
     ],
     "nynorsk": "gråstrupedukkar",
     "id": 3955,
     "taxonId": 3955,
-    "antallFunn": 16829,
+    "antallFunn": 16946,
     "nameNob": "gråstrupedykker",
     "nameNno": "gråstrupedukkar",
     "latinName": "Podiceps grisegena"
@@ -1320,7 +1362,7 @@
     "nynorsk": "toppdukkar",
     "id": 3953,
     "taxonId": 3953,
-    "antallFunn": 91412,
+    "antallFunn": 91690,
     "nameNob": "toppdykker",
     "nameNno": "toppdukkar",
     "latinName": "Podiceps cristatus"
@@ -1428,7 +1470,7 @@
     "nynorsk": "gauk",
     "id": 4040,
     "taxonId": 4040,
-    "antallFunn": 70105,
+    "antallFunn": 70184,
     "nameNob": "gjøk",
     "nameNno": "gauk",
     "latinName": "Cuculus canorus"
@@ -1453,29 +1495,33 @@
         "norwegian": "nan",
         "latin": "S. o. meena",
         "nynorsk": "mongolturteldue, underarten meena",
-        "antallFunn": 0,
+        "antallFunn": 51,
         "nameNob": "mongolturteldue, underarten meena",
         "nameNno": "mongolturteldue, underarten meena",
         "latinName": "Streptopelia orientalis meena",
         "parentId": 4012,
-        "isSub": true
+        "isSub": true,
+        "id": 4013,
+        "taxonId": 4013
       },
       {
         "norwegian": "nan",
         "latin": "S. o. orientalis",
         "nynorsk": "mongolturteldue, underarten orientalis",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "mongolturteldue, underarten orientalis",
         "nameNno": "mongolturteldue, underarten orientalis",
         "latinName": "Streptopelia orientalis orientalis",
         "parentId": 4012,
-        "isSub": true
+        "isSub": true,
+        "id": 4014,
+        "taxonId": 4014
       }
     ],
     "nynorsk": "mongolturteldue",
     "id": 4012,
     "taxonId": 4012,
-    "antallFunn": 35,
+    "antallFunn": 37,
     "nameNob": "mongolturteldue",
     "nameNno": "mongolturteldue",
     "latinName": "Streptopelia orientalis"
@@ -1499,7 +1545,7 @@
     "nynorsk": "turteldue",
     "id": 4018,
     "taxonId": 4018,
-    "antallFunn": 1564,
+    "antallFunn": 1565,
     "nameNob": "turteldue",
     "nameNno": "turteldue",
     "latinName": "Streptopelia turtur"
@@ -1511,7 +1557,7 @@
     "nynorsk": "tyrkardue",
     "id": 4010,
     "taxonId": 4010,
-    "antallFunn": 74365,
+    "antallFunn": 74759,
     "nameNob": "tyrkerdue",
     "nameNno": "tyrkardue",
     "latinName": "Streptopelia decaocto"
@@ -1535,7 +1581,7 @@
     "nynorsk": "ringdue",
     "id": 4007,
     "taxonId": 4007,
-    "antallFunn": 401558,
+    "antallFunn": 402547,
     "nameNob": "ringdue",
     "nameNno": "ringdue",
     "latinName": "Columba palumbus"
@@ -1547,7 +1593,7 @@
     "nynorsk": null,
     "id": 4003,
     "taxonId": 4003,
-    "antallFunn": 54346,
+    "antallFunn": 54745,
     "nameNob": "bydue",
     "nameNno": null,
     "latinName": "Columba livia var. domestica"
@@ -1571,7 +1617,7 @@
     "nynorsk": "skogdue",
     "id": 4005,
     "taxonId": 4005,
-    "antallFunn": 40696,
+    "antallFunn": 40730,
     "nameNob": "skogdue",
     "nameNno": "skogdue",
     "latinName": "Columba oenas"
@@ -1619,7 +1665,7 @@
     "nynorsk": "trane",
     "id": 4084,
     "taxonId": 4084,
-    "antallFunn": 133919,
+    "antallFunn": 134026,
     "nameNob": "trane",
     "nameNno": "trane",
     "latinName": "Grus grus"
@@ -1643,7 +1689,7 @@
     "nynorsk": "vassrikse",
     "id": 4112,
     "taxonId": 4112,
-    "antallFunn": 23482,
+    "antallFunn": 23812,
     "nameNob": "vannrikse",
     "nameNno": "vassrikse",
     "latinName": "Rallus aquaticus"
@@ -1655,7 +1701,7 @@
     "nynorsk": "åkerrikse",
     "id": 4094,
     "taxonId": 4094,
-    "antallFunn": 5057,
+    "antallFunn": 5008,
     "nameNob": "åkerrikse",
     "nameNno": "åkerrikse",
     "latinName": "Crex crex"
@@ -1703,7 +1749,7 @@
     "nynorsk": "sivhøne",
     "id": 4099,
     "taxonId": 4099,
-    "antallFunn": 29291,
+    "antallFunn": 29399,
     "nameNob": "sivhøne",
     "nameNno": "sivhøne",
     "latinName": "Gallinula chloropus"
@@ -1727,7 +1773,7 @@
     "nynorsk": "sothøne",
     "id": 4096,
     "taxonId": 4096,
-    "antallFunn": 74443,
+    "antallFunn": 74592,
     "nameNob": "sothøne",
     "nameNno": "sothøne",
     "latinName": "Fulica atra"
@@ -1775,7 +1821,7 @@
     "nynorsk": "avosett",
     "id": 3715,
     "taxonId": 3715,
-    "antallFunn": 444,
+    "antallFunn": 445,
     "nameNob": "avosett",
     "nameNno": "avosett",
     "latinName": "Recurvirostra avosetta"
@@ -1811,7 +1857,7 @@
     "nynorsk": "tjeld",
     "id": 3664,
     "taxonId": 3664,
-    "antallFunn": 378395,
+    "antallFunn": 379437,
     "nameNob": "tjeld",
     "nameNno": "tjeld",
     "latinName": "Haematopus ostralegus"
@@ -1835,7 +1881,7 @@
     "nynorsk": "tundralo",
     "id": 3649,
     "taxonId": 3649,
-    "antallFunn": 28894,
+    "antallFunn": 29000,
     "nameNob": "tundralo",
     "nameNno": "tundralo",
     "latinName": "Pluvialis squatarola"
@@ -1847,7 +1893,7 @@
     "nynorsk": "heilo",
     "id": 3646,
     "taxonId": 3646,
-    "antallFunn": 129097,
+    "antallFunn": 129288,
     "nameNob": "heilo",
     "nameNno": "heilo",
     "latinName": "Pluvialis apricaria"
@@ -1895,7 +1941,7 @@
     "nynorsk": "boltit",
     "id": 3641,
     "taxonId": 3641,
-    "antallFunn": 7123,
+    "antallFunn": 7145,
     "nameNob": "boltit",
     "nameNno": "boltit",
     "latinName": "Eudromias morinellus"
@@ -1932,23 +1978,27 @@
         "norwegian": "nan",
         "latin": "C. h. psammodromus",
         "nynorsk": "sandlo, underarten psammodromus",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "sandlo, underarten psammodromus",
         "nameNno": "sandlo, underarten psammodromus",
         "latinName": "Charadrius hiaticula psammodromus",
         "parentId": 3635,
-        "isSub": true
+        "isSub": true,
+        "id": 223073,
+        "taxonId": 223073
       },
       {
         "norwegian": "nan",
         "latin": "C. h. hiaticula",
         "nynorsk": "sandlo, underarten hiaticula",
-        "antallFunn": 0,
+        "antallFunn": 10,
         "nameNob": "sandlo, underarten hiaticula",
         "nameNno": "sandlo, underarten hiaticula",
         "latinName": "Charadrius hiaticula hiaticula",
         "parentId": 3635,
-        "isSub": true
+        "isSub": true,
+        "id": 3636,
+        "taxonId": 3636
       },
       {
         "norwegian": "nan",
@@ -1959,13 +2009,15 @@
         "nameNno": "sandlo, underarten tundrae",
         "latinName": "Charadrius hiaticula tundrae",
         "parentId": 3635,
-        "isSub": true
+        "isSub": true,
+        "id": 3637,
+        "taxonId": 3637
       }
     ],
     "nynorsk": "sandlo",
     "id": 3635,
     "taxonId": 3635,
-    "antallFunn": 195490,
+    "antallFunn": 195577,
     "nameNob": "sandlo",
     "nameNno": "sandlo",
     "latinName": "Charadrius hiaticula"
@@ -2001,7 +2053,7 @@
     "nynorsk": "dverglo",
     "id": 3633,
     "taxonId": 3633,
-    "antallFunn": 23136,
+    "antallFunn": 23135,
     "nameNob": "dverglo",
     "nameNno": "dverglo",
     "latinName": "Thinornis dubius"
@@ -2013,7 +2065,7 @@
     "nynorsk": "vipe",
     "id": 3654,
     "taxonId": 3654,
-    "antallFunn": 265185,
+    "antallFunn": 265260,
     "nameNob": "vipe",
     "nameNno": "vipe",
     "latinName": "Vanellus vanellus"
@@ -2022,12 +2074,12 @@
     "norwegian": "gråhodevipe",
     "latin": "Vanellus cinereus",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "gråhovudvipe",
     "id": 175724,
     "taxonId": 175724,
     "antallFunn": 1,
     "nameNob": "gråhodevipe",
-    "nameNno": null,
+    "nameNno": "gråhovudvipe",
     "latinName": "Vanellus cinereus"
   },
   {
@@ -2252,7 +2304,7 @@
     "nynorsk": "småspove",
     "id": 3776,
     "taxonId": 3776,
-    "antallFunn": 58221,
+    "antallFunn": 58254,
     "nameNob": "småspove",
     "nameNno": "småspove",
     "latinName": "Numenius phaeopus"
@@ -2276,7 +2328,7 @@
     "nynorsk": "storspove",
     "id": 3773,
     "taxonId": 3773,
-    "antallFunn": 219960,
+    "antallFunn": 220407,
     "nameNob": "storspove",
     "nameNno": "storspove",
     "latinName": "Numenius arquata"
@@ -2294,7 +2346,9 @@
         "nameNno": "lappspove, underarten lapponica",
         "latinName": "Limosa lapponica lapponica",
         "parentId": 3765,
-        "isSub": true
+        "isSub": true,
+        "id": 3766,
+        "taxonId": 3766
       },
       {
         "norwegian": "nan",
@@ -2305,13 +2359,15 @@
         "nameNno": "lappspove, underarten taymyrensis",
         "latinName": "Limosa lapponica taymyrensis",
         "parentId": 3765,
-        "isSub": true
+        "isSub": true,
+        "id": 227237,
+        "taxonId": 227237
       }
     ],
     "nynorsk": "lappspove",
     "id": 3765,
     "taxonId": 3765,
-    "antallFunn": 57881,
+    "antallFunn": 58028,
     "nameNob": "lappspove",
     "nameNno": "lappspove",
     "latinName": "Limosa lapponica"
@@ -2324,29 +2380,33 @@
         "norwegian": "islandsk svarthalespove",
         "latin": "L. l. islandica",
         "nynorsk": "islandsk svarthalespove",
-        "antallFunn": 0,
+        "antallFunn": 2183,
         "nameNob": "islandsk svarthalespove",
         "nameNno": "islandsk svarthalespove",
         "latinName": "Limosa limosa islandica",
         "parentId": 3767,
-        "isSub": true
+        "isSub": true,
+        "id": 3768,
+        "taxonId": 3768
       },
       {
         "norwegian": "nan",
         "latin": "L. l. limosa",
         "nynorsk": "svarthalespove, underarten limosa",
-        "antallFunn": 0,
+        "antallFunn": 670,
         "nameNob": "svarthalespove, underarten limosa",
         "nameNno": "svarthalespove, underarten limosa",
         "latinName": "Limosa limosa limosa",
         "parentId": 3767,
-        "isSub": true
+        "isSub": true,
+        "id": 3769,
+        "taxonId": 3769
       }
     ],
     "nynorsk": "svarthalespove",
     "id": 3767,
     "taxonId": 3767,
-    "antallFunn": 10011,
+    "antallFunn": 9980,
     "nameNob": "svarthalespove",
     "nameNno": "svarthalespove",
     "latinName": "Limosa limosa"
@@ -2417,7 +2477,7 @@
     "nynorsk": "kvartbekkasin",
     "id": 3771,
     "taxonId": 3771,
-    "antallFunn": 12009,
+    "antallFunn": 12095,
     "nameNob": "kvartbekkasin",
     "nameNno": "kvartbekkasin",
     "latinName": "Lymnocryptes minimus"
@@ -2429,7 +2489,7 @@
     "nynorsk": "rugde",
     "id": 3788,
     "taxonId": 3788,
-    "antallFunn": 67448,
+    "antallFunn": 67751,
     "nameNob": "rugde",
     "nameNno": "rugde",
     "latinName": "Scolopax rusticola"
@@ -2477,7 +2537,7 @@
     "nynorsk": "enkeltbekkasin",
     "id": 3754,
     "taxonId": 3754,
-    "antallFunn": 167982,
+    "antallFunn": 168588,
     "nameNob": "enkeltbekkasin",
     "nameNno": "enkeltbekkasin",
     "latinName": "Gallinago gallinago"
@@ -2501,7 +2561,7 @@
     "nynorsk": "strandsnipe",
     "id": 3719,
     "taxonId": 3719,
-    "antallFunn": 193581,
+    "antallFunn": 193684,
     "nameNob": "strandsnipe",
     "nameNno": "strandsnipe",
     "latinName": "Actitis hypoleucos"
@@ -2525,7 +2585,7 @@
     "nynorsk": "kvithalesymjesnipe",
     "id": 3783,
     "taxonId": 3783,
-    "antallFunn": 10,
+    "antallFunn": 11,
     "nameNob": "hvithalesvømmesnipe",
     "nameNno": "kvithalesymjesnipe",
     "latinName": "Phalaropus tricolor"
@@ -2537,7 +2597,7 @@
     "nynorsk": "polarsymjesnipe",
     "id": 3781,
     "taxonId": 3781,
-    "antallFunn": 3939,
+    "antallFunn": 3944,
     "nameNob": "polarsvømmesnipe",
     "nameNno": "polarsymjesnipe",
     "latinName": "Phalaropus fulicarius"
@@ -2549,7 +2609,7 @@
     "nynorsk": "symjesnipe",
     "id": 3782,
     "taxonId": 3782,
-    "antallFunn": 9937,
+    "antallFunn": 9945,
     "nameNob": "svømmesnipe",
     "nameNno": "symjesnipe",
     "latinName": "Phalaropus lobatus"
@@ -2561,7 +2621,7 @@
     "nynorsk": "skogsnipe",
     "id": 3795,
     "taxonId": 3795,
-    "antallFunn": 64245,
+    "antallFunn": 64300,
     "nameNob": "skogsnipe",
     "nameNno": "skogsnipe",
     "latinName": "Tringa ochropus"
@@ -2609,7 +2669,7 @@
     "nynorsk": "grønstilk",
     "id": 3792,
     "taxonId": 3792,
-    "antallFunn": 68551,
+    "antallFunn": 68657,
     "nameNob": "grønnstilk",
     "nameNno": "grønstilk",
     "latinName": "Tringa glareola"
@@ -2622,29 +2682,33 @@
         "norwegian": "islandsk rødstilk",
         "latin": "T. t. robusta",
         "nynorsk": "islandsk raudstilk",
-        "antallFunn": 0,
+        "antallFunn": 9,
         "nameNob": "islandsk rødstilk",
         "nameNno": "islandsk raudstilk",
         "latinName": "Tringa totanus robusta",
         "parentId": 3799,
-        "isSub": true
+        "isSub": true,
+        "id": 3800,
+        "taxonId": 3800
       },
       {
         "norwegian": "nan",
         "latin": "T. t. totanus",
         "nynorsk": "raudstilk, underarten totanus",
-        "antallFunn": 0,
+        "antallFunn": 19,
         "nameNob": "rødstilk, underarten totanus",
         "nameNno": "raudstilk, underarten totanus",
         "latinName": "Tringa totanus totanus",
         "parentId": 3799,
-        "isSub": true
+        "isSub": true,
+        "id": 3801,
+        "taxonId": 3801
       }
     ],
     "nynorsk": "raudstilk",
     "id": 3799,
     "taxonId": 3799,
-    "antallFunn": 213847,
+    "antallFunn": 214090,
     "nameNob": "rødstilk",
     "nameNno": "raudstilk",
     "latinName": "Tringa totanus"
@@ -2674,7 +2738,9 @@
         "nameNno": "willetsnipe, underarten semipalmata",
         "latinName": "Tringa semipalmata semipalmata",
         "parentId": 3796,
-        "isSub": true
+        "isSub": true,
+        "id": 156994,
+        "taxonId": 156994
       }
     ],
     "nynorsk": "willetsnipe",
@@ -2692,7 +2758,7 @@
     "nynorsk": "sotsnipe",
     "id": 3790,
     "taxonId": 3790,
-    "antallFunn": 20580,
+    "antallFunn": 20586,
     "nameNob": "sotsnipe",
     "nameNno": "sotsnipe",
     "latinName": "Tringa erythropus"
@@ -2704,7 +2770,7 @@
     "nynorsk": "gluttsnipe",
     "id": 3794,
     "taxonId": 3794,
-    "antallFunn": 131889,
+    "antallFunn": 132008,
     "nameNob": "gluttsnipe",
     "nameNno": "gluttsnipe",
     "latinName": "Tringa nebularia"
@@ -2740,7 +2806,7 @@
     "nynorsk": "steinvendar",
     "id": 3724,
     "taxonId": 3724,
-    "antallFunn": 39852,
+    "antallFunn": 39906,
     "nameNob": "steinvender",
     "nameNno": "steinvendar",
     "latinName": "Arenaria interpres"
@@ -2753,29 +2819,33 @@
         "norwegian": "nan",
         "latin": "C. c. canutus",
         "nynorsk": "polarsnipe, underarten canutus",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "polarsnipe, underarten canutus",
         "nameNno": "polarsnipe, underarten canutus",
         "latinName": "Calidris canutus canutus",
         "parentId": 3738,
-        "isSub": true
+        "isSub": true,
+        "id": 3739,
+        "taxonId": 3739
       },
       {
         "norwegian": "nan",
         "latin": "C. c. islandica",
         "nynorsk": "polarsnipe, underarten islandica",
-        "antallFunn": 0,
+        "antallFunn": 5,
         "nameNob": "polarsnipe, underarten islandica",
         "nameNno": "polarsnipe, underarten islandica",
         "latinName": "Calidris canutus islandica",
         "parentId": 3738,
-        "isSub": true
+        "isSub": true,
+        "id": 3740,
+        "taxonId": 3740
       }
     ],
     "nynorsk": "polarsnipe",
     "id": 3738,
     "taxonId": 3738,
-    "antallFunn": 40697,
+    "antallFunn": 40731,
     "nameNob": "polarsnipe",
     "nameNno": "polarsnipe",
     "latinName": "Calidris canutus"
@@ -2799,7 +2869,7 @@
     "nynorsk": "brushane",
     "id": 3786,
     "taxonId": 3786,
-    "antallFunn": 74562,
+    "antallFunn": 74589,
     "nameNob": "brushane",
     "nameNno": "brushane",
     "latinName": "Calidris pugnax"
@@ -2835,7 +2905,7 @@
     "nynorsk": "fjellmyrløpar",
     "id": 3758,
     "taxonId": 3758,
-    "antallFunn": 1630,
+    "antallFunn": 1627,
     "nameNob": "fjellmyrløper",
     "nameNno": "fjellmyrløpar",
     "latinName": "Calidris falcinellus"
@@ -2847,7 +2917,7 @@
     "nynorsk": "tundrasnipe",
     "id": 3741,
     "taxonId": 3741,
-    "antallFunn": 16018,
+    "antallFunn": 16014,
     "nameNob": "tundrasnipe",
     "nameNno": "tundrasnipe",
     "latinName": "Calidris ferruginea"
@@ -2883,7 +2953,7 @@
     "nynorsk": "temmincksnipe",
     "id": 3751,
     "taxonId": 3751,
-    "antallFunn": 19850,
+    "antallFunn": 19858,
     "nameNob": "temmincksnipe",
     "nameNno": "temmincksnipe",
     "latinName": "Calidris temminckii"
@@ -2907,7 +2977,7 @@
     "nynorsk": "rustsnipe",
     "id": 3803,
     "taxonId": 3803,
-    "antallFunn": 149,
+    "antallFunn": 147,
     "nameNob": "rustsnipe",
     "nameNno": "rustsnipe",
     "latinName": "Calidris subruficollis"
@@ -2931,7 +3001,7 @@
     "nynorsk": "sandløpar",
     "id": 3731,
     "taxonId": 3731,
-    "antallFunn": 23427,
+    "antallFunn": 23446,
     "nameNob": "sandløper",
     "nameNno": "sandløpar",
     "latinName": "Calidris alba"
@@ -2944,40 +3014,46 @@
         "norwegian": "nan",
         "latin": "C. a. arctica",
         "nynorsk": "myrsnipe, underarten arctica",
-        "antallFunn": 0,
+        "antallFunn": 15,
         "nameNob": "myrsnipe, underarten arctica",
         "nameNno": "myrsnipe, underarten arctica",
         "latinName": "Calidris alpina arctica",
         "parentId": 3732,
-        "isSub": true
+        "isSub": true,
+        "id": 3734,
+        "taxonId": 3734
       },
       {
         "norwegian": "sørlig myrsnipe",
         "latin": "C. a. schinzii",
         "nynorsk": "sørleg myrsnipe",
-        "antallFunn": 0,
+        "antallFunn": 18,
         "nameNob": "sørlig myrsnipe",
         "nameNno": "sørleg myrsnipe",
         "latinName": "Calidris alpina schinzii",
         "parentId": 3732,
-        "isSub": true
+        "isSub": true,
+        "id": 3736,
+        "taxonId": 3736
       },
       {
         "norwegian": "nan",
         "latin": "C. a. alpina",
         "nynorsk": "myrsnipe, underarten alpina",
-        "antallFunn": 0,
+        "antallFunn": 19,
         "nameNob": "myrsnipe, underarten alpina",
         "nameNno": "myrsnipe, underarten alpina",
         "latinName": "Calidris alpina alpina",
         "parentId": 3732,
-        "isSub": true
+        "isSub": true,
+        "id": 3733,
+        "taxonId": 3733
       }
     ],
     "nynorsk": "myrsnipe",
     "id": 3732,
     "taxonId": 3732,
-    "antallFunn": 140881,
+    "antallFunn": 141026,
     "nameNob": "myrsnipe",
     "nameNno": "myrsnipe",
     "latinName": "Calidris alpina"
@@ -2989,7 +3065,7 @@
     "nynorsk": "fjæreplytt",
     "id": 3745,
     "taxonId": 3745,
-    "antallFunn": 47759,
+    "antallFunn": 47995,
     "nameNob": "fjæreplytt",
     "nameNno": "fjæreplytt",
     "latinName": "Calidris maritima"
@@ -3013,7 +3089,7 @@
     "nynorsk": "alaskasnipe",
     "id": 3747,
     "taxonId": 3747,
-    "antallFunn": 653,
+    "antallFunn": 647,
     "nameNob": "alaskasnipe",
     "nameNno": "alaskasnipe",
     "latinName": "Calidris melanotos"
@@ -3049,7 +3125,7 @@
     "nynorsk": "dvergsnipe",
     "id": 3748,
     "taxonId": 3748,
-    "antallFunn": 27605,
+    "antallFunn": 27611,
     "nameNob": "dvergsnipe",
     "nameNno": "dvergsnipe",
     "latinName": "Calidris minuta"
@@ -3109,7 +3185,7 @@
     "nynorsk": "steppebrakksvale",
     "id": 3659,
     "taxonId": 3659,
-    "antallFunn": 10,
+    "antallFunn": 11,
     "nameNob": "steppebrakksvale",
     "nameNno": "steppebrakksvale",
     "latinName": "Glareola nordmanni"
@@ -3145,7 +3221,7 @@
     "nynorsk": "tjuvjo",
     "id": 3813,
     "taxonId": 3813,
-    "antallFunn": 31776,
+    "antallFunn": 31790,
     "nameNob": "tyvjo",
     "nameNno": "tjuvjo",
     "latinName": "Stercorarius parasiticus"
@@ -3163,7 +3239,9 @@
         "nameNno": "fjelljo, underarten longicaudus",
         "latinName": "Stercorarius longicaudus longicaudus",
         "parentId": 3810,
-        "isSub": true
+        "isSub": true,
+        "id": 3811,
+        "taxonId": 3811
       },
       {
         "norwegian": "nan",
@@ -3174,13 +3252,15 @@
         "nameNno": "fjelljo, underarten pallescens",
         "latinName": "Stercorarius longicaudus pallescens",
         "parentId": 3810,
-        "isSub": true
+        "isSub": true,
+        "id": 3812,
+        "taxonId": 3812
       }
     ],
     "nynorsk": "fjelljo",
     "id": 3810,
     "taxonId": 3810,
-    "antallFunn": 8754,
+    "antallFunn": 8759,
     "nameNob": "fjelljo",
     "nameNno": "fjelljo",
     "latinName": "Stercorarius longicaudus"
@@ -3192,7 +3272,7 @@
     "nynorsk": "polarjo",
     "id": 3814,
     "taxonId": 3814,
-    "antallFunn": 3906,
+    "antallFunn": 3908,
     "nameNob": "polarjo",
     "nameNno": "polarjo",
     "latinName": "Stercorarius pomarinus"
@@ -3204,7 +3284,7 @@
     "nynorsk": "storjo",
     "id": 3815,
     "taxonId": 3815,
-    "antallFunn": 15448,
+    "antallFunn": 15451,
     "nameNob": "storjo",
     "nameNno": "storjo",
     "latinName": "Stercorarius skua"
@@ -3228,7 +3308,7 @@
     "nynorsk": "lunde",
     "id": 3611,
     "taxonId": 3611,
-    "antallFunn": 14484,
+    "antallFunn": 14509,
     "nameNob": "lunde",
     "nameNno": "lunde",
     "latinName": "Fratercula arctica"
@@ -3253,29 +3333,33 @@
         "norwegian": "svalbardteist",
         "latin": "C. g. mandtii",
         "nynorsk": "svalbardteist",
-        "antallFunn": 0,
+        "antallFunn": 38,
         "nameNob": "svalbardteist",
         "nameNno": "svalbardteist",
         "latinName": "Cepphus grylle mandtii",
         "parentId": 3607,
-        "isSub": true
+        "isSub": true,
+        "id": 3609,
+        "taxonId": 3609
       },
       {
         "norwegian": "nan",
         "latin": "C. g. arcticus",
         "nynorsk": "teist, underarten arcticus",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "teist, underarten arcticus",
         "nameNno": "teist, underarten arcticus",
         "latinName": "Cepphus grylle arcticus",
         "parentId": 3607,
-        "isSub": true
+        "isSub": true,
+        "id": 3608,
+        "taxonId": 3608
       }
     ],
     "nynorsk": "teist",
     "id": 3607,
     "taxonId": 3607,
-    "antallFunn": 84219,
+    "antallFunn": 84812,
     "nameNob": "teist",
     "nameNno": "teist",
     "latinName": "Cepphus grylle"
@@ -3288,12 +3372,14 @@
         "norwegian": "nan",
         "latin": "A. t. torda",
         "nynorsk": "alke, underarten torda",
-        "antallFunn": 0,
+        "antallFunn": 3,
         "nameNob": "alke, underarten torda",
         "nameNno": "alke, underarten torda",
         "latinName": "Alca torda torda",
         "parentId": 3599,
-        "isSub": true
+        "isSub": true,
+        "id": 3601,
+        "taxonId": 3601
       },
       {
         "norwegian": "nan",
@@ -3304,13 +3390,15 @@
         "nameNno": "alke, underarten islandica",
         "latinName": "Alca torda islandica",
         "parentId": 3599,
-        "isSub": true
+        "isSub": true,
+        "id": 3600,
+        "taxonId": 3600
       }
     ],
     "nynorsk": "alke",
     "id": 3599,
     "taxonId": 3599,
-    "antallFunn": 54528,
+    "antallFunn": 55052,
     "nameNob": "alke",
     "nameNno": "alke",
     "latinName": "Alca torda"
@@ -3323,12 +3411,14 @@
         "norwegian": "nan",
         "latin": "A. a. alle",
         "nynorsk": "alkekonge, underarten alle",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "alkekonge, underarten alle",
         "nameNno": "alkekonge, underarten alle",
         "latinName": "Alle alle alle",
         "parentId": 3603,
-        "isSub": true
+        "isSub": true,
+        "id": 3604,
+        "taxonId": 3604
       },
       {
         "norwegian": "nan",
@@ -3339,13 +3429,15 @@
         "nameNno": "alkekonge, underarten polaris",
         "latinName": "Alle alle polaris",
         "parentId": 3603,
-        "isSub": true
+        "isSub": true,
+        "id": 3605,
+        "taxonId": 3605
       }
     ],
     "nynorsk": "alkekonge",
     "id": 3603,
     "taxonId": 3603,
-    "antallFunn": 25486,
+    "antallFunn": 25607,
     "nameNob": "alkekonge",
     "nameNno": "alkekonge",
     "latinName": "Alle alle"
@@ -3369,7 +3461,7 @@
     "nynorsk": "polarlomvi",
     "id": 3622,
     "taxonId": 3622,
-    "antallFunn": 4122,
+    "antallFunn": 4124,
     "nameNob": "polarlomvi",
     "nameNno": "polarlomvi",
     "latinName": "Uria lomvia"
@@ -3382,40 +3474,46 @@
         "norwegian": "nan",
         "latin": "U. a. aalge",
         "nynorsk": "lomvi, underarten aalge",
-        "antallFunn": 0,
+        "antallFunn": 8,
         "nameNob": "lomvi, underarten aalge",
         "nameNno": "lomvi, underarten aalge",
         "latinName": "Uria aalge aalge",
         "parentId": 3618,
-        "isSub": true
+        "isSub": true,
+        "id": 3619,
+        "taxonId": 3619
       },
       {
         "norwegian": "nan",
         "latin": "U. a. hyperborea",
         "nynorsk": "lomvi, underarten hyperborea",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "lomvi, underarten hyperborea",
         "nameNno": "lomvi, underarten hyperborea",
         "latinName": "Uria aalge hyperborea",
         "parentId": 3618,
-        "isSub": true
+        "isSub": true,
+        "id": 3621,
+        "taxonId": 3621
       },
       {
         "norwegian": "nan",
         "latin": "U. a. albionis",
         "nynorsk": "lomvi, underarten albionis",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "lomvi, underarten albionis",
         "nameNno": "lomvi, underarten albionis",
         "latinName": "Uria aalge albionis",
         "parentId": 3618,
-        "isSub": true
+        "isSub": true,
+        "id": 3620,
+        "taxonId": 3620
       }
     ],
     "nynorsk": "lomvi",
     "id": 3618,
     "taxonId": 3618,
-    "antallFunn": 62761,
+    "antallFunn": 62980,
     "nameNob": "lomvi",
     "nameNno": "lomvi",
     "latinName": "Uria aalge"
@@ -3475,7 +3573,7 @@
     "nynorsk": "rovterne",
     "id": 3830,
     "taxonId": 3830,
-    "antallFunn": 439,
+    "antallFunn": 436,
     "nameNob": "rovterne",
     "nameNno": "rovterne",
     "latinName": "Hydroprogne caspia"
@@ -3553,13 +3651,15 @@
         "nameNno": "svartterne, underarten niger",
         "latinName": "Chlidonias niger niger",
         "parentId": 3822,
-        "isSub": true
+        "isSub": true,
+        "id": 3824,
+        "taxonId": 3824
       }
     ],
     "nynorsk": "svartterne",
     "id": 3822,
     "taxonId": 3822,
-    "antallFunn": 570,
+    "antallFunn": 571,
     "nameNob": "svartterne",
     "nameNno": "svartterne",
     "latinName": "Chlidonias niger"
@@ -3607,7 +3707,7 @@
     "nynorsk": "raudnebbterne",
     "id": 3840,
     "taxonId": 3840,
-    "antallFunn": 45756,
+    "antallFunn": 45826,
     "nameNob": "rødnebbterne",
     "nameNno": "raudnebbterne",
     "latinName": "Sterna paradisaea"
@@ -3631,7 +3731,7 @@
     "nynorsk": "makrellterne",
     "id": 3838,
     "taxonId": 3838,
-    "antallFunn": 102473,
+    "antallFunn": 103082,
     "nameNob": "makrellterne",
     "nameNno": "makrellterne",
     "latinName": "Sterna hirundo"
@@ -3667,7 +3767,7 @@
     "nynorsk": "dvergmåse",
     "id": 3674,
     "taxonId": 3674,
-    "antallFunn": 7275,
+    "antallFunn": 7311,
     "nameNob": "dvergmåke",
     "nameNno": "dvergmåse",
     "latinName": "Hydrocoloeus minutus"
@@ -3679,7 +3779,7 @@
     "nynorsk": "rosenmåse",
     "id": 3703,
     "taxonId": 3703,
-    "antallFunn": 96,
+    "antallFunn": 98,
     "nameNob": "rosenmåke",
     "nameNno": "rosenmåse",
     "latinName": "Rhodostethia rosea"
@@ -3703,7 +3803,7 @@
     "nynorsk": "krykkje",
     "id": 3705,
     "taxonId": 3705,
-    "antallFunn": 61194,
+    "antallFunn": 61429,
     "nameNob": "krykkje",
     "nameNno": "krykkje",
     "latinName": "Rissa tridactyla"
@@ -3715,7 +3815,7 @@
     "nynorsk": "sabinemåse",
     "id": 3708,
     "taxonId": 3708,
-    "antallFunn": 817,
+    "antallFunn": 819,
     "nameNob": "sabinemåke",
     "nameNno": "sabinemåse",
     "latinName": "Xema sabini"
@@ -3727,7 +3827,7 @@
     "nynorsk": "ismåse",
     "id": 3701,
     "taxonId": 3701,
-    "antallFunn": 2830,
+    "antallFunn": 2838,
     "nameNob": "ismåke",
     "nameNno": "ismåse",
     "latinName": "Pagophila eburnea"
@@ -3751,7 +3851,7 @@
     "nynorsk": "hettemåse",
     "id": 3671,
     "taxonId": 3671,
-    "antallFunn": 271049,
+    "antallFunn": 272063,
     "nameNob": "hettemåke",
     "nameNno": "hettemåse",
     "latinName": "Chroicocephalus ridibundus"
@@ -3796,12 +3896,12 @@
     "norwegian": "steppemåke",
     "latin": "Ichthyaetus ichthyaetus",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "steppemåse",
     "id": 1100382,
     "taxonId": 1100382,
     "antallFunn": 2,
     "nameNob": "steppemåke",
-    "nameNno": null,
+    "nameNno": "steppemåse",
     "latinName": "Ichthyaetus ichthyaetus"
   },
   {
@@ -3811,7 +3911,7 @@
     "nynorsk": "svartehavsmåse",
     "id": 3695,
     "taxonId": 3695,
-    "antallFunn": 501,
+    "antallFunn": 482,
     "nameNob": "svartehavsmåke",
     "nameNno": "svartehavsmåse",
     "latinName": "Ichthyaetus melanocephalus"
@@ -3823,7 +3923,7 @@
     "nynorsk": "ringnebbmåse",
     "id": 3683,
     "taxonId": 3683,
-    "antallFunn": 150,
+    "antallFunn": 156,
     "nameNob": "ringnebbmåke",
     "nameNno": "ringnebbmåse",
     "latinName": "Larus delawarensis"
@@ -3841,13 +3941,15 @@
         "nameNno": "fiskemåse, underarten canus",
         "latinName": "Larus canus canus",
         "parentId": 3681,
-        "isSub": true
+        "isSub": true,
+        "id": 3682,
+        "taxonId": 3682
       }
     ],
     "nynorsk": "fiskemåse",
     "id": 3681,
     "taxonId": 3681,
-    "antallFunn": 546881,
+    "antallFunn": 548961,
     "nameNob": "fiskemåke",
     "nameNno": "fiskemåse",
     "latinName": "Larus canus"
@@ -3859,7 +3961,7 @@
     "nynorsk": "kaspimåse",
     "id": 3680,
     "taxonId": 3680,
-    "antallFunn": 397,
+    "antallFunn": 399,
     "nameNob": "kaspimåke",
     "nameNno": "kaspimåse",
     "latinName": "Larus cachinnans"
@@ -3871,7 +3973,7 @@
     "nynorsk": "amerikagråmåse",
     "id": 3698,
     "taxonId": 3698,
-    "antallFunn": 109,
+    "antallFunn": 9,
     "nameNob": "amerikagråmåke",
     "nameNno": "amerikagråmåse",
     "latinName": "Larus smithsonianus"
@@ -3884,29 +3986,33 @@
         "norwegian": "nan",
         "latin": "L. a. argenteus",
         "nynorsk": "gråmåse, underarten argenteus",
-        "antallFunn": 0,
+        "antallFunn": 2,
         "nameNob": "gråmåke, underarten argenteus",
         "nameNno": "gråmåse, underarten argenteus",
         "latinName": "Larus argentatus argenteus",
         "parentId": 3677,
-        "isSub": true
+        "isSub": true,
+        "id": 3679,
+        "taxonId": 3679
       },
       {
         "norwegian": "nan",
         "latin": "L. a. argentatus",
         "nynorsk": "gråmåse, underarten argentatus",
-        "antallFunn": 0,
+        "antallFunn": 22,
         "nameNob": "gråmåke, underarten argentatus",
         "nameNno": "gråmåse, underarten argentatus",
         "latinName": "Larus argentatus argentatus",
         "parentId": 3677,
-        "isSub": true
+        "isSub": true,
+        "id": 3678,
+        "taxonId": 3678
       }
     ],
     "nynorsk": "gråmåse",
     "id": 3677,
     "taxonId": 3677,
-    "antallFunn": 595150,
+    "antallFunn": 598292,
     "nameNob": "gråmåke",
     "nameNno": "gråmåse",
     "latinName": "Larus argentatus"
@@ -3924,13 +4030,15 @@
         "nameNno": "gulbeinmåse, underarten michahellis",
         "latinName": "Larus michahellis michahellis",
         "parentId": 3696,
-        "isSub": true
+        "isSub": true,
+        "id": 156995,
+        "taxonId": 156995
       }
     ],
     "nynorsk": "gulbeinmåse",
     "id": 3696,
     "taxonId": 3696,
-    "antallFunn": 111,
+    "antallFunn": 85,
     "nameNob": "gulbeinmåke",
     "nameNno": "gulbeinmåse",
     "latinName": "Larus michahellis"
@@ -3942,7 +4050,7 @@
     "nynorsk": "svartbak",
     "id": 3694,
     "taxonId": 3694,
-    "antallFunn": 411935,
+    "antallFunn": 413779,
     "nameNob": "svartbak",
     "nameNno": "svartbak",
     "latinName": "Larus marinus"
@@ -3966,7 +4074,7 @@
     "nynorsk": "polarmåse",
     "id": 3692,
     "taxonId": 3692,
-    "antallFunn": 22466,
+    "antallFunn": 22495,
     "nameNob": "polarmåke",
     "nameNno": "polarmåse",
     "latinName": "Larus hyperboreus"
@@ -3979,40 +4087,46 @@
         "norwegian": "nan",
         "latin": "L. f. graellsii",
         "nynorsk": "sildemåse, underarten graellsii",
-        "antallFunn": 0,
+        "antallFunn": 498,
         "nameNob": "sildemåke, underarten graellsii",
         "nameNno": "sildemåse, underarten graellsii",
         "latinName": "Larus fuscus graellsii",
         "parentId": 3684,
-        "isSub": true
+        "isSub": true,
+        "id": 3686,
+        "taxonId": 3686
       },
       {
         "norwegian": "nan",
         "latin": "L. f. intermedius",
         "nynorsk": "sildemåse, underarten intermedius",
-        "antallFunn": 0,
+        "antallFunn": 2286,
         "nameNob": "sildemåke, underarten intermedius",
         "nameNno": "sildemåse, underarten intermedius",
         "latinName": "Larus fuscus intermedius",
         "parentId": 3684,
-        "isSub": true
+        "isSub": true,
+        "id": 3687,
+        "taxonId": 3687
       },
       {
         "norwegian": "nan",
         "latin": "L. f. fuscus",
         "nynorsk": "sildemåse, underarten fuscus",
-        "antallFunn": 0,
+        "antallFunn": 1314,
         "nameNob": "sildemåke, underarten fuscus",
         "nameNno": "sildemåse, underarten fuscus",
         "latinName": "Larus fuscus fuscus",
         "parentId": 3684,
-        "isSub": true
+        "isSub": true,
+        "id": 3685,
+        "taxonId": 3685
       }
     ],
     "nynorsk": "sildemåse",
     "id": 3684,
     "taxonId": 3684,
-    "antallFunn": 205757,
+    "antallFunn": 206567,
     "nameNob": "sildemåke",
     "nameNno": "sildemåse",
     "latinName": "Larus fuscus"
@@ -4021,12 +4135,12 @@
     "norwegian": "gråvingemåke",
     "latin": "Larus glaucescens",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "gråvingemåse",
     "id": 1101027,
     "taxonId": 1101027,
     "antallFunn": 4,
     "nameNob": "gråvingemåke",
-    "nameNno": null,
+    "nameNno": "gråvingemåse",
     "latinName": "Larus glaucescens"
   },
   {
@@ -4037,23 +4151,27 @@
         "norwegian": "nan",
         "latin": "L. g. glaucoides",
         "nynorsk": "grønlandsmåse, underarten glaucoides",
-        "antallFunn": 0,
+        "antallFunn": 90,
         "nameNob": "grønlandsmåke, underarten glaucoides",
         "nameNno": "grønlandsmåse, underarten glaucoides",
         "latinName": "Larus glaucoides glaucoides",
         "parentId": 3688,
-        "isSub": true
+        "isSub": true,
+        "id": 3689,
+        "taxonId": 3689
       },
       {
         "norwegian": "nan",
         "latin": "L. g. kumlieni",
         "nynorsk": "grønlandsmåse, underarten kumlieni",
-        "antallFunn": 0,
+        "antallFunn": 81,
         "nameNob": "grønlandsmåke, underarten kumlieni",
         "nameNno": "grønlandsmåse, underarten kumlieni",
         "latinName": "Larus glaucoides kumlieni",
         "parentId": 3688,
-        "isSub": true
+        "isSub": true,
+        "id": 3690,
+        "taxonId": 3690
       },
       {
         "norwegian": "eskimomåke",
@@ -4072,7 +4190,7 @@
     "nynorsk": "grønlandsmåse",
     "id": 3688,
     "taxonId": 3688,
-    "antallFunn": 7847,
+    "antallFunn": 7891,
     "nameNob": "grønlandsmåke",
     "nameNno": "grønlandsmåse",
     "latinName": "Larus glaucoides"
@@ -4084,7 +4202,7 @@
     "nynorsk": "smålom",
     "id": 3926,
     "taxonId": 3926,
-    "antallFunn": 122797,
+    "antallFunn": 123514,
     "nameNob": "smålom",
     "nameNno": "smålom",
     "latinName": "Gavia stellata"
@@ -4096,7 +4214,7 @@
     "nynorsk": "islom",
     "id": 3925,
     "taxonId": 3925,
-    "antallFunn": 40897,
+    "antallFunn": 41267,
     "nameNob": "islom",
     "nameNno": "islom",
     "latinName": "Gavia immer"
@@ -4108,7 +4226,7 @@
     "nynorsk": "gulnebblom",
     "id": 3922,
     "taxonId": 3922,
-    "antallFunn": 11259,
+    "antallFunn": 11305,
     "nameNob": "gulnebblom",
     "nameNno": "gulnebblom",
     "latinName": "Gavia adamsii"
@@ -4144,7 +4262,7 @@
     "nynorsk": "storlom",
     "id": 3923,
     "taxonId": 3923,
-    "antallFunn": 85582,
+    "antallFunn": 85834,
     "nameNob": "storlom",
     "nameNno": "storlom",
     "latinName": "Gavia arctica"
@@ -4239,7 +4357,7 @@
     "nynorsk": "havsvale",
     "id": 3977,
     "taxonId": 3977,
-    "antallFunn": 2834,
+    "antallFunn": 2842,
     "nameNob": "havsvale",
     "nameNno": "havsvale",
     "latinName": "Hydrobates pelagicus"
@@ -4275,7 +4393,7 @@
     "nynorsk": "stormsvale",
     "id": 3982,
     "taxonId": 3982,
-    "antallFunn": 505,
+    "antallFunn": 506,
     "nameNob": "stormsvale",
     "nameNno": "stormsvale",
     "latinName": "Hydrobates leucorhous"
@@ -4293,7 +4411,9 @@
         "nameNno": "flekkpetrell, underarten capense",
         "latinName": "Daption capense capense",
         "parentId": 1101018,
-        "isSub": true
+        "isSub": true,
+        "id": 156983,
+        "taxonId": 156983
       }
     ],
     "nynorsk": null,
@@ -4312,12 +4432,14 @@
         "norwegian": "nan",
         "latin": "F. g. glacialis",
         "nynorsk": "havhest, underarten glacialis",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "havhest, underarten glacialis",
         "nameNno": "havhest, underarten glacialis",
         "latinName": "Fulmarus glacialis glacialis",
         "parentId": 3989,
-        "isSub": true
+        "isSub": true,
+        "id": 3990,
+        "taxonId": 3990
       },
       {
         "norwegian": "nan",
@@ -4328,13 +4450,15 @@
         "nameNno": "havhest, underarten auduboni",
         "latinName": "Fulmarus glacialis auduboni",
         "parentId": 3989,
-        "isSub": true
+        "isSub": true,
+        "id": 215457,
+        "taxonId": 215457
       }
     ],
     "nynorsk": "havhest",
     "id": 3989,
     "taxonId": 3989,
-    "antallFunn": 23503,
+    "antallFunn": 23531,
     "nameNob": "havhest",
     "nameNno": "havhest",
     "latinName": "Fulmarus glacialis"
@@ -4358,7 +4482,7 @@
     "nynorsk": "grålire",
     "id": 3995,
     "taxonId": 3995,
-    "antallFunn": 2440,
+    "antallFunn": 2446,
     "nameNob": "grålire",
     "nameNno": "grålire",
     "latinName": "Ardenna grisea"
@@ -4394,7 +4518,7 @@
     "nynorsk": "havlire",
     "id": 3997,
     "taxonId": 3997,
-    "antallFunn": 2620,
+    "antallFunn": 2622,
     "nameNob": "havlire",
     "nameNno": "havlire",
     "latinName": "Puffinus puffinus"
@@ -4480,7 +4604,7 @@
     "nynorsk": "stork",
     "id": 3587,
     "taxonId": 3587,
-    "antallFunn": 363,
+    "antallFunn": 348,
     "nameNob": "stork",
     "nameNno": "stork",
     "latinName": "Ciconia ciconia"
@@ -4492,7 +4616,7 @@
     "nynorsk": "havsule",
     "id": 3940,
     "taxonId": 3940,
-    "antallFunn": 70561,
+    "antallFunn": 70821,
     "nameNob": "havsule",
     "nameNno": "havsule",
     "latinName": "Morus bassanus"
@@ -4540,7 +4664,7 @@
     "nynorsk": "toppskarv",
     "id": 3933,
     "taxonId": 3933,
-    "antallFunn": 103642,
+    "antallFunn": 104187,
     "nameNob": "toppskarv",
     "nameNno": "toppskarv",
     "latinName": "Gulosus aristotelis"
@@ -4553,12 +4677,14 @@
         "norwegian": "nan",
         "latin": "P. c. carbo",
         "nynorsk": "storskarv, underarten carbo",
-        "antallFunn": 0,
+        "antallFunn": 169,
         "nameNob": "storskarv, underarten carbo",
         "nameNno": "storskarv, underarten carbo",
         "latinName": "Phalacrocorax carbo carbo",
         "parentId": 3935,
-        "isSub": true
+        "isSub": true,
+        "id": 3936,
+        "taxonId": 3936
       },
       {
         "norwegian": "mellomskarv",
@@ -4566,7 +4692,7 @@
         "nynorsk": "mellomskarv",
         "id": 3937,
         "taxonId": 3937,
-        "antallFunn": 2138,
+        "antallFunn": 2152,
         "nameNob": "mellomskarv",
         "nameNno": "mellomskarv",
         "latinName": "Phalacrocorax carbo sinensis",
@@ -4577,7 +4703,7 @@
     "nynorsk": "storskarv",
     "id": 3935,
     "taxonId": 3935,
-    "antallFunn": 427865,
+    "antallFunn": 430542,
     "nameNob": "storskarv",
     "nameNno": "storskarv",
     "latinName": "Phalacrocorax carbo"
@@ -4613,7 +4739,7 @@
     "nynorsk": "skeistork",
     "id": 3592,
     "taxonId": 3592,
-    "antallFunn": 134,
+    "antallFunn": 131,
     "nameNob": "skjestork",
     "nameNno": "skeistork",
     "latinName": "Platalea leucorodia"
@@ -4637,7 +4763,7 @@
     "nynorsk": "røyrdrum",
     "id": 3568,
     "taxonId": 3568,
-    "antallFunn": 433,
+    "antallFunn": 434,
     "nameNob": "rørdrum",
     "nameNno": "røyrdrum",
     "latinName": "Botaurus stellaris"
@@ -4673,7 +4799,7 @@
     "nynorsk": "dvergrøyrdrum",
     "id": 3580,
     "taxonId": 3580,
-    "antallFunn": 43,
+    "antallFunn": 9,
     "nameNob": "dvergrørdrum",
     "nameNno": "dvergrøyrdrum",
     "latinName": "Botaurus minutus"
@@ -4697,7 +4823,7 @@
     "nynorsk": "silkehegre",
     "id": 3577,
     "taxonId": 3577,
-    "antallFunn": 984,
+    "antallFunn": 958,
     "nameNob": "silkehegre",
     "nameNno": "silkehegre",
     "latinName": "Egretta garzetta"
@@ -4757,7 +4883,7 @@
     "nynorsk": "egretthegre",
     "id": 3554,
     "taxonId": 3554,
-    "antallFunn": 3002,
+    "antallFunn": 3164,
     "nameNob": "egretthegre",
     "nameNno": "egretthegre",
     "latinName": "Ardea alba"
@@ -4769,7 +4895,7 @@
     "nynorsk": "kuhegre",
     "id": 3571,
     "taxonId": 3571,
-    "antallFunn": 54,
+    "antallFunn": 67,
     "nameNob": "kuhegre",
     "nameNno": "kuhegre",
     "latinName": "Ardea ibis"
@@ -4817,7 +4943,7 @@
     "nynorsk": "gråhegre",
     "id": 3559,
     "taxonId": 3559,
-    "antallFunn": 357157,
+    "antallFunn": 358751,
     "nameNob": "gråhegre",
     "nameNno": "gråhegre",
     "latinName": "Ardea cinerea"
@@ -4841,7 +4967,7 @@
     "nynorsk": "nattramn",
     "id": 4597,
     "taxonId": 4597,
-    "antallFunn": 11398,
+    "antallFunn": 11408,
     "nameNob": "nattravn",
     "nameNno": "nattramn",
     "latinName": "Caprimulgus europaeus"
@@ -4913,7 +5039,7 @@
     "nynorsk": "tårnseglar",
     "id": 3542,
     "taxonId": 3542,
-    "antallFunn": 133109,
+    "antallFunn": 133183,
     "nameNob": "tårnseiler",
     "nameNno": "tårnseglar",
     "latinName": "Apus apus"
@@ -4950,12 +5076,14 @@
         "norwegian": "mørkbrystet tårnugle",
         "latin": "T. a. guttata",
         "nynorsk": "mørkbrysta tårnugle",
-        "antallFunn": 0,
+        "antallFunn": 16,
         "nameNob": "mørkbrystet tårnugle",
         "nameNno": "mørkbrysta tårnugle",
         "latinName": "Tyto alba guttata",
         "parentId": 4633,
-        "isSub": true
+        "isSub": true,
+        "id": 4635,
+        "taxonId": 4635
       }
     ],
     "nynorsk": "tårnugle",
@@ -4985,7 +5113,7 @@
     "nynorsk": "perleugle",
     "id": 4601,
     "taxonId": 4601,
-    "antallFunn": 12795,
+    "antallFunn": 12836,
     "nameNob": "perleugle",
     "nameNno": "perleugle",
     "latinName": "Aegolius funereus"
@@ -5009,7 +5137,7 @@
     "nynorsk": "haukugle",
     "id": 4629,
     "taxonId": 4629,
-    "antallFunn": 18789,
+    "antallFunn": 18779,
     "nameNob": "haukugle",
     "nameNno": "haukugle",
     "latinName": "Surnia ulula"
@@ -5033,7 +5161,7 @@
     "nynorsk": "sporveugle",
     "id": 4617,
     "taxonId": 4617,
-    "antallFunn": 14478,
+    "antallFunn": 14652,
     "nameNob": "spurveugle",
     "nameNno": "sporveugle",
     "latinName": "Glaucidium passerinum"
@@ -5081,7 +5209,7 @@
     "nynorsk": "jordugle",
     "id": 4604,
     "taxonId": 4604,
-    "antallFunn": 17496,
+    "antallFunn": 17525,
     "nameNob": "jordugle",
     "nameNno": "jordugle",
     "latinName": "Asio flammeus"
@@ -5105,7 +5233,7 @@
     "nynorsk": "hornugle",
     "id": 4606,
     "taxonId": 4606,
-    "antallFunn": 9761,
+    "antallFunn": 9793,
     "nameNob": "hornugle",
     "nameNno": "hornugle",
     "latinName": "Asio otus"
@@ -5117,7 +5245,7 @@
     "nynorsk": "snøugle",
     "id": 4614,
     "taxonId": 4614,
-    "antallFunn": 180,
+    "antallFunn": 185,
     "nameNob": "snøugle",
     "nameNno": "snøugle",
     "latinName": "Bubo scandiacus"
@@ -5141,7 +5269,7 @@
     "nynorsk": "hubro",
     "id": 4612,
     "taxonId": 4612,
-    "antallFunn": 714,
+    "antallFunn": 729,
     "nameNob": "hubro",
     "nameNno": "hubro",
     "latinName": "Bubo bubo"
@@ -5165,7 +5293,7 @@
     "nynorsk": "kattugle",
     "id": 4622,
     "taxonId": 4622,
-    "antallFunn": 58514,
+    "antallFunn": 58732,
     "nameNob": "kattugle",
     "nameNno": "kattugle",
     "latinName": "Strix aluco"
@@ -5189,7 +5317,7 @@
     "nynorsk": "slagugle",
     "id": 4626,
     "taxonId": 4626,
-    "antallFunn": 59,
+    "antallFunn": 58,
     "nameNob": "slagugle",
     "nameNno": "slagugle",
     "latinName": "Strix uralensis"
@@ -5213,7 +5341,7 @@
     "nynorsk": "lappugle",
     "id": 4624,
     "taxonId": 4624,
-    "antallFunn": 409,
+    "antallFunn": 424,
     "nameNob": "lappugle",
     "nameNno": "lappugle",
     "latinName": "Strix nebulosa"
@@ -5237,7 +5365,7 @@
     "nynorsk": "fiskeørn",
     "id": 3918,
     "taxonId": 3918,
-    "antallFunn": 50182,
+    "antallFunn": 50200,
     "nameNob": "fiskeørn",
     "nameNno": "fiskeørn",
     "latinName": "Pandion haliaetus"
@@ -5279,18 +5407,22 @@
         "nameNno": "åtselgribb, underarten percnopterus",
         "latinName": "Neophron percnopterus percnopterus",
         "parentId": 3895,
-        "isSub": true
+        "isSub": true,
+        "id": 3897,
+        "taxonId": 3897
       },
       {
         "norwegian": "nan",
         "latin": "N. p. ginginianus",
         "nynorsk": "åtselgribb, underarten ginginianus",
-        "antallFunn": 0,
+        "antallFunn": 2,
         "nameNob": "åtselgribb, underarten ginginianus",
         "nameNno": "åtselgribb, underarten ginginianus",
         "latinName": "Neophron percnopterus ginginianus",
         "parentId": 3895,
-        "isSub": true
+        "isSub": true,
+        "id": 3896,
+        "taxonId": 3896
       }
     ],
     "nynorsk": "åtselgribb",
@@ -5308,7 +5440,7 @@
     "nynorsk": "vepsevåk",
     "id": 3899,
     "taxonId": 3899,
-    "antallFunn": 11725,
+    "antallFunn": 11730,
     "nameNob": "vepsevåk",
     "nameNno": "vepsevåk",
     "latinName": "Pernis apivorus"
@@ -5488,7 +5620,7 @@
     "nynorsk": "kongeørn",
     "id": 3859,
     "taxonId": 3859,
-    "antallFunn": 14710,
+    "antallFunn": 14807,
     "nameNob": "kongeørn",
     "nameNno": "kongeørn",
     "latinName": "Aquila chrysaetos"
@@ -5512,7 +5644,7 @@
     "nynorsk": "sporvehauk",
     "id": 3856,
     "taxonId": 3856,
-    "antallFunn": 178208,
+    "antallFunn": 178892,
     "nameNob": "spurvehauk",
     "nameNno": "sporvehauk",
     "latinName": "Accipiter nisus"
@@ -5525,29 +5657,33 @@
         "norwegian": "nan",
         "latin": "A. g. buteoides",
         "nynorsk": "hønsehauk, underarten buteoides",
-        "antallFunn": 0,
+        "antallFunn": 3,
         "nameNob": "hønsehauk, underarten buteoides",
         "nameNno": "hønsehauk, underarten buteoides",
         "latinName": "Astur gentilis buteoides",
         "parentId": 3853,
-        "isSub": true
+        "isSub": true,
+        "id": 3854,
+        "taxonId": 3854
       },
       {
         "norwegian": "nan",
         "latin": "A. g. gentilis",
         "nynorsk": "hønsehauk, underarten gentilis",
-        "antallFunn": 0,
+        "antallFunn": 7,
         "nameNob": "hønsehauk, underarten gentilis",
         "nameNno": "hønsehauk, underarten gentilis",
         "latinName": "Astur gentilis gentilis",
         "parentId": 3853,
-        "isSub": true
+        "isSub": true,
+        "id": 3855,
+        "taxonId": 3855
       }
     ],
     "nynorsk": "hønsehauk",
     "id": 3853,
     "taxonId": 3853,
-    "antallFunn": 75680,
+    "antallFunn": 76146,
     "nameNob": "hønsehauk",
     "nameNno": "hønsehauk",
     "latinName": "Astur gentilis"
@@ -5559,7 +5695,7 @@
     "nynorsk": "steppehauk",
     "id": 3882,
     "taxonId": 3882,
-    "antallFunn": 1589,
+    "antallFunn": 1570,
     "nameNob": "steppehauk",
     "nameNno": "steppehauk",
     "latinName": "Circus macrourus"
@@ -5571,7 +5707,7 @@
     "nynorsk": "myrhauk",
     "id": 3880,
     "taxonId": 3880,
-    "antallFunn": 22331,
+    "antallFunn": 22456,
     "nameNob": "myrhauk",
     "nameNno": "myrhauk",
     "latinName": "Circus cyaneus"
@@ -5619,7 +5755,7 @@
     "nynorsk": "sivhauk",
     "id": 3878,
     "taxonId": 3878,
-    "antallFunn": 42694,
+    "antallFunn": 42699,
     "nameNob": "sivhauk",
     "nameNno": "sivhauk",
     "latinName": "Circus aeruginosus"
@@ -5667,7 +5803,7 @@
     "nynorsk": "svartglente",
     "id": 3890,
     "taxonId": 3890,
-    "antallFunn": 679,
+    "antallFunn": 676,
     "nameNob": "svartglente",
     "nameNno": "svartglente",
     "latinName": "Milvus migrans"
@@ -5703,7 +5839,7 @@
     "nynorsk": "havørn",
     "id": 3887,
     "taxonId": 3887,
-    "antallFunn": 170888,
+    "antallFunn": 172047,
     "nameNob": "havørn",
     "nameNno": "havørn",
     "latinName": "Haliaeetus albicilla"
@@ -5727,7 +5863,7 @@
     "nynorsk": "fjellvåk",
     "id": 3870,
     "taxonId": 3870,
-    "antallFunn": 48403,
+    "antallFunn": 48529,
     "nameNob": "fjellvåk",
     "nameNno": "fjellvåk",
     "latinName": "Buteo lagopus"
@@ -5740,18 +5876,20 @@
         "norwegian": "nan",
         "latin": "B. b. buteo",
         "nynorsk": "musvåk, underarten buteo",
-        "antallFunn": 0,
+        "antallFunn": 12,
         "nameNob": "musvåk, underarten buteo",
         "nameNno": "musvåk, underarten buteo",
         "latinName": "Buteo buteo buteo",
         "parentId": 3867,
-        "isSub": true
+        "isSub": true,
+        "id": 3868,
+        "taxonId": 3868
       }
     ],
     "nynorsk": "musvåk",
     "id": 3867,
     "taxonId": 3867,
-    "antallFunn": 150712,
+    "antallFunn": 151308,
     "nameNob": "musvåk",
     "nameNno": "musvåk",
     "latinName": "Buteo buteo"
@@ -5799,7 +5937,7 @@
     "nynorsk": "hærfugl",
     "id": 4638,
     "taxonId": 4638,
-    "antallFunn": 1211,
+    "antallFunn": 1209,
     "nameNob": "hærfugl",
     "nameNno": "hærfugl",
     "latinName": "Upupa epops"
@@ -5883,7 +6021,7 @@
     "nynorsk": "isfugl",
     "id": 4022,
     "taxonId": 4022,
-    "antallFunn": 3415,
+    "antallFunn": 3445,
     "nameNob": "isfugl",
     "nameNno": "isfugl",
     "latinName": "Alcedo atthis"
@@ -5907,7 +6045,7 @@
     "nynorsk": "vendehals",
     "id": 4585,
     "taxonId": 4585,
-    "antallFunn": 29139,
+    "antallFunn": 29147,
     "nameNob": "vendehals",
     "nameNno": "vendehals",
     "latinName": "Jynx torquilla"
@@ -5931,7 +6069,7 @@
     "nynorsk": "gråspett",
     "id": 4591,
     "taxonId": 4591,
-    "antallFunn": 26979,
+    "antallFunn": 27131,
     "nameNob": "gråspett",
     "nameNno": "gråspett",
     "latinName": "Picus canus"
@@ -5955,7 +6093,7 @@
     "nynorsk": "grønspett",
     "id": 4593,
     "taxonId": 4593,
-    "antallFunn": 102403,
+    "antallFunn": 102842,
     "nameNob": "grønnspett",
     "nameNno": "grønspett",
     "latinName": "Picus viridis"
@@ -5979,7 +6117,7 @@
     "nynorsk": "svartspett",
     "id": 4582,
     "taxonId": 4582,
-    "antallFunn": 69245,
+    "antallFunn": 69523,
     "nameNob": "svartspett",
     "nameNno": "svartspett",
     "latinName": "Dryocopus martius"
@@ -6003,7 +6141,7 @@
     "nynorsk": "tretåspett",
     "id": 4588,
     "taxonId": 4588,
-    "antallFunn": 12407,
+    "antallFunn": 12507,
     "nameNob": "tretåspett",
     "nameNno": "tretåspett",
     "latinName": "Picoides tridactylus"
@@ -6051,7 +6189,7 @@
     "nynorsk": "kvitryggspett",
     "id": 4574,
     "taxonId": 4574,
-    "antallFunn": 10871,
+    "antallFunn": 10887,
     "nameNob": "hvitryggspett",
     "nameNno": "kvitryggspett",
     "latinName": "Dendrocopos leucotos"
@@ -6075,7 +6213,7 @@
     "nynorsk": "flaggspett",
     "id": 4576,
     "taxonId": 4576,
-    "antallFunn": 254040,
+    "antallFunn": 255399,
     "nameNob": "flaggspett",
     "nameNno": "flaggspett",
     "latinName": "Dendrocopos major"
@@ -6099,7 +6237,7 @@
     "nynorsk": "dvergspett",
     "id": 4578,
     "taxonId": 4578,
-    "antallFunn": 47760,
+    "antallFunn": 47916,
     "nameNob": "dvergspett",
     "nameNno": "dvergspett",
     "latinName": "Dryobates minor"
@@ -6135,7 +6273,7 @@
     "nynorsk": "tårnfalk",
     "id": 3913,
     "taxonId": 3913,
-    "antallFunn": 95844,
+    "antallFunn": 95967,
     "nameNob": "tårnfalk",
     "nameNno": "tårnfalk",
     "latinName": "Falco tinnunculus"
@@ -6147,7 +6285,7 @@
     "nynorsk": "kveldsfalk",
     "id": 3915,
     "taxonId": 3915,
-    "antallFunn": 361,
+    "antallFunn": 351,
     "nameNob": "aftenfalk",
     "nameNno": "kveldsfalk",
     "latinName": "Falco vespertinus"
@@ -6165,7 +6303,9 @@
         "nameNno": "dvergfalk, underarten subaesalon",
         "latinName": "Falco columbarius subaesalon",
         "parentId": 3903,
-        "isSub": true
+        "isSub": true,
+        "id": 3905,
+        "taxonId": 3905
       },
       {
         "norwegian": "nan",
@@ -6176,13 +6316,15 @@
         "nameNno": "dvergfalk, underarten aesalon",
         "latinName": "Falco columbarius aesalon",
         "parentId": 3903,
-        "isSub": true
+        "isSub": true,
+        "id": 3904,
+        "taxonId": 3904
       }
     ],
     "nynorsk": "dvergfalk",
     "id": 3903,
     "taxonId": 3903,
-    "antallFunn": 44936,
+    "antallFunn": 44980,
     "nameNob": "dvergfalk",
     "nameNno": "dvergfalk",
     "latinName": "Falco columbarius"
@@ -6206,7 +6348,7 @@
     "nynorsk": "lerkefalk",
     "id": 3911,
     "taxonId": 3911,
-    "antallFunn": 16409,
+    "antallFunn": 16410,
     "nameNob": "lerkefalk",
     "nameNno": "lerkefalk",
     "latinName": "Falco subbuteo"
@@ -6219,29 +6361,33 @@
         "norwegian": "nan",
         "latin": "F. p. peregrinus",
         "nynorsk": "vandrefalk, underarten peregrinus",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "vandrefalk, underarten peregrinus",
         "nameNno": "vandrefalk, underarten peregrinus",
         "latinName": "Falco peregrinus peregrinus",
         "parentId": 3907,
-        "isSub": true
+        "isSub": true,
+        "id": 3909,
+        "taxonId": 3909
       },
       {
         "norwegian": "nan",
         "latin": "F. p. calidus",
         "nynorsk": "vandrefalk, underarten calidus",
-        "antallFunn": 0,
+        "antallFunn": 10,
         "nameNob": "vandrefalk, underarten calidus",
         "nameNno": "vandrefalk, underarten calidus",
         "latinName": "Falco peregrinus calidus",
         "parentId": 3907,
-        "isSub": true
+        "isSub": true,
+        "id": 3908,
+        "taxonId": 3908
       }
     ],
     "nynorsk": "vandrefalk",
     "id": 3907,
     "taxonId": 3907,
-    "antallFunn": 74921,
+    "antallFunn": 75108,
     "nameNob": "vandrefalk",
     "nameNno": "vandrefalk",
     "latinName": "Falco peregrinus"
@@ -6253,7 +6399,7 @@
     "nynorsk": "jaktfalk",
     "id": 3910,
     "taxonId": 3910,
-    "antallFunn": 4304,
+    "antallFunn": 4324,
     "nameNob": "jaktfalk",
     "nameNno": "jaktfalk",
     "latinName": "Falco rusticolus"
@@ -6274,12 +6420,12 @@
     "norwegian": "rødøyevireo",
     "latin": "Vireo olivaceus",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "raudøyevireo",
     "id": 1100760,
     "taxonId": 1100760,
     "antallFunn": 6,
     "nameNob": "rødøyevireo",
-    "nameNno": null,
+    "nameNno": "raudøyevireo",
     "latinName": "Vireo olivaceus"
   },
   {
@@ -6289,7 +6435,7 @@
     "nynorsk": "pirol",
     "id": 4356,
     "taxonId": 4356,
-    "antallFunn": 555,
+    "antallFunn": 556,
     "nameNob": "pirol",
     "nameNno": "pirol",
     "latinName": "Oriolus oriolus"
@@ -6302,12 +6448,14 @@
         "norwegian": "nan",
         "latin": "L. e. excubitor",
         "nynorsk": "varslar, underarten excubitor",
-        "antallFunn": 0,
+        "antallFunn": 20,
         "nameNob": "varsler, underarten excubitor",
         "nameNno": "varslar, underarten excubitor",
         "latinName": "Lanius excubitor excubitor",
         "parentId": 4298,
-        "isSub": true
+        "isSub": true,
+        "id": 4299,
+        "taxonId": 4299
       },
       {
         "norwegian": "steppevarsler",
@@ -6326,7 +6474,7 @@
     "nynorsk": "varslar",
     "id": 4298,
     "taxonId": 4298,
-    "antallFunn": 32461,
+    "antallFunn": 32765,
     "nameNob": "varsler",
     "nameNno": "varslar",
     "latinName": "Lanius excubitor"
@@ -6338,21 +6486,23 @@
       {
         "norwegian": "nan",
         "latin": "L. b. sibiricus",
-        "nynorsk": "borealvarsler, underarten sibiricus",
-        "antallFunn": 0,
+        "nynorsk": "borealvarslar, underarten sibiricus",
+        "antallFunn": 1,
         "nameNob": "borealvarsler, underarten sibiricus",
-        "nameNno": "borealvarsler, underarten sibiricus",
+        "nameNno": "borealvarslar, underarten sibiricus",
         "latinName": "Lanius borealis sibiricus",
         "parentId": 181492,
-        "isSub": true
+        "isSub": true,
+        "id": 4300,
+        "taxonId": 4300
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "borealvarslar",
     "id": 181492,
     "taxonId": 181492,
     "antallFunn": 0,
     "nameNob": "borealvarsler",
-    "nameNno": null,
+    "nameNno": "borealvarslar",
     "latinName": "Lanius borealis"
   },
   {
@@ -6387,29 +6537,33 @@
         "norwegian": "nan",
         "latin": "L. s. senator",
         "nynorsk": "raudhovudvarslar, underarten senator",
-        "antallFunn": 0,
+        "antallFunn": 13,
         "nameNob": "rødhodevarsler, underarten senator",
         "nameNno": "raudhovudvarslar, underarten senator",
         "latinName": "Lanius senator senator",
         "parentId": 4307,
-        "isSub": true
+        "isSub": true,
+        "id": 4309,
+        "taxonId": 4309
       },
       {
         "norwegian": "nan",
         "latin": "L. s. badius",
         "nynorsk": "raudhovudvarslar, underarten badius",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "rødhodevarsler, underarten badius",
         "nameNno": "raudhovudvarslar, underarten badius",
         "latinName": "Lanius senator badius",
         "parentId": 4307,
-        "isSub": true
+        "isSub": true,
+        "id": 4308,
+        "taxonId": 4308
       }
     ],
     "nynorsk": "raudhovudvarslar",
     "id": 4307,
     "taxonId": 4307,
-    "antallFunn": 62,
+    "antallFunn": 49,
     "nameNob": "rødhodevarsler",
     "nameNno": "raudhovudvarslar",
     "latinName": "Lanius senator"
@@ -6445,7 +6599,7 @@
     "nynorsk": "tornskate",
     "id": 4295,
     "taxonId": 4295,
-    "antallFunn": 34660,
+    "antallFunn": 34679,
     "nameNob": "tornskate",
     "nameNno": "tornskate",
     "latinName": "Lanius collurio"
@@ -6466,12 +6620,12 @@
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "raudhalevarslar",
     "id": 4302,
     "taxonId": 4302,
     "antallFunn": 5,
     "nameNob": "rødhalevarsler",
-    "nameNno": null,
+    "nameNno": "raudhalevarslar",
     "latinName": "Lanius phoenicuroides"
   },
   {
@@ -6517,7 +6671,7 @@
     "nynorsk": "lavskrikje",
     "id": 4180,
     "taxonId": 4180,
-    "antallFunn": 13982,
+    "antallFunn": 14059,
     "nameNob": "lavskrike",
     "nameNno": "lavskrikje",
     "latinName": "Perisoreus infaustus"
@@ -6541,7 +6695,7 @@
     "nynorsk": "nøtteskrikje",
     "id": 4173,
     "taxonId": 4173,
-    "antallFunn": 139185,
+    "antallFunn": 140372,
     "nameNob": "nøtteskrike",
     "nameNno": "nøtteskrikje",
     "latinName": "Garrulus glandarius"
@@ -6554,29 +6708,33 @@
         "norwegian": "nan",
         "latin": "P. p. fennorum",
         "nynorsk": "skjor, underarten fennorum",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "skjære, underarten fennorum",
         "nameNno": "skjor, underarten fennorum",
         "latinName": "Pica pica fennorum",
         "parentId": 4183,
-        "isSub": true
+        "isSub": true,
+        "id": 4184,
+        "taxonId": 4184
       },
       {
         "norwegian": "nan",
         "latin": "P. p. pica",
         "nynorsk": "skjor, underarten pica",
-        "antallFunn": 0,
+        "antallFunn": 33,
         "nameNob": "skjære, underarten pica",
         "nameNno": "skjor, underarten pica",
         "latinName": "Pica pica pica",
         "parentId": 4183,
-        "isSub": true
+        "isSub": true,
+        "id": 4185,
+        "taxonId": 4185
       }
     ],
     "nynorsk": "skjor",
     "id": 4183,
     "taxonId": 4183,
-    "antallFunn": 482059,
+    "antallFunn": 484830,
     "nameNob": "skjære",
     "nameNno": "skjor",
     "latinName": "Pica pica"
@@ -6589,12 +6747,14 @@
         "norwegian": "nan",
         "latin": "N. c. caryocatactes",
         "nynorsk": "nøttekråke, underarten caryocatactes",
-        "antallFunn": 0,
+        "antallFunn": 58,
         "nameNob": "nøttekråke, underarten caryocatactes",
         "nameNno": "nøttekråke, underarten caryocatactes",
         "latinName": "Nucifraga caryocatactes caryocatactes",
         "parentId": 4176,
-        "isSub": true
+        "isSub": true,
+        "id": 4177,
+        "taxonId": 4177
       },
       {
         "norwegian": "sibirnøttekråke",
@@ -6602,7 +6762,7 @@
         "nynorsk": "sibirnøttekråke",
         "id": 4178,
         "taxonId": 4178,
-        "antallFunn": 643,
+        "antallFunn": 716,
         "nameNob": "sibirnøttekråke",
         "nameNno": "sibirnøttekråke",
         "latinName": "Nucifraga caryocatactes macrorhynchos",
@@ -6613,7 +6773,7 @@
     "nynorsk": "nøttekråke",
     "id": 4176,
     "taxonId": 4176,
-    "antallFunn": 49390,
+    "antallFunn": 49691,
     "nameNob": "nøttekråke",
     "nameNno": "nøttekråke",
     "latinName": "Nucifraga caryocatactes"
@@ -6626,18 +6786,20 @@
         "norwegian": "nan",
         "latin": "C. m. monedula",
         "nynorsk": "kaie, underarten monedula",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "kaie, underarten monedula",
         "nameNno": "kaie, underarten monedula",
         "latinName": "Coloeus monedula monedula",
         "parentId": 4170,
-        "isSub": true
+        "isSub": true,
+        "id": 4171,
+        "taxonId": 4171
       }
     ],
     "nynorsk": "kaie",
     "id": 4170,
     "taxonId": 4170,
-    "antallFunn": 174191,
+    "antallFunn": 175117,
     "nameNob": "kaie",
     "nameNno": "kaie",
     "latinName": "Coloeus monedula"
@@ -6661,7 +6823,7 @@
     "nynorsk": "kornkråke",
     "id": 4168,
     "taxonId": 4168,
-    "antallFunn": 44135,
+    "antallFunn": 44424,
     "nameNob": "kornkråke",
     "nameNno": "kornkråke",
     "latinName": "Corvus frugilegus"
@@ -6685,7 +6847,7 @@
     "nynorsk": "ramn",
     "id": 4162,
     "taxonId": 4162,
-    "antallFunn": 238665,
+    "antallFunn": 239777,
     "nameNob": "ravn",
     "nameNno": "ramn",
     "latinName": "Corvus corax"
@@ -6700,7 +6862,7 @@
         "nynorsk": "svartkråke",
         "id": 4166,
         "taxonId": 4166,
-        "antallFunn": 13229,
+        "antallFunn": 13230,
         "nameNob": "svartkråke",
         "nameNno": "svartkråke",
         "latinName": "Corvus corone corone",
@@ -6722,7 +6884,7 @@
     "nynorsk": "kråke",
     "id": 4164,
     "taxonId": 4164,
-    "antallFunn": 673176,
+    "antallFunn": 676658,
     "nameNob": "kråke",
     "nameNno": "kråke",
     "latinName": "Corvus corone"
@@ -6770,7 +6932,7 @@
     "nynorsk": "blåmeis",
     "id": 4365,
     "taxonId": 4365,
-    "antallFunn": 533018,
+    "antallFunn": 536369,
     "nameNob": "blåmeis",
     "nameNno": "blåmeis",
     "latinName": "Cyanistes caeruleus"
@@ -6794,7 +6956,7 @@
     "nynorsk": "kjøttmeis",
     "id": 4372,
     "taxonId": 4372,
-    "antallFunn": 646041,
+    "antallFunn": 649707,
     "nameNob": "kjøttmeis",
     "nameNno": "kjøttmeis",
     "latinName": "Parus major"
@@ -6818,7 +6980,7 @@
     "nynorsk": "svartmeis",
     "id": 4375,
     "taxonId": 4375,
-    "antallFunn": 162725,
+    "antallFunn": 163796,
     "nameNob": "svartmeis",
     "nameNno": "svartmeis",
     "latinName": "Periparus ater"
@@ -6842,7 +7004,7 @@
     "nynorsk": "toppmeis",
     "id": 4369,
     "taxonId": 4369,
-    "antallFunn": 61932,
+    "antallFunn": 62305,
     "nameNob": "toppmeis",
     "nameNno": "toppmeis",
     "latinName": "Lophophanes cristatus"
@@ -6866,7 +7028,7 @@
     "nynorsk": "lauvmeis",
     "id": 4385,
     "taxonId": 4385,
-    "antallFunn": 77892,
+    "antallFunn": 78407,
     "nameNob": "løvmeis",
     "nameNno": "lauvmeis",
     "latinName": "Poecile palustris"
@@ -6890,7 +7052,7 @@
     "nynorsk": "granmeis",
     "id": 4382,
     "taxonId": 4382,
-    "antallFunn": 173642,
+    "antallFunn": 174620,
     "nameNob": "granmeis",
     "nameNno": "granmeis",
     "latinName": "Poecile montanus"
@@ -6914,7 +7076,7 @@
     "nynorsk": "lappmeis",
     "id": 4379,
     "taxonId": 4379,
-    "antallFunn": 2836,
+    "antallFunn": 2845,
     "nameNob": "lappmeis",
     "nameNno": "lappmeis",
     "latinName": "Poecile cinctus"
@@ -6938,7 +7100,7 @@
     "nynorsk": "skjeggmeis",
     "id": 4360,
     "taxonId": 4360,
-    "antallFunn": 4139,
+    "antallFunn": 4160,
     "nameNob": "skjeggmeis",
     "nameNno": "skjeggmeis",
     "latinName": "Panurus biarmicus"
@@ -6962,7 +7124,7 @@
     "nynorsk": "trelerke",
     "id": 4132,
     "taxonId": 4132,
-    "antallFunn": 5618,
+    "antallFunn": 5649,
     "nameNob": "trelerke",
     "nameNno": "trelerke",
     "latinName": "Lullula arborea"
@@ -6998,7 +7160,7 @@
     "nynorsk": "songlerke",
     "id": 4120,
     "taxonId": 4120,
-    "antallFunn": 194350,
+    "antallFunn": 194551,
     "nameNob": "sanglerke",
     "nameNno": "songlerke",
     "latinName": "Alauda arvensis"
@@ -7046,7 +7208,7 @@
     "nynorsk": "fjellerke",
     "id": 4126,
     "taxonId": 4126,
-    "antallFunn": 9290,
+    "antallFunn": 9333,
     "nameNob": "fjellerke",
     "nameNno": "fjellerke",
     "latinName": "Eremophila alpestris"
@@ -7070,7 +7232,7 @@
     "nynorsk": "dverglerke",
     "id": 4123,
     "taxonId": 4123,
-    "antallFunn": 244,
+    "antallFunn": 242,
     "nameNob": "dverglerke",
     "nameNno": "dverglerke",
     "latinName": "Calandrella brachydactyla"
@@ -7153,7 +7315,7 @@
     "nynorsk": "gulsongar",
     "id": 4442,
     "taxonId": 4442,
-    "antallFunn": 39468,
+    "antallFunn": 39485,
     "nameNob": "gulsanger",
     "nameNno": "gulsongar",
     "latinName": "Hippolais icterina"
@@ -7231,7 +7393,9 @@
         "nameNno": "bleiksongar, underarten elaeica",
         "latinName": "Iduna pallida elaeica",
         "parentId": 4443,
-        "isSub": true
+        "isSub": true,
+        "id": 157416,
+        "taxonId": 157416
       },
       {
         "norwegian": "rama-/bleksanger",
@@ -7260,7 +7424,7 @@
     "nynorsk": "sivsongar",
     "id": 4437,
     "taxonId": 4437,
-    "antallFunn": 43865,
+    "antallFunn": 43866,
     "nameNob": "sivsanger",
     "nameNno": "sivsongar",
     "latinName": "Acrocephalus schoenobaenus"
@@ -7296,7 +7460,7 @@
     "nynorsk": "busksongar",
     "id": 4434,
     "taxonId": 4434,
-    "antallFunn": 1078,
+    "antallFunn": 1079,
     "nameNob": "busksanger",
     "nameNno": "busksongar",
     "latinName": "Acrocephalus dumetorum"
@@ -7308,7 +7472,7 @@
     "nynorsk": "myrsongar",
     "id": 4436,
     "taxonId": 4436,
-    "antallFunn": 31253,
+    "antallFunn": 31258,
     "nameNob": "myrsanger",
     "nameNno": "myrsongar",
     "latinName": "Acrocephalus palustris"
@@ -7332,7 +7496,7 @@
     "nynorsk": "røyrsongar",
     "id": 4438,
     "taxonId": 4438,
-    "antallFunn": 38966,
+    "antallFunn": 38972,
     "nameNob": "rørsanger",
     "nameNno": "røyrsongar",
     "latinName": "Acrocephalus scirpaceus"
@@ -7440,7 +7604,7 @@
     "nynorsk": "sumpsongar",
     "id": 4450,
     "taxonId": 4450,
-    "antallFunn": 101,
+    "antallFunn": 63,
     "nameNob": "sumpsanger",
     "nameNno": "sumpsongar",
     "latinName": "Locustella luscinioides"
@@ -7488,7 +7652,7 @@
     "nynorsk": "sandsvale",
     "id": 4280,
     "taxonId": 4280,
-    "antallFunn": 75223,
+    "antallFunn": 75246,
     "nameNob": "sandsvale",
     "nameNno": "sandsvale",
     "latinName": "Riparia riparia"
@@ -7524,7 +7688,7 @@
     "nynorsk": "låvesvale",
     "id": 4277,
     "taxonId": 4277,
-    "antallFunn": 309901,
+    "antallFunn": 310129,
     "nameNob": "låvesvale",
     "nameNno": "låvesvale",
     "latinName": "Hirundo rustica"
@@ -7548,7 +7712,7 @@
     "nynorsk": "taksvale",
     "id": 4275,
     "taxonId": 4275,
-    "antallFunn": 104477,
+    "antallFunn": 104525,
     "nameNob": "taksvale",
     "nameNno": "taksvale",
     "latinName": "Delichon urbicum"
@@ -7573,12 +7737,14 @@
         "norwegian": "nan",
         "latin": "C. d. japonica",
         "nynorsk": "tempelsvale, underarten japonica",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "tempelsvale, underarten japonica",
         "nameNno": "tempelsvale, underarten japonica",
         "latinName": "Cecropis daurica japonica",
         "parentId": 4269,
-        "isSub": true
+        "isSub": true,
+        "id": 156998,
+        "taxonId": 156998
       },
       {
         "norwegian": "bro-/tempelsvale",
@@ -7608,29 +7774,33 @@
         "norwegian": "nan",
         "latin": "A. c. caudatus",
         "nynorsk": "stjertmeis, underarten caudatus",
-        "antallFunn": 0,
+        "antallFunn": 51,
         "nameNob": "stjertmeis, underarten caudatus",
         "nameNno": "stjertmeis, underarten caudatus",
         "latinName": "Aegithalos caudatus caudatus",
         "parentId": 4116,
-        "isSub": true
+        "isSub": true,
+        "id": 4117,
+        "taxonId": 4117
       },
       {
         "norwegian": "nan",
         "latin": "A. c. europaeus",
         "nynorsk": "stjertmeis, underarten europaeus",
-        "antallFunn": 0,
+        "antallFunn": 7,
         "nameNob": "stjertmeis, underarten europaeus",
         "nameNno": "stjertmeis, underarten europaeus",
         "latinName": "Aegithalos caudatus europaeus",
         "parentId": 4116,
-        "isSub": true
+        "isSub": true,
+        "id": 1100699,
+        "taxonId": 1100699
       }
     ],
     "nynorsk": "stjertmeis",
     "id": 4116,
     "taxonId": 4116,
-    "antallFunn": 45751,
+    "antallFunn": 45933,
     "nameNob": "stjertmeis",
     "nameNno": "stjertmeis",
     "latinName": "Aegithalos caudatus"
@@ -7642,7 +7812,7 @@
     "nynorsk": "bøksongar",
     "id": 4469,
     "taxonId": 4469,
-    "antallFunn": 18939,
+    "antallFunn": 18941,
     "nameNob": "bøksanger",
     "nameNno": "bøksongar",
     "latinName": "Phylloscopus sibilatrix"
@@ -7690,7 +7860,7 @@
     "nynorsk": "gulbrynsongar",
     "id": 4465,
     "taxonId": 4465,
-    "antallFunn": 7054,
+    "antallFunn": 7059,
     "nameNob": "gulbrynsanger",
     "nameNno": "gulbrynsongar",
     "latinName": "Phylloscopus inornatus"
@@ -7714,7 +7884,7 @@
     "nynorsk": "bleikbrynsongar",
     "id": 4464,
     "taxonId": 4464,
-    "antallFunn": 76,
+    "antallFunn": 146,
     "nameNob": "blekbrynsanger",
     "nameNno": "bleikbrynsongar",
     "latinName": "Phylloscopus humei"
@@ -7726,7 +7896,7 @@
     "nynorsk": "fuglekongesongar",
     "id": 4467,
     "taxonId": 4467,
-    "antallFunn": 250,
+    "antallFunn": 251,
     "nameNob": "fuglekongesanger",
     "nameNno": "fuglekongesongar",
     "latinName": "Phylloscopus proregulus"
@@ -7762,7 +7932,7 @@
     "nynorsk": "brunsongar",
     "id": 4463,
     "taxonId": 4463,
-    "antallFunn": 108,
+    "antallFunn": 113,
     "nameNob": "brunsanger",
     "nameNno": "brunsongar",
     "latinName": "Phylloscopus fuscatus"
@@ -7775,29 +7945,33 @@
         "norwegian": "nan",
         "latin": "P. t. trochilus",
         "nynorsk": "lauvsongar, underarten trochilus",
-        "antallFunn": 0,
+        "antallFunn": 15,
         "nameNob": "løvsanger, underarten trochilus",
         "nameNno": "lauvsongar, underarten trochilus",
         "latinName": "Phylloscopus trochilus trochilus",
         "parentId": 4472,
-        "isSub": true
+        "isSub": true,
+        "id": 4474,
+        "taxonId": 4474
       },
       {
         "norwegian": "nan",
         "latin": "P. t. acredula",
         "nynorsk": "lauvsongar, underarten acredula",
-        "antallFunn": 0,
+        "antallFunn": 7,
         "nameNob": "løvsanger, underarten acredula",
         "nameNno": "lauvsongar, underarten acredula",
         "latinName": "Phylloscopus trochilus acredula",
         "parentId": 4472,
-        "isSub": true
+        "isSub": true,
+        "id": 4473,
+        "taxonId": 4473
       }
     ],
     "nynorsk": "lauvsongar",
     "id": 4472,
     "taxonId": 4472,
-    "antallFunn": 307948,
+    "antallFunn": 308261,
     "nameNob": "løvsanger",
     "nameNno": "lauvsongar",
     "latinName": "Phylloscopus trochilus"
@@ -7810,40 +7984,46 @@
         "norwegian": "nan",
         "latin": "P. c. abietinus",
         "nynorsk": "gransongar, underarten abietinus",
-        "antallFunn": 0,
+        "antallFunn": 79,
         "nameNob": "gransanger, underarten abietinus",
         "nameNno": "gransongar, underarten abietinus",
         "latinName": "Phylloscopus collybita abietinus",
         "parentId": 4458,
-        "isSub": true
+        "isSub": true,
+        "id": 4459,
+        "taxonId": 4459
       },
       {
         "norwegian": "nan",
         "latin": "P. c. collybita",
         "nynorsk": "gransongar, underarten collybita",
-        "antallFunn": 0,
+        "antallFunn": 29,
         "nameNob": "gransanger, underarten collybita",
         "nameNno": "gransongar, underarten collybita",
         "latinName": "Phylloscopus collybita collybita",
         "parentId": 4458,
-        "isSub": true
+        "isSub": true,
+        "id": 4460,
+        "taxonId": 4460
       },
       {
         "norwegian": "sibirgransanger",
         "latin": "P. c. tristis",
         "nynorsk": "sibirgransongar",
-        "antallFunn": 0,
+        "antallFunn": 1085,
         "nameNob": "sibirgransanger",
         "nameNno": "sibirgransongar",
         "latinName": "Phylloscopus collybita tristis",
         "parentId": 4458,
-        "isSub": true
+        "isSub": true,
+        "id": 4461,
+        "taxonId": 4461
       }
     ],
     "nynorsk": "gransongar",
     "id": 4458,
     "taxonId": 4458,
-    "antallFunn": 267948,
+    "antallFunn": 268426,
     "nameNob": "gransanger",
     "nameNno": "gransongar",
     "latinName": "Phylloscopus collybita"
@@ -7864,24 +8044,24 @@
     "norwegian": "einersanger",
     "latin": "Phylloscopus nitidus",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "einersongar",
     "id": 182850,
     "taxonId": 182850,
     "antallFunn": 5,
     "nameNob": "einersanger",
-    "nameNno": null,
+    "nameNno": "einersongar",
     "latinName": "Phylloscopus nitidus"
   },
   {
     "norwegian": "ospesanger",
     "latin": "Phylloscopus plumbeitarsus",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "ospesongar",
     "id": 1100663,
     "taxonId": 1100663,
     "antallFunn": 3,
     "nameNob": "ospesanger",
-    "nameNno": null,
+    "nameNno": "ospesongar",
     "latinName": "Phylloscopus plumbeitarsus"
   },
   {
@@ -7915,7 +8095,7 @@
     "nynorsk": "lappsongar",
     "id": 4456,
     "taxonId": 4456,
-    "antallFunn": 437,
+    "antallFunn": 435,
     "nameNob": "lappsanger",
     "nameNno": "lappsongar",
     "latinName": "Phylloscopus borealis"
@@ -7939,7 +8119,7 @@
     "nynorsk": "hagesongar",
     "id": 4483,
     "taxonId": 4483,
-    "antallFunn": 84654,
+    "antallFunn": 84692,
     "nameNob": "hagesanger",
     "nameNno": "hagesongar",
     "latinName": "Sylvia borin"
@@ -7963,7 +8143,7 @@
     "nynorsk": "munk",
     "id": 4481,
     "taxonId": 4481,
-    "antallFunn": 193197,
+    "antallFunn": 193562,
     "nameNob": "munk",
     "nameNno": "munk",
     "latinName": "Sylvia atricapilla"
@@ -7987,7 +8167,7 @@
     "nynorsk": "hauksongar",
     "id": 4494,
     "taxonId": 4494,
-    "antallFunn": 3150,
+    "antallFunn": 3146,
     "nameNob": "hauksanger",
     "nameNno": "hauksongar",
     "latinName": "Curruca nisoria"
@@ -8000,40 +8180,46 @@
         "norwegian": "nan",
         "latin": "C. c. curruca",
         "nynorsk": "møller, underarten curruca",
-        "antallFunn": 0,
+        "antallFunn": 9,
         "nameNob": "møller, underarten curruca",
         "nameNno": "møller, underarten curruca",
         "latinName": "Curruca curruca curruca",
         "parentId": 4491,
-        "isSub": true
+        "isSub": true,
+        "id": 4492,
+        "taxonId": 4492
       },
       {
         "norwegian": "sibirmøller",
         "latin": "C. c. blythi",
         "nynorsk": "sibirmøller",
-        "antallFunn": 0,
+        "antallFunn": 18,
         "nameNob": "sibirmøller",
         "nameNno": "sibirmøller",
         "latinName": "Curruca curruca blythi",
         "parentId": 4491,
-        "isSub": true
+        "isSub": true,
+        "id": 154885,
+        "taxonId": 154885
       },
       {
         "norwegian": "nan",
         "latin": "C. c. halimodendri",
         "nynorsk": "møller, underarten halimodendri",
-        "antallFunn": 0,
+        "antallFunn": 3,
         "nameNob": "møller, underarten halimodendri",
         "nameNno": "møller, underarten halimodendri",
         "latinName": "Curruca curruca halimodendri",
         "parentId": 4491,
-        "isSub": true
+        "isSub": true,
+        "id": 1100656,
+        "taxonId": 1100656
       }
     ],
     "nynorsk": "møller",
     "id": 4491,
     "taxonId": 4491,
-    "antallFunn": 67164,
+    "antallFunn": 67210,
     "nameNob": "møller",
     "nameNno": "møller",
     "latinName": "Curruca curruca"
@@ -8045,33 +8231,33 @@
       {
         "norwegian": "nan",
         "latin": "C. c. ssp.",
-        "nynorsk": "mestersanger, underarten ssp",
+        "nynorsk": "mestersongar, underarten ssp",
         "antallFunn": 0,
         "nameNob": "mestersanger, underarten ssp",
-        "nameNno": "mestersanger, underarten ssp",
+        "nameNno": "mestersongar, underarten ssp",
         "latinName": "Curruca crassirostris ssp",
         "parentId": 4490,
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "mestersongar",
     "id": 4490,
     "taxonId": 4490,
     "antallFunn": 2,
     "nameNob": "mestersanger",
-    "nameNno": null,
+    "nameNno": "mestersongar",
     "latinName": "Curruca crassirostris"
   },
   {
     "norwegian": "ørkensanger",
     "latin": "Curruca nana",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "ørkensongar",
     "id": 1100651,
     "taxonId": 1100651,
     "antallFunn": 2,
     "nameNob": "ørkensanger",
-    "nameNno": null,
+    "nameNno": "ørkensongar",
     "latinName": "Curruca nana"
   },
   {
@@ -8093,7 +8279,7 @@
     "nynorsk": "tornsongar",
     "id": 4489,
     "taxonId": 4489,
-    "antallFunn": 90239,
+    "antallFunn": 90259,
     "nameNob": "tornsanger",
     "nameNno": "tornsongar",
     "latinName": "Curruca communis"
@@ -8126,12 +8312,12 @@
     "norwegian": "rødbrystsanger",
     "latin": "Curruca iberiae",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "raudbrystsongar",
     "id": 157417,
     "taxonId": 157417,
     "antallFunn": 20,
     "nameNob": "rødbrystsanger",
-    "nameNno": null,
+    "nameNno": "raudbrystsongar",
     "latinName": "Curruca iberiae"
   },
   {
@@ -8141,24 +8327,28 @@
       {
         "norwegian": "nan",
         "latin": "C. c. cantillans",
-        "nynorsk": "rødsmekkesanger, underarten cantillans",
-        "antallFunn": 0,
+        "nynorsk": "raudsmekkesongar, underarten cantillans",
+        "antallFunn": 1,
         "nameNob": "rødsmekkesanger, underarten cantillans",
-        "nameNno": "rødsmekkesanger, underarten cantillans",
+        "nameNno": "raudsmekkesongar, underarten cantillans",
         "latinName": "Curruca cantillans cantillans",
         "parentId": 1101057,
-        "isSub": true
+        "isSub": true,
+        "id": 4487,
+        "taxonId": 4487
       },
       {
         "norwegian": "nan",
         "latin": "C. c. albistriata",
-        "nynorsk": "rødsmekkesanger, underarten albistriata",
-        "antallFunn": 0,
+        "nynorsk": "raudsmekkesongar, underarten albistriata",
+        "antallFunn": 4,
         "nameNob": "rødsmekkesanger, underarten albistriata",
-        "nameNno": "rødsmekkesanger, underarten albistriata",
+        "nameNno": "raudsmekkesongar, underarten albistriata",
         "latinName": "Curruca cantillans albistriata",
         "parentId": 1101057,
-        "isSub": true
+        "isSub": true,
+        "id": 4486,
+        "taxonId": 4486
       },
       {
         "norwegian": "rødbryst-/rødsmekkesanger",
@@ -8183,12 +8373,12 @@
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "raudsmekkesongar",
     "id": 1101057,
     "taxonId": 1101057,
     "antallFunn": 43,
     "nameNob": "rødsmekkesanger",
-    "nameNno": null,
+    "nameNno": "raudsmekkesongar",
     "latinName": "Curruca cantillans"
   },
   {
@@ -8210,7 +8400,7 @@
     "nynorsk": "sidensvans",
     "id": 4140,
     "taxonId": 4140,
-    "antallFunn": 83733,
+    "antallFunn": 85957,
     "nameNob": "sidensvans",
     "nameNno": "sidensvans",
     "latinName": "Bombycilla garrulus"
@@ -8234,7 +8424,7 @@
     "nynorsk": "raudtoppfuglekonge",
     "id": 4476,
     "taxonId": 4476,
-    "antallFunn": 469,
+    "antallFunn": 526,
     "nameNob": "rødtoppfuglekonge",
     "nameNno": "raudtoppfuglekonge",
     "latinName": "Regulus ignicapilla"
@@ -8258,7 +8448,7 @@
     "nynorsk": "fuglekonge",
     "id": 4478,
     "taxonId": 4478,
-    "antallFunn": 161801,
+    "antallFunn": 162677,
     "nameNob": "fuglekonge",
     "nameNno": "fuglekonge",
     "latinName": "Regulus regulus"
@@ -8271,29 +8461,33 @@
         "norwegian": "nan",
         "latin": "S. e. asiatica",
         "nynorsk": "spettmeis, underarten asiatica",
-        "antallFunn": 0,
+        "antallFunn": 17,
         "nameNob": "spettmeis, underarten asiatica",
         "nameNno": "spettmeis, underarten asiatica",
         "latinName": "Sitta europaea asiatica",
         "parentId": 4415,
-        "isSub": true
+        "isSub": true,
+        "id": 4416,
+        "taxonId": 4416
       },
       {
         "norwegian": "nan",
         "latin": "S. e. europaea",
         "nynorsk": "spettmeis, underarten europaea",
-        "antallFunn": 0,
+        "antallFunn": 50,
         "nameNob": "spettmeis, underarten europaea",
         "nameNno": "spettmeis, underarten europaea",
         "latinName": "Sitta europaea europaea",
         "parentId": 4415,
-        "isSub": true
+        "isSub": true,
+        "id": 4417,
+        "taxonId": 4417
       }
     ],
     "nynorsk": "spettmeis",
     "id": 4415,
     "taxonId": 4415,
-    "antallFunn": 269325,
+    "antallFunn": 271136,
     "nameNob": "spettmeis",
     "nameNno": "spettmeis",
     "latinName": "Sitta europaea"
@@ -8317,7 +8511,7 @@
     "nynorsk": "trekrypar",
     "id": 4154,
     "taxonId": 4154,
-    "antallFunn": 81464,
+    "antallFunn": 81941,
     "nameNob": "trekryper",
     "nameNno": "trekrypar",
     "latinName": "Certhia familiaris"
@@ -8341,7 +8535,7 @@
     "nynorsk": "gjerdesmett",
     "id": 4498,
     "taxonId": 4498,
-    "antallFunn": 264556,
+    "antallFunn": 266570,
     "nameNob": "gjerdesmett",
     "nameNno": "gjerdesmett",
     "latinName": "Troglodytes troglodytes"
@@ -8365,7 +8559,7 @@
     "nynorsk": "stare",
     "id": 4426,
     "taxonId": 4426,
-    "antallFunn": 391865,
+    "antallFunn": 392985,
     "nameNob": "stær",
     "nameNno": "stare",
     "latinName": "Sturnus vulgaris"
@@ -8377,7 +8571,7 @@
     "nynorsk": "rosenstare",
     "id": 4422,
     "taxonId": 4422,
-    "antallFunn": 664,
+    "antallFunn": 714,
     "nameNob": "rosenstær",
     "nameNno": "rosenstare",
     "latinName": "Pastor roseus"
@@ -8401,7 +8595,7 @@
     "nynorsk": "fossekall",
     "id": 4158,
     "taxonId": 4158,
-    "antallFunn": 77765,
+    "antallFunn": 78148,
     "nameNob": "fossekall",
     "nameNno": "fossekall",
     "latinName": "Cinclus cinclus"
@@ -8461,21 +8655,21 @@
       {
         "norwegian": "nan",
         "latin": "C. f. fuscescens/fuliginosus",
-        "nynorsk": "viriskogtrost, underarten fuscescens/fuliginosus",
+        "nynorsk": "viriskogtrast, underarten fuscescens/fuliginosus",
         "antallFunn": 0,
         "nameNob": "viriskogtrost, underarten fuscescens/fuliginosus",
-        "nameNno": "viriskogtrost, underarten fuscescens/fuliginosus",
+        "nameNno": "viriskogtrast, underarten fuscescens/fuliginosus",
         "latinName": "Catharus fuscescens fuscescens/fuliginosus",
         "parentId": 154899,
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "viriskogtrast",
     "id": 154899,
     "taxonId": 154899,
     "antallFunn": 1,
     "nameNob": "viriskogtrost",
-    "nameNno": null,
+    "nameNno": "viriskogtrast",
     "latinName": "Catharus fuscescens"
   },
   {
@@ -8556,7 +8750,7 @@
     "nynorsk": "duetrast",
     "id": 4565,
     "taxonId": 4565,
-    "antallFunn": 53608,
+    "antallFunn": 53649,
     "nameNob": "duetrost",
     "nameNno": "duetrast",
     "latinName": "Turdus viscivorus"
@@ -8580,7 +8774,7 @@
     "nynorsk": "måltrast",
     "id": 4557,
     "taxonId": 4557,
-    "antallFunn": 213209,
+    "antallFunn": 213476,
     "nameNob": "måltrost",
     "nameNno": "måltrast",
     "latinName": "Turdus philomelos"
@@ -8593,29 +8787,33 @@
         "norwegian": "rødvingetrost, underarten coburni",
         "latin": "T. t. coburni",
         "nynorsk": "raudvengtrast, underarten coburni",
-        "antallFunn": 0,
+        "antallFunn": 47,
         "nameNob": "rødvingetrost, underarten coburni",
         "nameNno": "raudvengtrast, underarten coburni",
         "latinName": "Turdus iliacus coburni",
         "parentId": 4547,
-        "isSub": true
+        "isSub": true,
+        "id": 4548,
+        "taxonId": 4548
       },
       {
         "norwegian": "nan",
         "latin": "T. i. iliacus",
         "nynorsk": "raudvengtrast, underarten iliacus",
-        "antallFunn": 0,
+        "antallFunn": 14,
         "nameNob": "rødvingetrost, underarten iliacus",
         "nameNno": "raudvengtrast, underarten iliacus",
         "latinName": "Turdus iliacus iliacus",
         "parentId": 4547,
-        "isSub": true
+        "isSub": true,
+        "id": 4549,
+        "taxonId": 4549
       }
     ],
     "nynorsk": "raudvengtrast",
     "id": 4547,
     "taxonId": 4547,
-    "antallFunn": 283133,
+    "antallFunn": 284002,
     "nameNob": "rødvingetrost",
     "nameNno": "raudvengtrast",
     "latinName": "Turdus iliacus"
@@ -8639,7 +8837,7 @@
     "nynorsk": "svarttrast",
     "id": 4550,
     "taxonId": 4550,
-    "antallFunn": 561902,
+    "antallFunn": 564336,
     "nameNob": "svarttrost",
     "nameNno": "svarttrast",
     "latinName": "Turdus merula"
@@ -8651,7 +8849,7 @@
     "nynorsk": "gråtrast",
     "id": 4559,
     "taxonId": 4559,
-    "antallFunn": 417766,
+    "antallFunn": 419925,
     "nameNob": "gråtrost",
     "nameNno": "gråtrast",
     "latinName": "Turdus pilaris"
@@ -8675,7 +8873,7 @@
     "nynorsk": "ringtrast",
     "id": 4563,
     "taxonId": 4563,
-    "antallFunn": 45095,
+    "antallFunn": 45142,
     "nameNob": "ringtrost",
     "nameNno": "ringtrast",
     "latinName": "Turdus torquatus"
@@ -8687,7 +8885,7 @@
     "nynorsk": "svartstrupetrast",
     "id": 4561,
     "taxonId": 4561,
-    "antallFunn": 61,
+    "antallFunn": 102,
     "nameNob": "svartstrupetrost",
     "nameNno": "svartstrupetrast",
     "latinName": "Turdus atrogularis"
@@ -8741,7 +8939,9 @@
         "nameNno": "hekkskvett, underarten syriaca/familiaris",
         "latinName": "Cercotrichas galactotes syriaca/familiaris",
         "parentId": 4505,
-        "isSub": true
+        "isSub": true,
+        "id": 10019384,
+        "taxonId": 10019384
       }
     ],
     "nynorsk": "hekkskvett",
@@ -8795,7 +8995,7 @@
     "nynorsk": "gråflugesnappar",
     "id": 4352,
     "taxonId": 4352,
-    "antallFunn": 65996,
+    "antallFunn": 66035,
     "nameNob": "gråfluesnapper",
     "nameNno": "gråflugesnappar",
     "latinName": "Muscicapa striata"
@@ -8819,7 +9019,7 @@
     "nynorsk": "raudstrupe",
     "id": 4507,
     "taxonId": 4507,
-    "antallFunn": 428362,
+    "antallFunn": 430865,
     "nameNob": "rødstrupe",
     "nameNno": "raudstrupe",
     "latinName": "Erithacus rubecula"
@@ -8843,7 +9043,7 @@
     "nynorsk": "nattergal",
     "id": 4513,
     "taxonId": 4513,
-    "antallFunn": 18960,
+    "antallFunn": 18944,
     "nameNob": "nattergal",
     "nameNno": "nattergal",
     "latinName": "Luscinia luscinia"
@@ -8880,29 +9080,33 @@
         "norwegian": "nan",
         "latin": "L. s. svecica",
         "nynorsk": "blåstrupe, underarten svecica",
-        "antallFunn": 0,
+        "antallFunn": 52,
         "nameNob": "blåstrupe, underarten svecica",
         "nameNno": "blåstrupe, underarten svecica",
         "latinName": "Luscinia svecica svecica",
         "parentId": 4516,
-        "isSub": true
+        "isSub": true,
+        "id": 4518,
+        "taxonId": 4518
       },
       {
         "norwegian": "sørlig blåstrupe",
         "latin": "L. s. cyanecula",
         "nynorsk": "sørleg blåstrupe",
-        "antallFunn": 0,
+        "antallFunn": 8,
         "nameNob": "sørlig blåstrupe",
         "nameNno": "sørleg blåstrupe",
         "latinName": "Luscinia svecica cyanecula",
         "parentId": 4516,
-        "isSub": true
+        "isSub": true,
+        "id": 4517,
+        "taxonId": 4517
       }
     ],
     "nynorsk": "blåstrupe",
     "id": 4516,
     "taxonId": 4516,
-    "antallFunn": 36175,
+    "antallFunn": 36222,
     "nameNob": "blåstrupe",
     "nameNno": "blåstrupe",
     "latinName": "Luscinia svecica"
@@ -8950,7 +9154,7 @@
     "nynorsk": "dvergflugesnappar",
     "id": 4350,
     "taxonId": 4350,
-    "antallFunn": 1127,
+    "antallFunn": 1112,
     "nameNob": "dvergfluesnapper",
     "nameNno": "dvergflugesnappar",
     "latinName": "Ficedula parva"
@@ -8987,29 +9191,33 @@
         "norwegian": "nan",
         "latin": "F. h. hypoleuca",
         "nynorsk": "svartkvit flugesnappar, underarten hypoleuca",
-        "antallFunn": 0,
+        "antallFunn": 12,
         "nameNob": "svarthvit fluesnapper, underarten hypoleuca",
         "nameNno": "svartkvit flugesnappar, underarten hypoleuca",
         "latinName": "Ficedula hypoleuca hypoleuca",
         "parentId": 4348,
-        "isSub": true
+        "isSub": true,
+        "id": 4349,
+        "taxonId": 4349
       },
       {
         "norwegian": "nan",
         "latin": "F. h. sibirica",
         "nynorsk": "svartkvit flugesnappar, underarten sibirica",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "svarthvit fluesnapper, underarten sibirica",
         "nameNno": "svartkvit flugesnappar, underarten sibirica",
         "latinName": "Ficedula hypoleuca sibirica",
         "parentId": 4348,
-        "isSub": true
+        "isSub": true,
+        "id": 220525,
+        "taxonId": 220525
       }
     ],
     "nynorsk": "svartkvit flugesnappar",
     "id": 4348,
     "taxonId": 4348,
-    "antallFunn": 102535,
+    "antallFunn": 102580,
     "nameNob": "svarthvit fluesnapper",
     "nameNno": "svartkvit flugesnappar",
     "latinName": "Ficedula hypoleuca"
@@ -9021,7 +9229,7 @@
     "nynorsk": "blåstjert",
     "id": 4544,
     "taxonId": 4544,
-    "antallFunn": 125,
+    "antallFunn": 124,
     "nameNob": "blåstjert",
     "nameNno": "blåstjert",
     "latinName": "Tarsiger cyanurus"
@@ -9034,12 +9242,14 @@
         "norwegian": "nan",
         "latin": "P. o. gibraltariensis",
         "nynorsk": "svartraudstjert, underarten gibraltariensis",
-        "antallFunn": 0,
+        "antallFunn": 5,
         "nameNob": "svartrødstjert, underarten gibraltariensis",
         "nameNno": "svartraudstjert, underarten gibraltariensis",
         "latinName": "Phoenicurus ochruros gibraltariensis",
         "parentId": 4531,
-        "isSub": true
+        "isSub": true,
+        "id": 4532,
+        "taxonId": 4532
       },
       {
         "norwegian": "nan",
@@ -9056,7 +9266,7 @@
     "nynorsk": "svartraudstjert",
     "id": 4531,
     "taxonId": 4531,
-    "antallFunn": 5065,
+    "antallFunn": 5062,
     "nameNob": "svartrødstjert",
     "nameNno": "svartraudstjert",
     "latinName": "Phoenicurus ochruros"
@@ -9069,18 +9279,20 @@
         "norwegian": "nan",
         "latin": "P. p. phoenicurus",
         "nynorsk": "raudstjert, underarten phoenicurus",
-        "antallFunn": 0,
+        "antallFunn": 8,
         "nameNob": "rødstjert, underarten phoenicurus",
         "nameNno": "raudstjert, underarten phoenicurus",
         "latinName": "Phoenicurus phoenicurus phoenicurus",
         "parentId": 4533,
-        "isSub": true
+        "isSub": true,
+        "id": 4534,
+        "taxonId": 4534
       }
     ],
     "nynorsk": "raudstjert",
     "id": 4533,
     "taxonId": 4533,
-    "antallFunn": 55575,
+    "antallFunn": 55609,
     "nameNob": "rødstjert",
     "nameNno": "raudstjert",
     "latinName": "Phoenicurus phoenicurus"
@@ -9104,7 +9316,7 @@
     "nynorsk": "buskskvett",
     "id": 4536,
     "taxonId": 4536,
-    "antallFunn": 88815,
+    "antallFunn": 88860,
     "nameNob": "buskskvett",
     "nameNno": "buskskvett",
     "latinName": "Saxicola rubetra"
@@ -9117,23 +9329,27 @@
         "norwegian": "nan",
         "latin": "S. m. hemprichii",
         "nynorsk": "asiasvartstrupe, underarten hemprichii",
-        "antallFunn": 0,
+        "antallFunn": 6,
         "nameNob": "asiasvartstrupe, underarten hemprichii",
         "nameNno": "asiasvartstrupe, underarten hemprichii",
         "latinName": "Saxicola maurus hemprichii",
         "parentId": 136519,
-        "isSub": true
+        "isSub": true,
+        "id": 1101025,
+        "taxonId": 1101025
       },
       {
         "norwegian": "nan",
         "latin": "S. m. variegatus",
         "nynorsk": "asiasvartstrupe, underarten variegatus",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "asiasvartstrupe, underarten variegatus",
         "nameNno": "asiasvartstrupe, underarten variegatus",
         "latinName": "Saxicola maurus variegatus",
         "parentId": 136519,
-        "isSub": true
+        "isSub": true,
+        "id": 157404,
+        "taxonId": 157404
       },
       {
         "norwegian": "russesvartstrupe",
@@ -9165,7 +9381,7 @@
     "nynorsk": null,
     "id": 136519,
     "taxonId": 136519,
-    "antallFunn": 91,
+    "antallFunn": 75,
     "nameNob": "asiasvartstrupe",
     "nameNno": null,
     "latinName": "Saxicola maurus"
@@ -9178,29 +9394,33 @@
         "norwegian": "nan",
         "latin": "S. r. hibernans",
         "nynorsk": "svartstrupe, underarten hibernans",
-        "antallFunn": 0,
+        "antallFunn": 41,
         "nameNob": "svartstrupe, underarten hibernans",
         "nameNno": "svartstrupe, underarten hibernans",
         "latinName": "Saxicola rubicola hibernans",
         "parentId": 4537,
-        "isSub": true
+        "isSub": true,
+        "id": 157407,
+        "taxonId": 157407
       },
       {
         "norwegian": "nan",
         "latin": "S. r. rubicola",
         "nynorsk": "svartstrupe, underarten rubicola",
-        "antallFunn": 0,
+        "antallFunn": 15,
         "nameNob": "svartstrupe, underarten rubicola",
         "nameNno": "svartstrupe, underarten rubicola",
         "latinName": "Saxicola rubicola rubicola",
         "parentId": 4537,
-        "isSub": true
+        "isSub": true,
+        "id": 4540,
+        "taxonId": 4540
       }
     ],
     "nynorsk": "svartstrupe",
     "id": 4537,
     "taxonId": 4537,
-    "antallFunn": 12563,
+    "antallFunn": 12761,
     "nameNob": "svartstrupe",
     "nameNno": "svartstrupe",
     "latinName": "Saxicola rubicola"
@@ -9273,29 +9493,33 @@
         "norwegian": "grønlandsk steinskvett",
         "latin": "O. o. leucorhoa",
         "nynorsk": "grønlandsk steinskvett",
-        "antallFunn": 0,
+        "antallFunn": 192,
         "nameNob": "grønlandsk steinskvett",
         "nameNno": "grønlandsk steinskvett",
         "latinName": "Oenanthe oenanthe leucorhoa",
         "parentId": 4526,
-        "isSub": true
+        "isSub": true,
+        "id": 4527,
+        "taxonId": 4527
       },
       {
         "norwegian": "nan",
         "latin": "O. o. oenanthe",
         "nynorsk": "steinskvett, underarten oenanthe",
-        "antallFunn": 0,
+        "antallFunn": 47,
         "nameNob": "steinskvett, underarten oenanthe",
         "nameNno": "steinskvett, underarten oenanthe",
         "latinName": "Oenanthe oenanthe oenanthe",
         "parentId": 4526,
-        "isSub": true
+        "isSub": true,
+        "id": 4528,
+        "taxonId": 4528
       }
     ],
     "nynorsk": "steinskvett",
     "id": 4526,
     "taxonId": 4526,
-    "antallFunn": 184604,
+    "antallFunn": 184729,
     "nameNob": "steinskvett",
     "nameNno": "steinskvett",
     "latinName": "Oenanthe oenanthe"
@@ -9307,7 +9531,7 @@
     "nynorsk": "isabellasteinskvett",
     "id": 4525,
     "taxonId": 4525,
-    "antallFunn": 64,
+    "antallFunn": 69,
     "nameNob": "isabellasteinskvett",
     "nameNno": "isabellasteinskvett",
     "latinName": "Oenanthe isabellina"
@@ -9379,7 +9603,7 @@
     "nynorsk": "jernsporv",
     "id": 4406,
     "taxonId": 4406,
-    "antallFunn": 138744,
+    "antallFunn": 138862,
     "nameNob": "jernspurv",
     "nameNno": "jernsporv",
     "latinName": "Prunella modularis"
@@ -9427,7 +9651,7 @@
     "nynorsk": "pilfink",
     "id": 4400,
     "taxonId": 4400,
-    "antallFunn": 237855,
+    "antallFunn": 239246,
     "nameNob": "pilfink",
     "nameNno": "pilfink",
     "latinName": "Passer montanus"
@@ -9475,7 +9699,7 @@
     "nynorsk": "gråsporv",
     "id": 4397,
     "taxonId": 4397,
-    "antallFunn": 297612,
+    "antallFunn": 299169,
     "nameNob": "gråspurv",
     "nameNno": "gråsporv",
     "latinName": "Passer domesticus"
@@ -9499,7 +9723,7 @@
     "nynorsk": "vintererle",
     "id": 4336,
     "taxonId": 4336,
-    "antallFunn": 81199,
+    "antallFunn": 81483,
     "nameNob": "vintererle",
     "nameNno": "vintererle",
     "latinName": "Motacilla cinerea"
@@ -9527,7 +9751,7 @@
         "nynorsk": "sørleg gulerle",
         "id": 4342,
         "taxonId": 4342,
-        "antallFunn": 3324,
+        "antallFunn": 3325,
         "nameNob": "sørlig gulerle",
         "nameNno": "sørleg gulerle",
         "latinName": "Motacilla flava flava",
@@ -9553,7 +9777,7 @@
         "nynorsk": "såerle",
         "id": 4344,
         "taxonId": 4344,
-        "antallFunn": 6585,
+        "antallFunn": 6591,
         "nameNob": "såerle",
         "nameNno": "såerle",
         "latinName": "Motacilla flava thunbergi",
@@ -9564,7 +9788,7 @@
     "nynorsk": "gulerle",
     "id": 4340,
     "taxonId": 4340,
-    "antallFunn": 69538,
+    "antallFunn": 69605,
     "nameNob": "gulerle",
     "nameNno": "gulerle",
     "latinName": "Motacilla flava"
@@ -9612,7 +9836,7 @@
     "nynorsk": "austgulerle",
     "id": 186469,
     "taxonId": 186469,
-    "antallFunn": 75,
+    "antallFunn": 108,
     "nameNob": "østgulerle",
     "nameNno": "austgulerle",
     "latinName": "Motacilla tschutschensis"
@@ -9627,7 +9851,7 @@
         "nynorsk": "svartryggerle",
         "id": 4335,
         "taxonId": 4335,
-        "antallFunn": 10852,
+        "antallFunn": 10854,
         "nameNob": "svartryggerle",
         "nameNno": "svartryggerle",
         "latinName": "Motacilla alba yarrellii",
@@ -9638,40 +9862,46 @@
         "norwegian": "nan",
         "latin": "M. a. alba",
         "nynorsk": "linerle, underarten alba",
-        "antallFunn": 0,
+        "antallFunn": 1092,
         "nameNob": "linerle, underarten alba",
         "nameNno": "linerle, underarten alba",
         "latinName": "Motacilla alba alba",
         "parentId": 4332,
-        "isSub": true
+        "isSub": true,
+        "id": 4333,
+        "taxonId": 4333
       },
       {
         "norwegian": "maskeerle",
         "latin": "M. a. personata",
         "nynorsk": "maskeerle",
-        "antallFunn": 0,
+        "antallFunn": 3,
         "nameNob": "maskeerle",
         "nameNno": "maskeerle",
         "latinName": "Motacilla alba personata",
         "parentId": 4332,
-        "isSub": true
+        "isSub": true,
+        "id": 4334,
+        "taxonId": 4334
       },
       {
         "norwegian": "nan",
         "latin": "M. a. leucopsis",
         "nynorsk": "linerle, underarten leucopsis",
-        "antallFunn": 0,
+        "antallFunn": 1,
         "nameNob": "linerle, underarten leucopsis",
         "nameNno": "linerle, underarten leucopsis",
         "latinName": "Motacilla alba leucopsis",
         "parentId": 4332,
-        "isSub": true
+        "isSub": true,
+        "id": 1101007,
+        "taxonId": 1101007
       }
     ],
     "nynorsk": "linerle",
     "id": 4332,
     "taxonId": 4332,
-    "antallFunn": 442342,
+    "antallFunn": 442924,
     "nameNob": "linerle",
     "nameNno": "linerle",
     "latinName": "Motacilla alba"
@@ -9695,7 +9925,7 @@
     "nynorsk": "markpiplerke",
     "id": 4312,
     "taxonId": 4312,
-    "antallFunn": 55,
+    "antallFunn": 56,
     "nameNob": "markpiplerke",
     "nameNno": "markpiplerke",
     "latinName": "Anthus campestris"
@@ -9707,7 +9937,7 @@
     "nynorsk": "tartarpiplerke",
     "id": 4324,
     "taxonId": 4324,
-    "antallFunn": 2030,
+    "antallFunn": 2054,
     "nameNob": "tartarpiplerke",
     "nameNno": "tartarpiplerke",
     "latinName": "Anthus richardi"
@@ -9755,7 +9985,7 @@
     "nynorsk": "trepiplerke",
     "id": 4329,
     "taxonId": 4329,
-    "antallFunn": 81169,
+    "antallFunn": 81213,
     "nameNob": "trepiplerke",
     "nameNno": "trepiplerke",
     "latinName": "Anthus trivialis"
@@ -9791,7 +10021,7 @@
     "nynorsk": "lappiplerke",
     "id": 4314,
     "taxonId": 4314,
-    "antallFunn": 5785,
+    "antallFunn": 5782,
     "nameNob": "lappiplerke",
     "nameNno": "lappiplerke",
     "latinName": "Anthus cervinus"
@@ -9850,7 +10080,7 @@
     "nynorsk": "heipiplerke",
     "id": 4322,
     "taxonId": 4322,
-    "antallFunn": 310297,
+    "antallFunn": 311087,
     "nameNob": "heipiplerke",
     "nameNno": "heipiplerke",
     "latinName": "Anthus pratensis"
@@ -9863,18 +10093,20 @@
         "norwegian": "nan",
         "latin": "A. p. littoralis",
         "nynorsk": "skjerpiplerke, underarten littoralis",
-        "antallFunn": 0,
+        "antallFunn": 13,
         "nameNob": "skjærpiplerke, underarten littoralis",
         "nameNno": "skjerpiplerke, underarten littoralis",
         "latinName": "Anthus petrosus littoralis",
         "parentId": 4320,
-        "isSub": true
+        "isSub": true,
+        "id": 4321,
+        "taxonId": 4321
       }
     ],
     "nynorsk": "skjerpiplerke",
     "id": 4320,
     "taxonId": 4320,
-    "antallFunn": 130639,
+    "antallFunn": 131173,
     "nameNob": "skjærpiplerke",
     "nameNno": "skjerpiplerke",
     "latinName": "Anthus petrosus"
@@ -9898,7 +10130,7 @@
     "nynorsk": "vasspiplerke",
     "id": 4327,
     "taxonId": 4327,
-    "antallFunn": 152,
+    "antallFunn": 159,
     "nameNob": "vannpiplerke",
     "nameNno": "vasspiplerke",
     "latinName": "Anthus spinoletta"
@@ -9910,7 +10142,7 @@
     "nynorsk": "bjørkefink",
     "id": 4252,
     "taxonId": 4252,
-    "antallFunn": 190234,
+    "antallFunn": 191040,
     "nameNob": "bjørkefink",
     "nameNno": "bjørkefink",
     "latinName": "Fringilla montifringilla"
@@ -9934,7 +10166,7 @@
     "nynorsk": "bokfink",
     "id": 4250,
     "taxonId": 4250,
-    "antallFunn": 467773,
+    "antallFunn": 468851,
     "nameNob": "bokfink",
     "nameNno": "bokfink",
     "latinName": "Fringilla coelebs"
@@ -9958,7 +10190,7 @@
     "nynorsk": "kjernebitar",
     "id": 4245,
     "taxonId": 4245,
-    "antallFunn": 78620,
+    "antallFunn": 78957,
     "nameNob": "kjernebiter",
     "nameNno": "kjernebitar",
     "latinName": "Coccothraustes coccothraustes"
@@ -9982,7 +10214,7 @@
     "nynorsk": "rosenfink",
     "id": 4241,
     "taxonId": 4241,
-    "antallFunn": 15461,
+    "antallFunn": 15456,
     "nameNob": "rosenfink",
     "nameNno": "rosenfink",
     "latinName": "Carpodacus erythrinus"
@@ -10006,7 +10238,7 @@
     "nynorsk": "konglebit",
     "id": 4260,
     "taxonId": 4260,
-    "antallFunn": 11243,
+    "antallFunn": 11314,
     "nameNob": "konglebit",
     "nameNno": "konglebit",
     "latinName": "Pinicola enucleator"
@@ -10030,7 +10262,7 @@
     "nynorsk": "dompap",
     "id": 4263,
     "taxonId": 4263,
-    "antallFunn": 257663,
+    "antallFunn": 259356,
     "nameNob": "dompap",
     "nameNno": "dompap",
     "latinName": "Pyrrhula pyrrhula"
@@ -10090,7 +10322,7 @@
     "nynorsk": "grønfink",
     "id": 4229,
     "taxonId": 4229,
-    "antallFunn": 452689,
+    "antallFunn": 454760,
     "nameNob": "grønnfink",
     "nameNno": "grønfink",
     "latinName": "Chloris chloris"
@@ -10114,7 +10346,7 @@
     "nynorsk": "bergirisk",
     "id": 4234,
     "taxonId": 4234,
-    "antallFunn": 57768,
+    "antallFunn": 57949,
     "nameNob": "bergirisk",
     "nameNno": "bergirisk",
     "latinName": "Linaria flavirostris"
@@ -10138,7 +10370,7 @@
     "nynorsk": "tornirisk",
     "id": 4225,
     "taxonId": 4225,
-    "antallFunn": 131999,
+    "antallFunn": 132119,
     "nameNob": "tornirisk",
     "nameNno": "tornirisk",
     "latinName": "Linaria cannabina"
@@ -10151,23 +10383,27 @@
         "norwegian": "nan",
         "latin": "A. f. flammea",
         "nynorsk": "gråsisik, underarten flammea",
-        "antallFunn": 0,
+        "antallFunn": 1263,
         "nameNob": "gråsisik, underarten flammea",
         "nameNno": "gråsisik, underarten flammea",
         "latinName": "Acanthis flammea flammea",
         "parentId": 4231,
-        "isSub": true
+        "isSub": true,
+        "id": 4232,
+        "taxonId": 4232
       },
       {
         "norwegian": "nan",
         "latin": "A. f. rostrata",
         "nynorsk": "gråsisik, underarten rostrata",
-        "antallFunn": 0,
+        "antallFunn": 78,
         "nameNob": "gråsisik, underarten rostrata",
         "nameNno": "gråsisik, underarten rostrata",
         "latinName": "Acanthis flammea rostrata",
         "parentId": 4231,
-        "isSub": true
+        "isSub": true,
+        "id": 4233,
+        "taxonId": 4233
       },
       {
         "norwegian": "brunsisik",
@@ -10175,7 +10411,7 @@
         "nynorsk": "brunsisik",
         "id": 4224,
         "taxonId": 4224,
-        "antallFunn": 60276,
+        "antallFunn": 60380,
         "nameNob": "brunsisik",
         "nameNno": "brunsisik",
         "latinName": "Acanthis flammea cabaret",
@@ -10188,7 +10424,7 @@
         "nynorsk": "polarsisik",
         "id": 4237,
         "taxonId": 4237,
-        "antallFunn": 7799,
+        "antallFunn": 7833,
         "nameNob": "polarsisik",
         "nameNno": "polarsisik",
         "latinName": "Acanthis flammea exilipes",
@@ -10212,7 +10448,7 @@
     "nynorsk": "gråsisik",
     "id": 4231,
     "taxonId": 4231,
-    "antallFunn": 174790,
+    "antallFunn": 176473,
     "nameNob": "gråsisik",
     "nameNno": "gråsisik",
     "latinName": "Acanthis flammea"
@@ -10236,7 +10472,7 @@
     "nynorsk": "bandkrossnebb",
     "id": 4256,
     "taxonId": 4256,
-    "antallFunn": 7675,
+    "antallFunn": 7692,
     "nameNob": "båndkorsnebb",
     "nameNno": "bandkrossnebb",
     "latinName": "Loxia leucoptera"
@@ -10248,7 +10484,7 @@
     "nynorsk": "furukrossnebb",
     "id": 4258,
     "taxonId": 4258,
-    "antallFunn": 19570,
+    "antallFunn": 19628,
     "nameNob": "furukorsnebb",
     "nameNno": "furukrossnebb",
     "latinName": "Loxia pytyopsittacus"
@@ -10272,7 +10508,7 @@
     "nynorsk": "grankrossnebb",
     "id": 4254,
     "taxonId": 4254,
-    "antallFunn": 82159,
+    "antallFunn": 82531,
     "nameNob": "grankorsnebb",
     "nameNno": "grankrossnebb",
     "latinName": "Loxia curvirostra"
@@ -10296,7 +10532,7 @@
     "nynorsk": "stillits",
     "id": 4227,
     "taxonId": 4227,
-    "antallFunn": 165238,
+    "antallFunn": 166310,
     "nameNob": "stillits",
     "nameNno": "stillits",
     "latinName": "Carduelis carduelis"
@@ -10320,7 +10556,7 @@
     "nynorsk": "grønsisik",
     "id": 4239,
     "taxonId": 4239,
-    "antallFunn": 301887,
+    "antallFunn": 302792,
     "nameNob": "grønnsisik",
     "nameNno": "grønsisik",
     "latinName": "Spinus spinus"
@@ -10333,18 +10569,20 @@
         "norwegian": "nan",
         "latin": "P. n. nivalis",
         "nynorsk": "snøsporv, underarten nivalis",
-        "antallFunn": 0,
+        "antallFunn": 8,
         "nameNob": "snøspurv, underarten nivalis",
         "nameNno": "snøsporv, underarten nivalis",
         "latinName": "Plectrophenax nivalis nivalis",
         "parentId": 4217,
-        "isSub": true
+        "isSub": true,
+        "id": 4218,
+        "taxonId": 4218
       }
     ],
     "nynorsk": "snøsporv",
     "id": 4217,
     "taxonId": 4217,
-    "antallFunn": 42721,
+    "antallFunn": 42849,
     "nameNob": "snøspurv",
     "nameNno": "snøsporv",
     "latinName": "Plectrophenax nivalis"
@@ -10368,7 +10606,7 @@
     "nynorsk": "lappsporv",
     "id": 4188,
     "taxonId": 4188,
-    "antallFunn": 19716,
+    "antallFunn": 19727,
     "nameNob": "lappspurv",
     "nameNno": "lappsporv",
     "latinName": "Calcarius lapponicus"
@@ -10416,7 +10654,7 @@
     "nynorsk": "sivsporv",
     "id": 4208,
     "taxonId": 4208,
-    "antallFunn": 203901,
+    "antallFunn": 204150,
     "nameNob": "sivspurv",
     "nameNno": "sivsporv",
     "latinName": "Emberiza schoeniclus"
@@ -10425,12 +10663,12 @@
     "norwegian": "gulbrynspurv",
     "latin": "Emberiza chrysophrys",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "gulbrynsporv",
     "id": 154913,
     "taxonId": 154913,
     "antallFunn": 3,
     "nameNob": "gulbrynspurv",
-    "nameNno": null,
+    "nameNno": "gulbrynsporv",
     "latinName": "Emberiza chrysophrys"
   },
   {
@@ -10476,7 +10714,7 @@
     "nynorsk": "dvergsporv",
     "id": 4204,
     "taxonId": 4204,
-    "antallFunn": 2077,
+    "antallFunn": 2080,
     "nameNob": "dvergspurv",
     "nameNno": "dvergsporv",
     "latinName": "Emberiza pusilla"
@@ -10488,7 +10726,7 @@
     "nynorsk": "viersporv",
     "id": 4205,
     "taxonId": 4205,
-    "antallFunn": 416,
+    "antallFunn": 418,
     "nameNob": "vierspurv",
     "nameNno": "viersporv",
     "latinName": "Emberiza rustica"
@@ -10572,7 +10810,7 @@
     "nynorsk": "kornsporv",
     "id": 4195,
     "taxonId": 4195,
-    "antallFunn": 170,
+    "antallFunn": 167,
     "nameNob": "kornspurv",
     "nameNno": "kornsporv",
     "latinName": "Emberiza calandra"
@@ -10584,21 +10822,21 @@
       {
         "norwegian": "nan",
         "latin": "E. b. ssp.",
-        "nynorsk": "rødbrystspurv, underarten ssp",
+        "nynorsk": "raudbrystsporv, underarten ssp",
         "antallFunn": 0,
         "nameNob": "rødbrystspurv, underarten ssp",
-        "nameNno": "rødbrystspurv, underarten ssp",
+        "nameNno": "raudbrystsporv, underarten ssp",
         "latinName": "Emberiza buchanani ssp",
         "parentId": 1101028,
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "raudbrystsporv",
     "id": 1101028,
     "taxonId": 1101028,
     "antallFunn": 1,
     "nameNob": "rødbrystspurv",
-    "nameNno": null,
+    "nameNno": "raudbrystsporv",
     "latinName": "Emberiza buchanani"
   },
   {
@@ -10608,7 +10846,7 @@
     "nynorsk": "hortulan",
     "id": 4200,
     "taxonId": 4200,
-    "antallFunn": 729,
+    "antallFunn": 731,
     "nameNob": "hortulan",
     "nameNno": "hortulan",
     "latinName": "Emberiza hortulana"
@@ -10617,12 +10855,12 @@
     "norwegian": "rustspurv",
     "latin": "Emberiza caesia",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "rustsporv",
     "id": 1100807,
     "taxonId": 1100807,
     "antallFunn": 1,
     "nameNob": "rustspurv",
-    "nameNno": null,
+    "nameNno": "rustsporv",
     "latinName": "Emberiza caesia"
   },
   {
@@ -10644,7 +10882,7 @@
     "nynorsk": "kvithovudsporv",
     "id": 4201,
     "taxonId": 4201,
-    "antallFunn": 67,
+    "antallFunn": 72,
     "nameNob": "hvithodespurv",
     "nameNno": "kvithovudsporv",
     "latinName": "Emberiza leucocephalos"
@@ -10668,7 +10906,7 @@
     "nynorsk": "gulsporv",
     "id": 4198,
     "taxonId": 4198,
-    "antallFunn": 323436,
+    "antallFunn": 324614,
     "nameNob": "gulspurv",
     "nameNno": "gulsporv",
     "latinName": "Emberiza citrinella"
@@ -10716,21 +10954,23 @@
       {
         "norwegian": "nan",
         "latin": "Z. l. gambelii",
-        "nynorsk": "hvitkronespurv, underarten gambelii",
-        "antallFunn": 0,
+        "nynorsk": "hvitkronesporv, underarten gambelii",
+        "antallFunn": 2,
         "nameNob": "hvitkronespurv, underarten gambelii",
-        "nameNno": "hvitkronespurv, underarten gambelii",
+        "nameNno": "hvitkronesporv, underarten gambelii",
         "latinName": "Zonotrichia leucophrys gambelii",
         "parentId": 1100794,
-        "isSub": true
+        "isSub": true,
+        "id": 157428,
+        "taxonId": 157428
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "kvitkronesporv",
     "id": 1100794,
     "taxonId": 1100794,
     "antallFunn": 0,
     "nameNob": "hvitkronespurv",
-    "nameNno": null,
+    "nameNno": "kvitkronesporv",
     "latinName": "Zonotrichia leucophrys"
   },
   {
@@ -10740,21 +10980,21 @@
       {
         "norwegian": "nan",
         "latin": "P. s. ssp.",
-        "nynorsk": "musespurv, underarten ssp",
+        "nynorsk": "musesporv, underarten ssp",
         "antallFunn": 0,
         "nameNob": "musespurv, underarten ssp",
-        "nameNno": "musespurv, underarten ssp",
+        "nameNno": "musesporv, underarten ssp",
         "latinName": "Passerculus sandwichensis ssp",
         "parentId": 185461,
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "musesporv",
     "id": 185461,
     "taxonId": 185461,
     "antallFunn": 1,
     "nameNob": "musespurv",
-    "nameNno": null,
+    "nameNno": "musesporv",
     "latinName": "Passerculus sandwichensis"
   },
   {
@@ -11076,21 +11316,21 @@
       {
         "norwegian": "nan",
         "latin": "E. e. elegans/elegantula",
-        "nynorsk": "gulstrupespurv, underarten elegans/elegantula",
+        "nynorsk": "gulstrupesporv, underarten elegans/elegantula",
         "antallFunn": 0,
         "nameNob": "gulstrupespurv, underarten elegans/elegantula",
-        "nameNno": "gulstrupespurv, underarten elegans/elegantula",
+        "nameNno": "gulstrupesporv, underarten elegans/elegantula",
         "latinName": "Emberiza elegans elegans/elegantula",
         "parentId": 128482,
         "isSub": true
       }
     ],
-    "nynorsk": null,
+    "nynorsk": "gulstrupesporv",
     "id": 128482,
     "taxonId": 128482,
     "antallFunn": 4,
     "nameNob": "gulstrupespurv",
-    "nameNno": null,
+    "nameNno": "gulstrupesporv",
     "latinName": "Emberiza elegans"
   },
   {
@@ -11100,7 +11340,7 @@
     "nynorsk": "svartsvane",
     "id": 3507,
     "taxonId": 3507,
-    "antallFunn": 67,
+    "antallFunn": 66,
     "nameNob": "svartsvane",
     "nameNno": "svartsvane",
     "latinName": "Cygnus atratus"
@@ -11124,7 +11364,7 @@
     "nynorsk": null,
     "id": 136509,
     "taxonId": 136509,
-    "antallFunn": 10,
+    "antallFunn": 9,
     "nameNob": "svanegås",
     "nameNno": null,
     "latinName": "Anser cygnoides"
@@ -11136,7 +11376,7 @@
     "nynorsk": "moskusand",
     "id": 3505,
     "taxonId": 3505,
-    "antallFunn": 255,
+    "antallFunn": 252,
     "nameNob": "moskusand",
     "nameNno": "moskusand",
     "latinName": "Cairina moschata var. domestica"
@@ -11244,7 +11484,7 @@
     "nynorsk": "gullfasan",
     "id": 4050,
     "taxonId": 4050,
-    "antallFunn": 13,
+    "antallFunn": 15,
     "nameNob": "gullfasan",
     "nameNno": "gullfasan",
     "latinName": "Chrysolophus pictus"
@@ -11256,7 +11496,7 @@
     "nynorsk": "fasan",
     "id": 4058,
     "taxonId": 4058,
-    "antallFunn": 20321,
+    "antallFunn": 20357,
     "nameNob": "fasan",
     "nameNno": "fasan",
     "latinName": "Phasianus colchicus"
@@ -11556,7 +11796,7 @@
     "nynorsk": null,
     "id": 157444,
     "taxonId": 157444,
-    "antallFunn": 9,
+    "antallFunn": 10,
     "nameNob": "nymfekakadu",
     "nameNno": null,
     "latinName": "Nymphicus hollandicus"
@@ -11628,7 +11868,7 @@
     "nynorsk": null,
     "id": 182654,
     "taxonId": 182654,
-    "antallFunn": 4,
+    "antallFunn": 6,
     "nameNob": "hvitørebylbyl",
     "nameNno": null,
     "latinName": "Pycnonotus leucotis"
@@ -11748,7 +11988,7 @@
     "nynorsk": "brunsisik",
     "id": 4224,
     "taxonId": 4224,
-    "antallFunn": 60276,
+    "antallFunn": 60380,
     "nameNob": "brunsisik",
     "nameNno": "brunsisik",
     "latinName": "Acanthis cabaret"
@@ -11841,12 +12081,12 @@
     "norwegian": "rødkardinal",
     "latin": "Cardinalis cardinalis",
     "subspecies": [],
-    "nynorsk": null,
+    "nynorsk": "raudkardinal",
     "id": 128628,
     "taxonId": 128628,
     "antallFunn": 1,
     "nameNob": "rødkardinal",
-    "nameNno": null,
+    "nameNno": "raudkardinal",
     "latinName": "Cardinalis cardinalis"
   },
   {
