@@ -115,7 +115,7 @@ forbigående hikke fra en reell avvisning.
 | Endepunkt | Metode | Body | Bruk |
 |-----------|--------|------|------|
 | `/Media/EditableImagesForSightingId/` | POST | `{sightingId}` | Hent/refresh bildeliste for en sighting |
-| `/Media/DeleteImage/` | POST | `{id}` | Slett bilde |
+| `/Media/DeleteImage/` | POST | `{id}` | Slett bilde. **Verifisert 01.12.2026:** JSON-body, samme cookies og `X-Requested-With` som `EditableImagesForSightingId`, ingen CSRF-token. Svarer 200 med tom kropp; bildelista bekrefter at bildet er borte. Testkontoen kunne slette sitt eget bilde på et funn der den er medobservatør |
 | `/Media/RotateImage/` | POST | `{id}` | Roter bilde |
 | `/Media/DescribeImage/` | POST | `{id, description}` | Lagre bildetekst |
 | `/Media/GetFullSizeImage/{imageId}` | POST | `{imageId}` | Full oppløsning (lightbox) |
