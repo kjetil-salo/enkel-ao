@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v261';
+const CACHE_NAME = 'enkel-ao-v262';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -215,13 +215,14 @@ for (const vindu of vinduer) {
 if (new URL(vindu.url).origin === self.location.origin && 'focus' in vindu) {
 await vindu.focus();
 if (vindu.url !== url) {
-// navigate() mangler eller feiler i appvinduet på iPhone (WebKit), og da ble man
-// stående på forsiden (feltmeldt 01.12.2026). Be i så fall siden bytte selv.
-let navigert = false;
+// Be ALLTID siden bytte selv (lytteren i offline-db.js). I appvinduet på iPhone kan
+// navigate() svare som om det virket uten å bytte side, så man ble stående der man
+// var (feltmeldt 01.12.2026, to ganger). navigate() prøves i tillegg for sider uten
+// lytteren; begge går til samme adresse, så det gjør ingenting om begge slår til.
+vindu.postMessage({ type: 'aapne-url', url });
 if ('navigate' in vindu) {
-try { navigert = Boolean(await vindu.navigate(url)); } catch { /* se under */ }
+try { await vindu.navigate(url); } catch { /* beskjeden over dekker dette */ }
 }
-if (!navigert) vindu.postMessage({ type: 'aapne-url', url });
 }
 return;
 }

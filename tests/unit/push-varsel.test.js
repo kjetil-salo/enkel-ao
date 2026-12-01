@@ -63,12 +63,13 @@ describe('service worker: trykk på varsel', () => {
     await kjor(handlers.notificationclick, { notification: varsel('/changelog.html') });
     expect(vindu.focus).toHaveBeenCalled();
     expect(vindu.navigate).toHaveBeenCalledWith('https://example.test/changelog.html');
-    expect(vindu.postMessage).not.toHaveBeenCalled();
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it('ber vinduet bytte side selv når navigate() ikke virker (iPhone)', async () => {
-    for (const navigate of [vi.fn(async () => null), vi.fn(async () => { throw new Error('ukontrollert'); }), undefined]) {
+  it('ber vinduet bytte side selv uansett hva navigate() svarer (iPhone)', async () => {
+    // navigate() kan svare med vinduet uten å ha byttet side i appvinduet på iPhone
+    const somOmDetVirket = vi.fn(async function () { return this; });
+    for (const navigate of [somOmDetVirket, vi.fn(async () => null), vi.fn(async () => { throw new Error('ukontrollert'); }), undefined]) {
       const vindu = { url: 'https://example.test/', focus: vi.fn(async () => {}), postMessage: vi.fn() };
       if (navigate) vindu.navigate = navigate;
       const { handlers, openWindow } = worker({ vinduer: [vindu] });
