@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pattedyr (beta) – Enkel-AO</title>
+    <link rel="icon" href="/img/pattedyr-logo.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="style.css?v=v1.67.0" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!--
+      Pattedyr (MVP). Frakoblet fra hovedappen med vilje: egen liste, egne API-ruter,
+      ikke i service workeren og ingen offline. Se docs/pattedyr-mvp.md.
+    -->
+    <style>
+      body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: radial-gradient(circle at top, #1f2937 0, #020617 55%); color: var(--text, #e5e7eb); padding: 6px 0 24px; }
+      body.theme-light { background: #fff !important; color: #1a1a1a !important; }
+      .pd-kort { max-width: 680px; width: calc(100% - 32px); margin: 16px auto 0; padding: 20px 18px;
+        background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(15,23,42,0.92)); border-radius: 10px;
+        border: 1px solid rgba(148,163,184,0.12); box-shadow: 0 12px 28px rgba(15,23,42,0.72); box-sizing: border-box; }
+      body.theme-light .pd-kort { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+      .pd-topp { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .pd-topp h1 { margin: 0; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+      .pd-topp h1 a { display: flex; padding: 0; }
+      .pd-logo { width: 28px; height: 28px; border-radius: 6px; }
+      .pd-topp a { color: #3b82f6; text-decoration: none; padding: 6px 12px; }
+      .pd-beta { font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: rgba(245,158,11,0.2); color: #f59e0b; vertical-align: middle; }
+      .pd-info { font-size: 0.85rem; color: var(--muted, #94a3b8); margin: 8px 0 0; }
+      h2 { font-size: 1rem; margin: 0 0 10px; }
+      label { display: block; font-size: 0.85rem; margin: 12px 0 4px; color: var(--muted, #94a3b8); }
+      input, select, textarea { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border-radius: 8px;
+        border: 1px solid rgba(148,163,184,0.3); background: rgba(2,6,23,0.6); color: inherit; }
+      body.theme-light input, body.theme-light select, body.theme-light textarea { background: #fff; }
+      .pd-rad { display: flex; gap: 10px; }
+      .pd-rad > div { flex: 1; min-width: 0; }
+      button { font-size: 16px; min-height: 44px; border-radius: 8px; border: none; cursor: pointer; padding: 10px 14px; }
+      .pd-primær { width: 100%; margin-top: 16px; background: #2563eb; color: #fff; font-weight: 600; }
+      .pd-primær:disabled { opacity: 0.5; cursor: default; }
+      .pd-sekundær { background: rgba(148,163,184,0.18); color: inherit; }
+      #pd-art-treff { list-style: none; margin: 4px 0 0; padding: 0; }
+      #pd-art-treff button { width: 100%; text-align: left; background: rgba(148,163,184,0.12); color: inherit; margin-bottom: 4px; }
+      details { margin-top: 10px; }
+      summary { cursor: pointer; font-size: 0.85rem; color: #3b82f6; min-height: 32px; }
+      #pd-liste { list-style: none; margin: 0; padding: 0; }
+      #pd-liste li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+        padding: 10px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
+      .pd-detalj { font-size: 0.82rem; color: var(--muted, #94a3b8); margin-top: 2px; }
+      .pd-slett { background: transparent; color: var(--muted, #94a3b8); min-width: 44px; }
+      .pd-tomt { color: var(--muted, #94a3b8); font-size: 0.9rem; }
+      .pd-melding { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; }
+      .pd-melding-ok { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); }
+      .pd-melding-feil { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); }
+      .pd-melding-info { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); }
+      #pd-antall { width: 100%; max-width: none; border-radius: 8px; }
+      #pd-kart { height: 300px; margin-top: 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3); }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <script src="/js/theme.js"></script>
+    <div id="pattedyr-app">
+      <div class="pd-kort">
+        <div class="pd-topp">
+          <h1>
+            <a href="/" title="Tilbake til fugl" aria-label="Tilbake til fugl"><img src="/img/pattedyr-logo.png" alt="" width="28" height="28" class="pd-logo"></a>
+            Pattedyr <span class="pd-beta">BETA</span>
+          </h1>
+          <a href="/">← Fugl</a>
+        </div>
+        <p class="pd-info">
+          En enkel side for å rapportere pattedyr til Artsobservasjoner. Pattedyr kan bare
+          rapporteres på dine egne private lokaliteter. Siden krever nett.
+        </p>
+        <p id="pd-melding" class="pd-melding" role="status" hidden></p>
+      </div>
+
+      <div id="pd-ikke-innlogget" class="pd-kort" hidden>
+        <p>Du må være logget inn på Artsobservasjoner for å rapportere pattedyr.</p>
+        <p><a href="/profil.html" style="color:#3b82f6;">Logg inn på profilsiden →</a></p>
+      </div>
+
+      <div id="pd-innhold">
+        <form id="pd-skjema" class="pd-kort" autocomplete="off">
+          <h2>Nytt funn</h2>
+
+          <label for="pd-art">Art</label>
+          <input id="pd-art" type="search" placeholder="Søk, f.eks. rådyr eller elg" />
+          <ul id="pd-art-treff"></ul>
+
+          <label for="pd-lokalitet">Lokalitet (egne private)</label>
+          <select id="pd-lokalitet"></select>
+          <div id="pd-kart" role="application" aria-label="Kart med dine private lokaliteter"></div>
+          <p class="pd-info">Trykk på en lokalitet for å velge den, eller trykk i kartet for å lage en ny.</p>
+          <details id="pd-ny-lok">
+            <summary>Opprett ny privat lokalitet</summary>
+            <div class="pd-rad" style="margin-top:8px;">
+              <div><input id="pd-ny-lok-navn" type="text" placeholder="Navn på lokaliteten" maxlength="100" /></div>
+              <button type="button" id="pd-ny-lok-knapp" class="pd-sekundær" disabled>Opprett</button>
+            </div>
+            <p id="pd-ny-lok-info" class="pd-info"></p>
+          </details>
+
+          <div class="pd-rad">
+            <div>
+              <label for="pd-tid">Dato og tid</label>
+              <input id="pd-tid" type="datetime-local" />
+            </div>
+          </div>
+          <div class="pd-rad">
+            <div>
+              <label for="pd-antall">Antall</label>
+              <input id="pd-antall" type="number" min="1" step="1" inputmode="numeric" value="1" />
+            </div>
+            <div>
+              <label for="pd-enhet">Enhet</label>
+              <select id="pd-enhet"></select>
+            </div>
+          </div>
+
+          <label for="pd-aktivitet">Aktivitet</label>
+          <select id="pd-aktivitet"></select>
+
+          <label for="pd-metode">Metode</label>
+          <select id="pd-metode"></select>
+
+          <label for="pd-kommentar">Kommentar (synlig for alle)</label>
+          <textarea id="pd-kommentar" rows="2" maxlength="1000"></textarea>
+
+          <button type="submit" class="pd-primær">Legg til i lista</button>
+        </form>
+
+        <div class="pd-kort">
+          <h2>Funn som ikke er sendt <span id="pd-antall-funn"></span></h2>
+          <ul id="pd-liste"></ul>
+          <div id="pd-send-bekreft" hidden>
+            <p class="pd-info">Funnene blir publisert på Artsobservasjoner. Lista tømmes etterpå.</p>
+            <button type="button" id="pd-send-avbryt" class="pd-sekundær">Avbryt</button>
+          </div>
+          <button type="button" id="pd-send" class="pd-primær" disabled>Send til Artsobservasjoner</button>
+        </div>
+      </div>
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script type="module" src="/js/pattedyr.js?v=v1.67.0"></script>
+  </body>
+</html>

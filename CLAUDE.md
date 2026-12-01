@@ -245,6 +245,11 @@ The `Handler` class routes requests:
     `index.html`, der sorteringen manglet (rettet i v1.63.1). Server-synken i
     `storage.js` dekker uansett begge de reelle inngangene; `medobs.html` sin kopi
     er ufarlig, ubrukt duplisert kode — rør den gjerne, men den trengs ikke
+- `/api/pattedyr/arter` (GET) og `/api/pattedyr/send` (POST) → pattedyr-MVP-en på `/pattedyr.html`
+  (v1.67.0). Bevisst frakoblet hovedappen: egen side, egen liste (`pattedyr_obs_v1`), ikke i SW,
+  ingen offline. Inngang: trykk på fuglelogoen oppe til venstre. Kun egne private lokaliteter
+  (AO tillater allmenne lokaliteter bare for fugl). Hovedappens kode har kun fått artsgruppe som
+  valgfri parameter med `'8'` som standard. Se `docs/pattedyr-mvp.md`
 - `/api/logview` (POST) → logs page views to Supabase
 - `/api/feedback` (POST) → tar imot brukertilbakemelding (feil/ønske/annet) uten innlogging
   - Lagrer i `src/feedback_store.py` (SQLite), genererer saksnummer `AO-XXXXX`

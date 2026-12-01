@@ -1,0 +1,87 @@
+/**
+ * Pattedyrsiden (MVP): de rene funksjonene i public/js/pattedyr.js.
+ * Se docs/pattedyr-mvp.md.
+ */
+
+import { describe, it, expect, beforeEach } from 'vitest';
+import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid } from '../../public/js/pattedyr.js';
+
+const RÅDYR = { taxonId: 205990, taxonName: 'Rådyr' };
+const LOK = { id: 3654379, name: 'Testpunkt' };
+
+function gyldig(ekstra = {}) {
+  return { art: RÅDYR, lokalitet: LOK, tidspunkt: '2026-12-01T09:15', antall: '2', ...ekstra };
+}
+
+describe('lagFunn', () => {
+  it('bygger et funn med lokal tid uten tidssone', () => {
+    const { funn, feil } = lagFunn(gyldig({ enhet: 'Individer', aktivitet: 'Hvilende', metode: 'Viltkamera', kommentar: ' k ' }));
+    expect(feil).toBeUndefined();
+    expect(funn).toMatchObject({
+      species: RÅDYR, placeId: 3654379, placeName: 'Testpunkt',
+      timestamp: '2026-12-01T09:15:00', count: 2,
+      unit: 'Individer', activity: 'Hvilende', discoveryMethod: 'Viltkamera', comment: 'k',
+    });
+  });
+
+  it('krever art, privat lokalitet og tidspunkt', () => {
+    expect(lagFunn(gyldig({ art: null })).feil).toMatch(/art/);
+    expect(lagFunn(gyldig({ lokalitet: null })).feil).toMatch(/lokalitet/);
+    expect(lagFunn(gyldig({ tidspunkt: '' })).feil).toMatch(/dato/);
+  });
+
+  it('godtar tomt antall som ukjent, men ikke 0 eller desimaltall', () => {
+    expect(lagFunn(gyldig({ antall: '' })).funn.count).toBeNull();
+    expect(lagFunn(gyldig({ antall: '0' })).feil).toBeTruthy();
+    expect(lagFunn(gyldig({ antall: '1.5' })).feil).toBeTruthy();
+  });
+
+  it('avviser tidspunkt frem i tid', () => {
+    const om_en_time = new Date(Date.now() + 3600_000);
+    const p = n => String(n).padStart(2, '0');
+    const t = `${om_en_time.getFullYear()}-${p(om_en_time.getMonth() + 1)}-${p(om_en_time.getDate())}T${p(om_en_time.getHours())}:${p(om_en_time.getMinutes())}`;
+    expect(lagFunn(gyldig({ tidspunkt: t })).feil).toMatch(/frem i tid/);
+  });
+
+  it('utelater tomme valgfrie felt', () => {
+    const { funn } = lagFunn(gyldig({ enhet: '', aktivitet: '' }));
+    expect(funn).not.toHaveProperty('unit');
+    expect(funn).not.toHaveProperty('activity');
+  });
+});
+
+describe('sorterLokaliteter', () => {
+  const sites = [
+    { id: 1, name: 'Ås', lat: 60.0, lon: 10.0 },
+    { id: 2, name: 'Bø', lat: 61.0, lon: 10.0 },
+    { id: 3, name: 'Alta', lat: null, lon: null },
+  ];
+
+  it('sorterer etter avstand når posisjon er kjent, uten koordinater sist', () => {
+    expect(sorterLokaliteter(sites, { lat: 61.01, lon: 10 }).map(s => s.id)).toEqual([2, 1, 3]);
+  });
+
+  it('sorterer alfabetisk (norsk, Å sist) uten posisjon', () => {
+    expect(sorterLokaliteter(sites, null).map(s => s.name)).toEqual(['Alta', 'Bø', 'Ås']);
+  });
+});
+
+describe('lista', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('lagrer og leser egen nøkkel, uavhengig av fuglelista', () => {
+    expect(LISTE_KEY).toBe('pattedyr_obs_v1');
+    lagreListe([{ id: 'a' }]);
+    expect(lastListe()).toEqual([{ id: 'a' }]);
+    expect(localStorage.getItem('observations')).toBeNull();
+  });
+
+  it('tåler ødelagt innhold', () => {
+    localStorage.setItem(LISTE_KEY, '{ikke json');
+    expect(lastListe()).toEqual([]);
+  });
+});
+
+it('formaterTid viser norsk dato og klokkeslett', () => {
+  expect(formaterTid('2026-12-01T09:05:00')).toBe('01.12.2026 09:05');
+});

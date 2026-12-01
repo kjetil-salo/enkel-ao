@@ -1,0 +1,74 @@
+# Pattedyr (MVP, beta)
+
+Rapportering av pattedyr (AOs artsgruppe 11) på en egen side, `/pattedyr.html`.
+Lansert i v1.67.0.
+
+## Hvorfor en egen side
+
+Espen (aifiks) laget full pattedyrstøtte inne i hovedappen i PR #15: artsgruppeveksler,
+egne aktivitetspills, filtrering av lokaliteter og deling av blandede sendinger. Den
+var på 3800 linjer i 42 filer, og den grep inn i registrering og AO-sending. Pattedyr
+brukes av få. Vi valgte derfor å ikke gjøre en allerede kompleks app mer kompleks,
+men å lage en frakoblet MVP:
+
+- **Egen side og egen JS** (`public/pattedyr.html`, `public/js/pattedyr.js`,
+  `public/js/pattedyr-kart.js`). Hovedappen vet ikke at den finnes, bortsett fra
+  inngangen (se under).
+- **Egen liste** i localStorage (`pattedyr_obs_v1`). Fugl og pattedyr kan aldri
+  havne i samme sending, så importen trenger ingen oppdeling per artsgruppe.
+- **Egne ruter**: `GET /api/pattedyr/arter` og `POST /api/pattedyr/send`.
+- **Ikke i service workeren** (`STATIC_ASSETS`) og ingen offline-støtte. Siden krever nett.
+- **Delt med hovedappen**: innloggingen (`ao_tokens`), cachen med egne private
+  lokaliteter (`ao_private_sites`) og `createAoSite()`, lest via `api.js` uten endringer.
+
+Verdilistene (`public/data/pattedyr_lister.json`) og CSV-formatet er hentet fra Espens PR.
+
+## Inngang
+
+Et trykk på fuglelogoen oppe til venstre i hovedappen åpner pattedyrsiden. Der står en
+pattedyrlogo på samme sted, og den fører tilbake. Bevisst diskret: ingen menylinje og
+ingen knapp, fordi få bruker det.
+
+## Regelen om lokaliteter
+
+Pattedyr kan bare rapporteres på **egne** lokaliteter. AOs ordliste
+(`/Home/Glossary`, sjekket 01.12.2026): «Allmenne lokaliteter kan alle brukere benytte
+ved fuglerapportering», og de vises bare når man har skrevet et fuglenavn. Siden viser
+derfor bare brukerens egne private lokaliteter, både i lista og i kartet. Serveren avviser
+funn uten en numerisk lokalitets-ID.
+
+Kartet (Kartverket Topo) lar brukeren velge en egen lokalitet ved å trykke på den, eller
+trykke på et nytt punkt og opprette en ny privat lokalitet der. Uten et punkt i kartet
+brukes GPS-posisjonen. Et punkt i kartet får nøyaktighet 25 m.
+
+## Hva som er med og ikke med
+
+Med: art (AO-søk mot gruppe 11, ingen lokal artsliste), egen lokalitet og kart, dato/tid,
+antall (tomt = ukjent), enhet, aktivitet, metode, kommentar, en lokal liste og sending
+med publisering.
+
+Ikke med: offline, bilder, medobservatører, prosjekt, fellestur, deling, sjeldenhetsvarsel,
+redigering, nynorsk, AO3-reserve, alder og kjønn. Legges til bare hvis noen etterspør det.
+
+`/api/pattedyr/send` slipper bare gjennom feltene siden har (`pattedyr_obs()` i
+`src/pattedyr.py`). Da kan ikke et ekstra felt, som et bilde eller et prosjekt, trekke inn
+deler av fugleflyten som aldri er prøvd med pattedyr.
+
+## Backend
+
+- `src/pattedyr.py`: `pattedyr_csv()` bygger fugle-CSV-en og flytter om på kolonnene.
+  AOs pattedyrmal har ikke «Superlokalitet», men har «Enhet» etter Antall og «Metode»
+  etter Aktivitet. Fuglekoden røres ikke.
+- `post_with_curl(..., species_group_id='8')` og `handle_species_search(..., species_group='8')`
+  har fått artsgruppe som valgfri parameter. Standard er fugl, og fuglekallene er identiske
+  med før. `tests/test_pattedyr.py` vokter begge deler.
+
+## Ikke verifisert mot AO
+
+Selve sendingen (import + publisering med `SpeciesGroup=11`) er ikke prøvd mot AO ennå.
+Den må testes med testkontoen `kjetil-test` etter reglene i CLAUDE.md: ett funn til køen,
+verifiser, slett. Publisering bare etter at eieren har sagt ja. Usikre punkter:
+
+- om AO godtar pattedyrimporten med de øvrige kallene uendret (CSRF-skjema, køtelling og
+  publisering setter ikke `SpeciesGroup`)
+- om artsnavnet slik `PickerSearch` gir det (små bokstaver, «elg») gjenkjennes ved import

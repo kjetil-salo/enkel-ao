@@ -14,6 +14,7 @@ from urllib.parse import quote_plus
 
 import httpx
 
+from src.pattedyr import PATTEDYR_GRUPPE_ID, pattedyr_csv
 from src.utils import mask_token as _mask
 
 logger = logging.getLogger('fugleobs')
@@ -1333,13 +1334,16 @@ def _grupper_etter_prosjekt(observations):
 
 
 def _post_parse_observations(observations, prosjekt, form_token, cookie_token,
-                             login_token, auth_cookie, area_id):
+                             login_token, auth_cookie, area_id, species_group_id='8'):
     """POST én import til AOs ParseObservations. Radene havner i gjennomgangskøen.
 
     `prosjekt` ({'id', 'name'} eller None) knytter hele importen til et AO-prosjekt,
     slik feltet «Knytt funnene til følgende prosjekt» gjør i AOs eget importskjema.
     """
-    csv_data = observations_to_csv(observations)
+    if species_group_id == PATTEDYR_GRUPPE_ID:
+        csv_data = pattedyr_csv(observations)
+    else:
+        csv_data = observations_to_csv(observations)
     logger.debug(f'[AO-HTTPX] CSV length: {len(csv_data)}')
 
     # URL-encode
@@ -1370,7 +1374,7 @@ def _post_parse_observations(observations, prosjekt, form_token, cookie_token,
         '.ASPXAUTHNO': auth_cookie,
         '__RequestVerificationToken': cookie_token,
         'ReleaseNumber': '2.13.12',
-        'SpeciesGroup': '8'
+        'SpeciesGroup': species_group_id
     }
 
     headers = {
@@ -1413,9 +1417,13 @@ def _post_parse_observations(observations, prosjekt, form_token, cookie_token,
 
 
 
-def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='', progress_cb=None):
+def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='', progress_cb=None,
+                   species_group_id='8'):
     """
     Post til AO med httpx - med korrekt CSRF token-håndtering.
+
+    `species_group_id` styrer AOs SpeciesGroup-cookie og CSV-formatet. Standard er
+    fugler ('8'); bare pattedyrsiden (/api/pattedyr/send) sender '11'.
 
     Returnerer dict med:
     - success: bool
@@ -1489,7 +1497,7 @@ def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='',
                 refreshed_auth = nytt_auth
                 auth_cookie = nytt_auth
         _post_parse_observations(gruppe, prosjekt, form_token, cookie_token,
-                                 login_token, auth_cookie, area_id)
+                                 login_token, auth_cookie, area_id, species_group_id)
         importerte.extend(gruppe)
 
         # Vent på at AO er ferdig med å parse importen — poll ekte fremdrift.
@@ -1571,7 +1579,10 @@ def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='',
                 last_error = None
                 break
         try:
-            publish_result = publish_all(login_token, auth_cookie, temp_sighting_ids=temp_sighting_ids)
+            # Fuglekallet er identisk med før; bare pattedyr sender artsgruppen videre
+            ekstra = {'species_group_id': species_group_id} if species_group_id != '8' else {}
+            publish_result = publish_all(login_token, auth_cookie, temp_sighting_ids=temp_sighting_ids,
+                                         **ekstra)
             logger.info(f'[AO-HTTPX] Publisering vellykket (forsøk {attempt}): {publish_result}')
             last_error = None
             break
@@ -1635,7 +1646,7 @@ def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='',
     return result
 
 
-def publish_all(login_token, auth_cookie, temp_sighting_ids=None):
+def publish_all(login_token, auth_cookie, temp_sighting_ids=None, species_group_id='8'):
     """
     Publiser observasjoner i gjennomgangskøen.
 
@@ -1723,7 +1734,7 @@ def publish_all(login_token, auth_cookie, temp_sighting_ids=None):
         '.ASPXAUTHNO': auth_cookie,
         '__RequestVerificationToken': cookie_token,
         'ReleaseNumber': '2.13.12',
-        'SpeciesGroup': '8'
+        'SpeciesGroup': species_group_id
     }
 
     publish_headers = {

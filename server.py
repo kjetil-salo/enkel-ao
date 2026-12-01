@@ -70,6 +70,7 @@ from src import fellestur_store
 from src import fellestur_peer
 from src import email_notify
 from src.utils import parse_user_agent
+from src.pattedyr import PATTEDYR_GRUPPE_ID, PATTEDYR_MAKS_PER_SENDING, pattedyr_obs
 from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2UtilgjengeligForInnsending,
                                  post_with_curl, number_of_sightings_submitted,
                                  upload_photo_to_published_sighting, fetch_new_notifications,
@@ -388,6 +389,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/ao-import-stream':
             self._handle_ao_import_stream_post()
+            return
+
+        if parsed.path == '/api/pattedyr/send':
+            self._handle_pattedyr_send(lengde)
             return
 
         if parsed.path == '/api/ao3-import':
@@ -2126,6 +2131,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             elif parsed.path == '/api/species':
                 self._handle_species_api(parsed)
+            elif parsed.path == '/api/pattedyr/arter':
+                self._handle_pattedyr_arter(parsed)
             elif parsed.path == '/api/reverse':
                 self._handle_reverse_api(parsed)
             elif parsed.path == '/api/ao-sites':
@@ -2267,6 +2274,71 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json(results)
         except Exception as e:
             self._send_json({'error': 'Feil ved henting fra Artsobservasjoner.'}, status=500)
+
+    def _handle_pattedyr_arter(self, parsed):
+        """Artssøk for pattedyrsiden (AOs artsgruppe 11). Se src/pattedyr.py.
+
+        Ingen lokal artsliste og ingen cache, slik hovedappen har for fugl: pattedyr
+        er en MVP med få brukere, så et AO-kall per søk er godt nok.
+        """
+        search = parse_qs(parsed.query).get('search', [''])[0].strip()
+        if len(search) < 2:
+            self._send_json([])
+            return
+        ao_base = os.environ.get('AO_URL', 'https://www.artsobservasjoner.no')
+        try:
+            self._send_json(handle_species_search(search, 'true', ao_base,
+                                                  species_group=PATTEDYR_GRUPPE_ID))
+        except Exception as e:
+            logger.warning(f'[PATTEDYR] Artssøk feilet: {e}')
+            self._send_json([])
+
+    def _handle_pattedyr_send(self, lengde):
+        """Send pattedyrfunn til AO (import + publisering), som /api/ao-import.
+
+        Bare feltene pattedyrsiden faktisk har slippes gjennom til importen. Da kan
+        ikke et ekstra felt (bilde, prosjekt, medobservatører) trekke inn deler av
+        fugleflyten som aldri er prøvd med pattedyr.
+        """
+        try:
+            data = json.loads(self.rfile.read(lengde))
+            login_token = data.get('loginToken')
+            auth_cookie = data.get('authCookie')
+            observations = [pattedyr_obs(o) for o in data.get('observations') or []]
+        except (ValueError, TypeError, AttributeError):
+            self._send_json({'success': False, 'error': 'Ugyldig forespørsel'}, status=400)
+            return
+        if not login_token or not auth_cookie:
+            self._send_json({'success': False, 'needsLogin': True,
+                             'error': 'Du må være innlogget på Artsobservasjoner'}, status=400)
+            return
+        if not observations or len(observations) > PATTEDYR_MAKS_PER_SENDING:
+            self._send_json({'success': False,
+                             'error': f'Send mellom 1 og {PATTEDYR_MAKS_PER_SENDING} funn om gangen'}, status=400)
+            return
+        if any(o is None for o in observations):
+            self._send_json({'success': False,
+                             'error': 'Alle funn må ha art, egen privat lokalitet og tidspunkt'}, status=400)
+            return
+
+        logger.info(f'[PATTEDYR] Sender {len(observations)} funn til AO')
+        try:
+            result = post_with_curl(observations, login_token, auth_cookie,
+                                    species_group_id=PATTEDYR_GRUPPE_ID)
+            self._send_json(result)
+        except Ao2UtilgjengeligForInnsending:
+            self._send_json({'success': False,
+                             'error': 'Artsobservasjoner svarer ikke akkurat nå. Prøv igjen senere.'}, status=503)
+        except Ao2ImportUavklart:
+            self._send_json({'success': False, 'code': 'ao2_import_unconfirmed',
+                             'error': 'Vi fikk ikke bekreftet sendingen. Sjekk «Mine funn» på '
+                                      'Artsobservasjoner før du sender på nytt.'}, status=502)
+        except ValueError as e:
+            logger.error(f'[PATTEDYR] Sending feilet: {e}')
+            self._send_json({'success': False, 'error': str(e)}, status=400)
+        except Exception as e:
+            logger.error(f'[PATTEDYR] Uventet feil ved sending: {e}')
+            self._send_json({'success': False, 'error': 'Server-feil ved sending'}, status=500)
 
     def _handle_reverse_api(self, parsed):
         """Håndter reverse geokoding API."""
