@@ -174,21 +174,10 @@ Ingen. `__pycache__` er generert og ignorert.
   i HTML-en; AO svarer HTTP 200 med anonym side ved utløp.
   `[ao_sightings.py:_create_stored_search]` sjekker dette FØR skjema-funn, slik
   at utløp ikke feilrapporteres som «ingen funn».
-- `[api_handlers.py:_load_credentials]` nøkler på brukernavn i små bokstaver,
-  bevisst ikke AOs ustabile `user_id`. `[api_handlers.py:_full_relogin]` krever
-  derfor `username`.
-- `[api_handlers.py:_load_credentials]` utleverer det lagrede passordet KUN til
-  en klient som viser fram et logintoken den selv fikk fra en innlogging med
-  nettopp dette passordet. Tokenet lagres som SHA-256 via
-  `[api_handlers.py:_token_hash]` og sammenlignes med `hmac.compare_digest`.
-  Uten den bindingen kunne hvem som helst som kjente et brukernavn fått
-  serveren til å logge inn med det lagrede passordet og sende den ferske
-  sesjonscookien tilbake — altså en AO-sesjon for en annen bruker.
-- `[api_handlers.py:_save_credentials]` holder maks
-  `[api_handlers.py:_MAX_TOKENS_PER_USER]` (25) bundne token-hasher per bruker,
-  nyeste sist, og unngår å skrive fila på nytt når samme token og passord
-  lagres om igjen. `[api_handlers.py:login_to_ao]` tar `bind_token` nettopp slik
-  at serverens egen relogin ikke spiser en tokenplass.
+- Serveren lagrer ikke AO-passord (korreksjon 9). `[api_handlers.py:_full_relogin]`
+  fornyer kun med logintoken og gjenbruker en nylig fornyelse for samme token
+  og IP (`_fornyelser`, korreksjon 8). `[api_handlers.py:login_to_ao]` tar
+  fortsatt `bind_token`, uten virkning, så eksisterende kallere ikke brekker.
 - `[api_handlers.py:_full_relogin]` og `[api_handlers.py:fetch_ao_autocomplete]`
   tar `client_ip` utelukkende for å få den med i `[AUTH-RELOGIN-*]`-loggen —
   relogin-linjene er det tydeligste sporet etter et misbruksforsøk.
@@ -475,11 +464,8 @@ Ingen. `__pycache__` er generert og ignorert.
 
 ### Filsystem
 
-- `[api_handlers.py:_save_credentials]` skriver og
-  `[api_handlers.py:_load_credentials]` leser
-  `[api_handlers.py:_CREDENTIALS_PATH]`.
-  `[api_handlers.py:_migrate_credentials_file]` leser og skriver den om, og
-  KALLES VED IMPORT.
+- `[api_handlers.py:_slett_gammel_passordfil]` sletter
+  `[api_handlers.py:_CREDENTIALS_PATH]` hvis den finnes, og KALLES VED IMPORT.
 - `[fellestur_peer.py:get_own_secret]` leser eller genererer
   `[fellestur_peer.py:SECRET_PATH]` (`token_urlsafe(32)`, `chmod 0o600`);
   `[fellestur_peer.py:load_providers]` leser

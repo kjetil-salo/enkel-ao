@@ -204,6 +204,15 @@ export async function fetchAndCachePrivateSites() {
           && tokens.authCookie === JSON.parse(localStorage.getItem('ao_tokens') || '{}').authCookie) {
         oppdaterAoTokensFraRespons(data);
       }
+      // Serveren har ikke passordfallback lenger (korreksjon 9): avviser AO tokenet,
+      // logger klienten inn på nytt med passordet som er lagret på enheten, og prøver
+      // én gang til. Brukernavn med @ går som før via AO3-stien under.
+      if (data?.needsLogin && passord && !konto.brukernavn.includes('@')
+          && await loggInnMedLagretLegitimasjon('token-avvist')) {
+        if (!sammeKonto()) return false;
+        data = await hentPrivateAo2Lokaliteter(JSON.parse(localStorage.getItem('ao_tokens') || '{}'));
+        if (!sammeKonto()) return false;
+      }
       if ((!data || data.needsLogin || data.degradert) && konto.brukernavn.includes('@') && passord) {
         const resp = await fetch('/api/ao-private-sites', {
           method: 'POST',
@@ -307,7 +316,7 @@ export async function searchSpecies(term, includeSubtaxa = false) {
 }
 
 /**
- * Auto-relogin med lagrede credentials
+ * Auto-relogin med legitimasjon lagret på enheten
  * @returns {Promise<boolean>} - true hvis relogin var vellykket
  */
 async function tryAutoRelogin() {
@@ -388,7 +397,7 @@ export async function fetchAoSites(lat, lon, sizeMeters = 1000, isRetry = false)
     }
   }
 
-  // Backend håndterer all auth-refresh (sliding → logintoken → credentials).
+  // Backend håndterer auth-refresh (sliding → logintoken); passord har den ikke.
   // Frontend prøver kun auto-relogin som siste utvei når backend eksplisitt sier authRequired
   // OG backend ikke allerede refreshet (unngår dobbel-refresh race condition).
   if (!isRetry && data.authRequired && !data.refreshedAuthCookie && hadTokens) {

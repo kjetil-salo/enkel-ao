@@ -457,9 +457,13 @@ def test_login_to_ao_success(monkeypatch):
             pass
 
     monkeypatch.setattr('httpx.Client', FakeClient)
-    monkeypatch.setattr('src.api_handlers._save_credentials', lambda u, p, lt: None)
 
-    res = login_to_ao('gyldig_bruker', 'riktig_passord')
+    import tempfile, os
+    from src import api_handlers
+    with tempfile.TemporaryDirectory() as d:
+        monkeypatch.setattr(api_handlers, '_CREDENTIALS_PATH', os.path.join(d, 'credentials.json'))
+        res = login_to_ao('gyldig_bruker', 'riktig_passord')
+        assert os.listdir(d) == [], 'login_to_ao skal ikke skrive passord til disk'
     assert res['authCookie'] == 'valid-auth-cookie'
     assert res['loginToken'] == '45678:abcde'
     assert res['userId'] == '45678'

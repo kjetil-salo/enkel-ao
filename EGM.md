@@ -88,8 +88,9 @@ Rotkatalogen inneholder én kildefil: `server.py` (2 049 linjer).
 - `[server.py:APP_NAME_SUFFIX]` — kun `APP_ENV=staging` gir dynamisk
   manifest og index. Tom verdi serverer begge filene helt statisk, uten ekstra
   arbeid i den varme stien.
-- `[server.py:_read_ao_auth_headers]` — passord-fallback nøkles på
-  `X-AO-Username`, ALDRI `user_id`, som ikke er stabilt per AO-konto.
+- Serveren lagrer ikke AO-passord og har ingen passordfallback (korreksjon 9 i
+  `docs/ao-token-autentisering.md`). Avvist token gir `needsLogin`/`authRequired`,
+  og klienten logger inn på nytt med passord lagret på enheten.
 - `[server.py:_handle_log_export_post]` validerer `type` mot
   `stats_store.KJENTE_HENDELSER`; ukjent verdi degraderes til `'unknown'`.
 - `[server.py:_tell_bilder_ved_sending]` trekker fra `imagesFailed` — et bilde

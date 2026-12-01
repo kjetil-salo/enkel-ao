@@ -794,8 +794,8 @@ Det som avgjør skaden er om raden når det publiserte datasettet, om den slette
 om den setter en validator i arbeid, og om den ligger på en ekte lokalitet.
 
 1. **Legitimasjon i `.env`** (gitignorert). Aldri i en commit, aldri i en
-   loggfil, aldri skrevet ut i en samtale. NB: serveren lagrer AO-passord i
-   `/data/credentials.json` — én grunn mer til at det ikke skal være eierens egen.
+   loggfil, aldri skrevet ut i en samtale. (Serveren lagret tidligere AO-passord i
+   `/data/credentials.json`; det er fjernet fra 01.12.2026, se korreksjon 9.)
    **Testkontoen heter `kjetil-test`** — en egen AO-konto Kjetil har opprettet
    utelukkende for dette formålet
 2. **Standard: publiser ALDRI.** AO-importen er to steg — radene havner først i
@@ -838,10 +838,11 @@ publiseringsveien testes (regel 3).
   åpnes av eieren — med hennes lagrede AO-passord i localStorage på samme origin. Inne i en
   `<script>`-blokk må `_js_streng()` brukes, IKKE `html.escape`: tegnreferanser dekodes ikke
   der, og `&#x27;` ga en SyntaxError som drepte hele scriptet
-- **Lagrede AO-passord er bundet til logintokenet** de ble lagret med (`tokens` per rad,
-  SHA-256). `_load_credentials` krever både brukernavn og et bundet token — brukernavn alene
-  ga før en innlogget AO-sesjon for en annen bruker. Se `docs/ao-token-autentisering.md`
-  korreksjon 4
+- **Serveren lagrer ikke AO-passord** (fra 01.12.2026, `docs/ao-token-autentisering.md`
+  korreksjon 9). Utløpt sesjon fornyes kun med brukerens logintoken; avviser AO det, svarer
+  serveren `needsLogin`, og klienten logger inn på nytt med passordet som evt. er lagret
+  lokalt på enheten. `/data/credentials.json` slettes automatisk ved oppstart. Ikke innfør
+  et serverlagret passord igjen — det var også det som gjorde korreksjon 4 mulig
 
 ### Environment Variables
 - `PORT` (default: 3000)

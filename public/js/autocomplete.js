@@ -6,12 +6,11 @@ import { getNetworkMode, getAllOfflineLocations } from './offline-db.js';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 // Versjonert import: hard avhengighet til en navngitt eksport.
-import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.66.0';
+import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.66.1';
 
-// Serveren kan ikke lenger fornye en sesjon på brukernavn alene — passordet er
-// bundet til logintokenet (v1.60.18), og rader lagret før bindingen er fjernet.
-// Sier serveren «utløpt», logger vi inn med den lagrede legitimasjonen: det
-// fornyer både sesjonen OG bindingen, så neste tastetrykk søker i alle
+// Serveren lagrer ikke passord og kan bare fornye en sesjon med logintokenet
+// (korreksjon 9). Sier serveren «utløpt», logger vi inn med legitimasjonen som
+// er lagret på enheten: det gir en ny sesjon, så neste tastetrykk søker i alle
 // AO-lokaliteter igjen. Uten dette måtte brukeren selv finne innloggingssiden.
 let reinnloggingPagar = false;
 

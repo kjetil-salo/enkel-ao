@@ -1916,7 +1916,7 @@ class Handler(SimpleHTTPRequestHandler):
             if kopi_eier is None:
                 logger.info(f'[AO-LOGIN] Innloggingsforsøk (reason={reason})')
                 result = login_to_ao(username, password)
-                logger.info(f'[AO-LOGIN] Vellykket for user_id={result.get("userId")} (reason={reason})')
+                logger.info(f'[AO-LOGIN] Vellykket for user_id={result.get("userId")} (reason={reason}, ip={self._client_ip()})')
             else:
                 # For en innhentet liste sjekkes eieren med sesjonen som skal sende til AO.
                 try:
@@ -1959,7 +1959,7 @@ class Handler(SimpleHTTPRequestHandler):
                 feil = _ao2_reserveinfo(ao2_status or 'uten svar', 'innlogging')
                 self._send_json(feil, status=503)
             elif isinstance(e, ValueError):
-                logger.warning(f'[AO-LOGIN] Innlogging avvist (reason={reason})')
+                logger.warning(f'[AO-LOGIN] Innlogging avvist (reason={reason}, ip={self._client_ip()})')
                 self._send_json({'error': str(e)}, status=401)
             else:
                 logger.error('[AO-LOGIN] AO svarte HTTP %s', ao2_status)
@@ -1970,8 +1970,6 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _handle_ao_refresh_post(self):
         """Håndter refresh av AO session token."""
-        import httpx
-
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(content_length).decode('utf-8')
@@ -1987,40 +1985,13 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'error': 'loginToken er påkrevd'}, status=400)
                 return
 
-            # Husk-meg-revival: KUN logintoken + logintoken_ssl, INGEN .ASPXAUTHNO
-            # (en gammel/død cookie kortslutter AO sin auto-login), mot /LogOn?ReturnUrl=...
-            # — IKKE bar forside «/» (revidert 2026-09-16, se
-            # src/api_handlers.py:_refresh_with_logintoken og docs/ao-token-autentisering.md).
-            cookies = {'logintoken': login_token, 'logintoken_ssl': '1', 'AcceptCookies': '1'}
-
-            probe_url = 'https://www.artsobservasjoner.no/LogOn?ReturnUrl=%2fUser%2fMyPages'
-            logger.debug(f'[AO-REFRESH] Husk-meg-revival mot: {probe_url}')
-
-            # VIKTIG: Sett cookies på CLIENT-nivå, ikke request-nivå!
-            # Per-request cookies sendes kun med første request og videresendes IKKE ved redirects.
-            # Client-level cookies sendes med ALLE requests i redirect-kjeden.
-            with httpx.Client(cookies=cookies) as client:
-                response = client.get(
-                    probe_url,
-                    headers={'User-Agent': 'Mozilla/5.0 (compatible; Fugleobservasjoner/1.0)'},
-                    timeout=15,
-                    follow_redirects=True
-                )
-                # Finn nye cookies fra jar (unngå dict() som krasjer ved duplikater)
-                cookie_names = [c.name for c in client.cookies.jar]
-                refreshed_auth = None
-                refreshed_login_token = None
-                for cookie in client.cookies.jar:
-                    if cookie.name == '.ASPXAUTHNO' and cookie.value:
-                        refreshed_auth = cookie.value
-                    elif cookie.name == 'logintoken' and cookie.value != login_token:
-                        refreshed_login_token = cookie.value
-
-            logger.debug(f'[AO-REFRESH] Response: status={response.status_code}, url={response.url}, cookies={cookie_names}')
-            if refreshed_auth:
-                logger.debug(f'[AO-REFRESH] Ny authCookie: {mask_token(refreshed_auth)}')
-            if refreshed_login_token:
-                logger.debug(f'[AO-REFRESH] Ny loginToken: {mask_token(refreshed_login_token)}')
+            # Går via _full_relogin, så knappen deler gjenbruks-cachen med resten av
+            # appen og ikke brenner et token som et parallelt kall nettopp roterte
+            # (korreksjon 8 i docs/ao-token-autentisering.md).
+            from src.api_handlers import _full_relogin
+            refreshed_auth, refreshed_login_token = _full_relogin(
+                user_id or None, login_token, client_ip=self._client_ip()
+            )
 
             result = {}
             if refreshed_auth:
@@ -2229,9 +2200,8 @@ class Handler(SimpleHTTPRequestHandler):
         Kun loginToken trengs i praksis (userId ekstraheres derfra hvis
         ikke sendt separat); authCookie hentes automatisk server-side ved behov.
 
-        `username` (X-AO-Username) er nøkkelen passord-fallback slås opp på —
-        IKKE `user_id`, som viste seg IKKE å være stabilt per AO-konto (se
-        src/api_handlers.py:_load_credentials).
+        `username` (X-AO-Username) brukes til logging og i nøkkelen for gjenbruk av
+        fornyelser. Serveren har ingen passordfallback lenger (korreksjon 9).
 
         Returns:
             tuple: (login_token, auth_cookie, user_id, username) — hver None hvis ikke satt.

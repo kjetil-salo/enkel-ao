@@ -19,7 +19,7 @@
 
 import { getVisitTimeSpan, visitExists } from './visits.js';
 import { getNetworkMode, isOfflineMode as isAppOfflineMode } from './offline-db.js';
-import { oppdaterAoTokensFraRespons } from './api.js';
+import { oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon } from './api.js';
 
 const DEBOUNCE_MS = 400;
 const RARITY_CACHE_KEY = 'ao_rarity_cache_v1';
@@ -276,13 +276,26 @@ export function checkRarity(state, dom) {
       try {
         const url = `/api/ao-rarity?taxonId=${encodeURIComponent(taxonId)}`
           + `&siteId=${encodeURIComponent(siteId)}&date=${encodeURIComponent(dateStr)}`;
-        const resp = await fetch(url, { headers });
+        let resp = await fetch(url, { headers });
         if (!resp.ok) return;
 
-        const data = await resp.json();
+        let data = await resp.json();
         if (!data || typeof data !== 'object') return;
 
         oppdaterAoTokensFraRespons(data);
+
+        // Serveren har ikke passordfallback lenger (korreksjon 9). Avviste AO tokenet,
+        // logg inn på nytt med passordet som er lagret på enheten og prøv én gang til —
+        // ellers ble varselet stille borte.
+        if (data.needsLogin) {
+          if (!await loggInnMedLagretLegitimasjon('token-avvist')) return;
+          if (seq !== requestSeq || isOfflineMode()) return;
+          resp = await fetch(url, { headers: getAoHeaders() });
+          if (!resp.ok) return;
+          data = await resp.json();
+          if (!data || typeof data !== 'object' || data.needsLogin) return;
+          oppdaterAoTokensFraRespons(data);
+        }
 
         // Husk svaret på telefonen for senere offline- og hybridbruk
         if ('warning' in data || 'information' in data || 'areas' in data) {

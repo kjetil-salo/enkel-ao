@@ -303,140 +303,22 @@ def test_ensure_auth_no_refresh_needed(monkeypatch):
     assert refreshed_login is None
 
 
-# --- _save_credentials / _load_credentials ---
-#
-# Nøkkelen er brukernavn (case-insensitive), IKKE AOs "user_id" — det tallet
-# viste seg IKKE stabilt per AO-konto (samme konto fikk 309 forskjellige
-# user_id-verdier i prod). Passordet utleveres bare mot et logintoken fra en
-# innlogging med det. Se _load_credentials-docstring i src/api_handlers.py.
+# --- Ingen passordlagring (korreksjon 9) ---
 
-def test_credentials_roundtrip(monkeypatch):
-    """Credentials lagres og lastes fra disk, nøkkel = brukernavn, bundet til logintoken."""
-    from src.api_handlers import _save_credentials, _load_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-
-        _save_credentials('testuser', 'testpass', '111:token-a')
-
-        # Case-insensitive oppslag, original username-casing bevares i verdien
-        assert _load_credentials('testuser', '111:token-a') == ('testuser', 'testpass')
-        assert _load_credentials('TestUser', '111:token-a') == ('testuser', 'testpass')
-
-        assert _load_credentials('ukjentbruker', '111:token-a') is None
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_credentials_krever_logintoken_fra_innloggingen(monkeypatch):
-    """Brukernavnet alene gir ikke passordet — det var et hull der hvem som helst
-    kunne få en AO-sesjon for en annen bruker ved å sende X-AO-Username."""
-    from src.api_handlers import _save_credentials, _load_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        _save_credentials('offer', 'hemmelig', '111:offerets-token')
-
-        assert _load_credentials('offer') is None
-        assert _load_credentials('offer', None) is None
-        assert _load_credentials('offer', '') is None
-        assert _load_credentials('offer', '111:gjettet-token') is None
-
-        with open(tmp_path) as f:
-            lagret = f.read()
-        assert 'offerets-token' not in lagret  # bare hashen ligger på disk
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_credentials_flere_enheter_per_bruker(monkeypatch):
-    """Hver enhet får sitt eget logintoken; alle skal kunne bruke fallbacket,
-    men bare de siste _MAX_TOKENS_PER_USER."""
+def test_slett_gammel_passordfil_fjerner_fila(monkeypatch, caplog):
+    import logging
     from src import api_handlers
-    from src.api_handlers import _save_credentials, _load_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        _save_credentials('bruker', 'pass', '1:mobil')
-        _save_credentials('bruker', 'pass', '2:pc')
-        assert _load_credentials('bruker', '1:mobil') == ('bruker', 'pass')
-        assert _load_credentials('bruker', '2:pc') == ('bruker', 'pass')
-
-        for i in range(api_handlers._MAX_TOKENS_PER_USER):
-            _save_credentials('bruker', 'pass', f'9:ny-{i}')
-        assert _load_credentials('bruker', '1:mobil') is None
-        assert _load_credentials('bruker', f'9:ny-{api_handlers._MAX_TOKENS_PER_USER - 1}') == ('bruker', 'pass')
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_credentials_survives_overwrite(monkeypatch):
-    """Credentials for flere brukere lagres uavhengig."""
-    from src.api_handlers import _save_credentials, _load_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-
-        _save_credentials('user1', 'pass1', '1:a')
-        _save_credentials('user2', 'pass2', '2:b')
-
-        assert _load_credentials('user1', '1:a') == ('user1', 'pass1')
-        assert _load_credentials('user2', '2:b') == ('user2', 'pass2')
-        assert _load_credentials('user2', '1:a') is None
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_load_credentials_missing_file(monkeypatch):
-    """Manglende fil returnerer None."""
-    from src.api_handlers import _load_credentials
-
-    monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', '/tmp/nonexistent_creds_xyz.json')
-    assert _load_credentials('testuser', '1:a') is None
-
-
-def test_migrate_credentials_file_fjerner_rader_uten_tokenbinding(monkeypatch):
-    """Rader fra før tokenbindingen (begge de gamle formatene) kan aldri brukes
-    igjen, så passordene i dem skal ikke bli liggende på disk."""
-    import json as json_module
-    from src.api_handlers import _migrate_credentials_file, _save_credentials, _load_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', mode='w', delete=False) as f:
-        json_module.dump({
-            '111111': {'username': 'kjetils', 'password': 'hunter2'},
-            'annenbruker': {'username': 'annenbruker', 'password': 'annet-pass'},
-        }, f)
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        _save_credentials('ny', 'ny-pass', '5:ny')
-        _migrate_credentials_file()
-
-        with open(tmp_path) as f:
-            migrert = json_module.load(f)
-
-        assert list(migrert.keys()) == ['ny']
-        assert 'hunter2' not in json_module.dumps(migrert)
-        assert _load_credentials('ny', '5:ny') == ('ny', 'ny-pass')
-
-        _migrate_credentials_file()  # idempotent
-        with open(tmp_path) as f:
-            assert json_module.load(f) == migrert
-    finally:
-        os.unlink(tmp_path)
+    with tempfile.TemporaryDirectory() as d:
+        sti = os.path.join(d, 'credentials.json')
+        with open(sti, 'w') as f:
+            json.dump({'a': {'password': 'x'}, 'b': {'password': 'y'}}, f)
+        monkeypatch.setattr(api_handlers, '_CREDENTIALS_PATH', sti)
+        with caplog.at_level(logging.INFO, logger='fugleobs'):
+            api_handlers._slett_gammel_passordfil()
+        assert not os.path.exists(sti)
+        assert any('2 brukere' in r.message for r in caplog.records)
+        assert not any("'x'" in r.message or 'password' in r.message for r in caplog.records)
+        api_handlers._slett_gammel_passordfil()  # idempotent: ingen fil, ingen feil
 
 
 # --- _full_relogin ---
@@ -454,149 +336,70 @@ def test_full_relogin_logintoken_first(monkeypatch):
     assert result == ('logintoken-cookie', 'rotert-logintoken')
 
 
-def test_full_relogin_credentials_fallback(monkeypatch):
-    """Test at credentials brukes når logintoken feiler, slått opp på username,
-    og at det ferske logintokenet fra den nye innloggingen føres videre."""
-    from src.api_handlers import _full_relogin, _save_credentials
+def test_full_relogin_uten_passordfallback(monkeypatch, caplog):
+    """Avviser AO tokenet, logges det som manuell innlogging, og ingen innlogging
+    med passord forsøkes."""
+    import logging
+    from src.api_handlers import _full_relogin
+    innlogginger = []
+    monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, None))
+    monkeypatch.setattr('src.api_handlers.login_to_ao', lambda *a, **k: innlogginger.append(a))
+    with caplog.at_level(logging.INFO, logger='fugleobs'):
+        assert _full_relogin('12345', '12345:abc', username='testuser', client_ip='203.0.113.1') == (None, None)
+    assert innlogginger == []
+    assert any('[AUTH-RELOGIN-RESULT]' in r.message and 'bruker må logge inn manuelt' in r.message
+               for r in caplog.records)
 
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
 
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        monkeypatch.setattr(
-            'src.api_handlers._refresh_with_logintoken',
-            lambda login_token, user_id: (None, None)
-        )
-        monkeypatch.setattr(
-            'src.api_handlers.login_to_ao',
-            lambda username, password, bind_token=True: {'authCookie': 'cred-cookie', 'loginToken': 'lt', 'userId': '99999'}
-        )
+def test_full_relogin_sender_nytt_token_videre_ved_avvisning(monkeypatch):
+    """Gir AO et nytt token selv om revival feilet, skal klienten få det."""
+    from src.api_handlers import _full_relogin
+    monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, '9:nytt'))
+    assert _full_relogin('12345', '12345:abc') == (None, '9:nytt')
 
-        _save_credentials('testuser', 'testpass', '12345:abc')
-        # user_id her ('12345') er BEVISST forskjellig fra det som ble brukt ved lagring
-        # (ustabilt tall) — poenget er at oppslaget skjer på username, ikke user_id.
-        result = _full_relogin('12345', '12345:abc', username='testuser')
-        assert result == ('cred-cookie', 'lt')
-    finally:
-        os.unlink(tmp_path)
+
+def test_rarity_svarer_needslogin_naar_fornyelsen_feiler(monkeypatch):
+    from src.api_handlers import get_ao_rarity
+    monkeypatch.setattr('src.api_handlers._sliding_expiration', lambda *a: None)
+    monkeypatch.setattr('src.api_handlers._is_cookie_expired', lambda *a: True)
+    from src import api_handlers
+
+    def avvist(lt, uid):
+        api_handlers._auth_status.avvist = True  # AO ble på /LogOn
+        return None, None
+
+    monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', avvist)
+    resultat, _, _ = get_ao_rarity('1', '2', '2026-12-01', user_id='1', login_token='1:dodt', auth_cookie='gammel')
+    assert resultat == {'needsLogin': True}
+
+
+def test_rarity_svarer_ikke_needslogin_ved_tidsavbrudd(monkeypatch):
+    from src.api_handlers import get_ao_rarity
+    monkeypatch.setattr('src.api_handlers._sliding_expiration', lambda *a: None)
+    monkeypatch.setattr('src.api_handlers._is_cookie_expired', lambda *a: True)
+    monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, None))
+    monkeypatch.setattr('src.api_handlers.fetch_site_areas', lambda *a, **k: None)
+    resultat, _, _ = get_ao_rarity('1', '2', '2026-12-01', user_id='1', login_token='1:t', auth_cookie='gammel')
+    assert resultat != {'needsLogin': True}
 
 
 def test_full_relogin_no_credentials(monkeypatch):
-    """Test at (None, None) returneres uten credentials og logintoken."""
+    """Uten token: ingen fornyelse."""
     from src.api_handlers import _full_relogin
-
-    monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', '/tmp/nonexistent_creds_xyz.json')
-    result = _full_relogin('12345', None, username='testuser')
-    assert result == (None, None)
-
-
-def test_full_relogin_no_username_skips_credentials_lookup(monkeypatch):
-    """Test at fallback hoppes over (ikke krasjer) når klienten ikke sender username —
-    f.eks. en gammel, ikke-oppdatert klient. Skal ikke prøve å slå opp på user_id."""
-    from src.api_handlers import _full_relogin, _save_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        monkeypatch.setattr(
-            'src.api_handlers._refresh_with_logintoken',
-            lambda login_token, user_id: (None, None)
-        )
-        _save_credentials('testuser', 'testpass', '12345:abc')
-
-        result = _full_relogin('12345', '12345:abc', username=None)
-        assert result == (None, None)
-    finally:
-        os.unlink(tmp_path)
+    assert _full_relogin('12345', None, username='testuser') == (None, None)
 
 
 def test_ensure_auth_gir_ikke_sesjon_til_fremmed_med_bare_brukernavn(monkeypatch):
-    """Gjenskaper angrepet: GET /api/ao-sites med X-AO-User-Id og X-AO-Username,
-    uten offerets logintoken. Serveren skal ikke logge inn med lagret passord."""
-    from src.api_handlers import _ensure_auth, _save_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
+    """Brukernavn alene, eller et falskt token, gir aldri en sesjon, og serveren
+    logger aldri inn med passord på noens vegne."""
+    from src.api_handlers import _ensure_auth
     forsok = []
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, None))
-        monkeypatch.setattr('src.api_handlers._is_cookie_expired', lambda *a: True)
-        monkeypatch.setattr(
-            'src.api_handlers.login_to_ao',
-            lambda u, p, bind_token=True: forsok.append((u, p)) or {'authCookie': 'offerets-sesjon'},
-        )
-        _save_credentials('offer', 'hemmelig', '111:offerets-token')
-
-        assert _ensure_auth(None, '1', None, username='offer') == (None, None, None)
-        assert _ensure_auth(None, '1', '1:falsk', username='offer') == (None, None, None)
-        assert forsok == []
-
-        # Den ekte klienten med sitt eget token får fortsatt fallbacket. Fake
-        # login_to_ao her har ingen 'loginToken'-nøkkel — refreshed_login skal
-        # da trygt bli None, ikke kaste KeyError.
-        assert _ensure_auth(None, '111', '111:offerets-token', username='offer') == ('offerets-sesjon', 'offerets-sesjon', None)
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_serverens_egen_relogin_spiser_ikke_en_tokenplass(monkeypatch):
-    """Når serveren relogger på brukerens vegne, får den et nytt logintoken
-    klienten aldri ser. Bindes det, presses brukerens egne avtrykk mot taket
-    uten at noen kan bruke det nye. Funnet i gjennomgang 09.11.2026."""
-    import json as json_module
-    from src.api_handlers import _full_relogin, _save_credentials, _token_hash
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, None))
-        bind = []
-
-        def fake_login(u, p, bind_token=True):
-            bind.append(bind_token)
-            return {'authCookie': 'ny-sesjon', 'loginToken': '9:serverens-token', 'userId': '9'}
-
-        monkeypatch.setattr('src.api_handlers.login_to_ao', fake_login)
-
-        _save_credentials('bruker', 'pass', '1:klientens-token')
-        # Serverens eget, nye logintoken skal IKKE bindes i credentials.json (se
-        # assert på 'tokens' under), men SKAL likevel returneres til klienten —
-        # det er klientens egen kopi, ikke en ny rad i passord-fallback-lista.
-        assert _full_relogin('1', '1:klientens-token', username='bruker') == ('ny-sesjon', '9:serverens-token')
-
-        assert bind == [False]
-        with open(tmp_path) as f:
-            assert json_module.load(f)['bruker']['tokens'] == [_token_hash('1:klientens-token')]
-    finally:
-        os.unlink(tmp_path)
-
-
-def test_samme_token_og_passord_skriver_ikke_filen_pa_nytt(monkeypatch):
-    """Appen logger inn på nytt ved hver sending til AO. Gir AO samme token,
-    skal ikke lista stokkes om — da slites ikke taket ned av ren gjentakelse."""
-    import json as json_module
-    from src.api_handlers import _save_credentials
-
-    with tempfile.NamedTemporaryFile(suffix='.json', delete=False) as f:
-        tmp_path = f.name
-
-    try:
-        monkeypatch.setattr('src.api_handlers._CREDENTIALS_PATH', tmp_path)
-        _save_credentials('bruker', 'pass', '1:token')
-        for _ in range(5):
-            _save_credentials('bruker', 'pass', '1:token')
-
-        with open(tmp_path) as f:
-            assert len(json_module.load(f)['bruker']['tokens']) == 1
-    finally:
-        os.unlink(tmp_path)
+    monkeypatch.setattr('src.api_handlers._refresh_with_logintoken', lambda lt, uid: (None, None))
+    monkeypatch.setattr('src.api_handlers._is_cookie_expired', lambda *a: True)
+    monkeypatch.setattr('src.api_handlers.login_to_ao', lambda *a, **k: forsok.append(a))
+    assert _ensure_auth(None, '1', None, username='offer') == (None, None, None)
+    assert _ensure_auth(None, '1', '1:falsk', username='offer') == (None, None, None)
+    assert forsok == []
 
 
 def test_full_relogin_logger_klient_ip(monkeypatch, caplog):

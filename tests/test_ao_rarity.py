@@ -355,7 +355,8 @@ class TestGetAoRarity:
 
     def test_full_relogin_fails_returns_none_gracefully(self, monkeypatch):
         """Innlogget bruker uten gyldig auth_cookie hvor relogin feiler
-        (f.eks. AO nede) skal degradere stille, ikke krasje."""
+        (f.eks. AO nede) skal degradere stille, ikke krasje. Bare et eksplisitt
+        nei fra AO gir needsLogin (korreksjon 9), ikke et tidsavbrudd."""
         monkeypatch.setattr('src.api_handlers._sliding_expiration', lambda *a, **kw: None)
         monkeypatch.setattr('src.api_handlers._full_relogin', lambda *a, **kw: (None, None))
         fetch_called = []

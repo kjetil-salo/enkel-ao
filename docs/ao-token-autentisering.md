@@ -1,3 +1,28 @@
+# ⚠️ KORREKSJON 9 (2026-12-01): serveren lagrer ikke lenger AO-passord
+
+**Endring:** passordfallbacket (steg 2 i `_full_relogin`) er fjernet sammen med
+`_save_credentials`, `_load_credentials` og `credentials.json`. `_slett_gammel_passordfil()`
+sletter fila ved første oppstart og logger bare antall brukere.
+
+**Grunnlag (prod 22.11–01.12, eierens egen konto holdt utenfor):** token-fornyelsen klarte
+seg alene for 66 av 70 brukere som trengte ny innlogging. Passordet reddet 4 hendelser på
+3 brukere; to av dem var dobbeltkallet som korreksjon 8 retter.
+
+**Hva som skjer nå når AO avviser tokenet:** `[AUTH-RELOGIN-RESULT] Fornyelse mislyktes …
+— bruker må logge inn manuelt`, og serveren svarer `needsLogin`. Klienten
+(`loggInnMedLagretLegitimasjon()` i `public/js/api.js`) logger da inn på nytt med passordet
+som evt. er lagret lokalt på enheten. Bare brukere uten lokalt lagret passord må skrive det.
+
+**Uendret:** `login_to_ao(..., bind_token=..., diskret=...)` beholder signaturen (bind_token
+har ingen virkning), så meldingsvakten på push-branchen ikke må endres. `/api/ao-refresh`
+går nå via `_full_relogin` og deler gjenbruks-cachen fra korreksjon 8.
+
+**Logging å måle på:** `[AUTH-RELOGIN-REQUIRED]`, `[AUTH-RELOGIN-RESULT]` (vellykket /
+«bruker må logge inn manuelt»), `[AUTH-RELOGIN-GJENBRUK]`, og manuelle innlogginger
+`[AO-LOGIN] Vellykket … (reason=…)` / `[AO-LOGIN] Innlogging avvist`.
+
+---
+
 # ⚠️ KORREKSJON 8 (2026-12-01): samme token kom inn to ganger — den andre ble avvist av AO
 
 **Funn i prod (22.11–01.12, eierens egen konto holdt utenfor):** passordfallbacket reddet 4

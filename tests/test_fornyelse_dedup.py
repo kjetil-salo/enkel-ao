@@ -16,13 +16,15 @@ from src import api_handlers
 from src.api_handlers import _full_relogin
 
 
-def _tell_kall(monkeypatch, svar=('ny-cookie', 'nytt-token'), forsinkelse=0.0):
+def _tell_kall(monkeypatch, svar=('ny-cookie', 'nytt-token'), forsinkelse=0.0, avvist=True):
     kall = []
 
     def falsk(user_id, login_token, username, client_ip):
         kall.append(login_token)
         if forsinkelse:
             time.sleep(forsinkelse)
+        if not svar[0] and avvist:
+            api_handlers._auth_status.avvist = True  # som når AO ble på /LogOn
         return svar
 
     monkeypatch.setattr(api_handlers, '_full_relogin_uten_cache', falsk)
@@ -141,17 +143,49 @@ def test_hvert_forsok_logges_ogsa_ved_gjenbruk(monkeypatch, caplog):
     with caplog.at_level(logging.INFO, logger='fugleobs'):
         _full_relogin('1', '1:dodt', username='u', client_ip='203.0.113.5')
         _full_relogin('1', '1:dodt', username='u', client_ip='203.0.113.5')
-    assert any('Gjenbrukte mislykket fornyelse' in r.message and 'ip=203.0.113.5' in r.message
+    assert any('Gjenbrukte avvist fornyelse' in r.message and 'ip=203.0.113.5' in r.message
                for r in caplog.records)
 
 
-def test_forespørsel_uten_brukernavn_laaser_ikke_ute_en_med(monkeypatch):
-    """Mislykket uten brukernavn (passordfallback ikke prøvd) skal ikke huskes for
-    en forespørsel som HAR brukernavn."""
-    kall = _tell_kall(monkeypatch, svar=(None, None))
-    _full_relogin('1', '1:t', username=None, client_ip='203.0.113.5')
-    _full_relogin('1', '1:t', username='u', client_ip='203.0.113.5')
+def test_tidsavbrudd_huskes_ikke(monkeypatch):
+    """Bare et eksplisitt nei fra AO huskes. Et tidsavbrudd skal ikke låse ute
+    neste forsøk i 15 sekunder."""
+    kall = _tell_kall(monkeypatch, svar=(None, None), avvist=False)
+    _full_relogin('1', '1:t', username='u')
+    _full_relogin('1', '1:t', username='u')
     assert len(kall) == 2
+
+
+def test_kall_uten_brukernavn_deler_cache_med_kall_med(monkeypatch):
+    """/api/ao-refresh sender ikke brukernavn, men skal dele cachen med resten."""
+    kall = _tell_kall(monkeypatch)
+    _full_relogin('1', '1:t', username='u', client_ip='203.0.113.5')
+    assert _full_relogin('1', '1:t', username=None, client_ip='203.0.113.5') == ('ny-cookie', 'nytt-token')
+    assert len(kall) == 1
+
+
+def test_ekte_avvisning_huskes_tidsavbrudd_ikke_ende_til_ende(monkeypatch):
+    """Gjennom den ekte stien: AO som blir på /LogOn markerer avvist."""
+    from src.api_handlers import _refresh_with_logintoken  # noqa: F401 (sikrer import)
+
+    class Svar:
+        url = 'https://www.artsobservasjoner.no/LogOn?ReturnUrl=%2fUser%2fMyPages'
+        status_code = 200
+
+    class Klient:
+        def __init__(self, **k):
+            self.cookies = type('J', (), {'jar': []})()
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def get(self, *a, **k):
+            teller.append(1)
+            return Svar()
+
+    teller = []
+    monkeypatch.setattr(api_handlers.httpx, 'Client', Klient)
+    assert _full_relogin('1', '1:dodt') == (None, None)
+    assert _full_relogin('1', '1:dodt') == (None, None)
+    assert len(teller) == 1
 
 
 def test_gjenbruk_forskyver_ikke_result_telling(monkeypatch, caplog):

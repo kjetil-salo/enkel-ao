@@ -75,3 +75,32 @@ it('starter ikke kølagt nettverksjobb etter overgang til offline', async () => 
   await vi.advanceTimersByTimeAsync(1);
   expect(fetchSpy).toHaveBeenCalledTimes(1);
 });
+
+it('logger inn på nytt med lokalt passord og prøver igjen når serveren svarer needsLogin', async () => {
+  localStorage.setItem('network_mode_v1', 'online');
+  localStorage.setItem('ao_username', 'bruker');
+  localStorage.setItem('ao_password', 'hemmelig');
+  const svar = (body) => ({ ok: true, json: async () => body });
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (String(url).startsWith('/api/ao-login')) return svar({ success: true, loginToken: 'nytt', authCookie: 'c', userId: '1' });
+    return fetchSpy.mock.calls.filter(([u]) => String(u).includes('ao-rarity')).length === 1
+      ? svar({ needsLogin: true })
+      : svar({ warning: { Header: 'Sjelden' } });
+  });
+  rarity.checkRarity(state(100), dom);
+  await vi.advanceTimersByTimeAsync(500);
+  const urler = fetchSpy.mock.calls.map(([u]) => String(u));
+  expect(urler.filter(u => u.includes('ao-rarity'))).toHaveLength(2);
+  expect(urler.some(u => u.startsWith('/api/ao-login'))).toBe(true);
+  expect(JSON.parse(localStorage.getItem('ao_tokens')).loginToken).toBe('nytt');
+  expect(dom.rarityWarningHeader.textContent).toBe('Sjelden');
+});
+
+it('prøver ikke igjen uten lokalt lagret passord', async () => {
+  localStorage.setItem('network_mode_v1', 'online');
+  localStorage.setItem('ao_username', 'bruker');
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ needsLogin: true }) });
+  rarity.checkRarity(state(100), dom);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+});
