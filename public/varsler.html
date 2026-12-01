@@ -25,6 +25,25 @@
       .melding { padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; line-height: 1.4;
                  background: rgba(148,163,184,0.1); border: 1px solid rgba(148,163,184,0.22); margin-bottom: 14px; }
       .melding:empty { display: none; }
+      .beta { font-size: 0.7rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; margin-left: 6px;
+              background: rgba(245,158,11,0.18); color: #f59e0b; vertical-align: middle; }
+      .varseltype-ekstra { font-size: 0.8rem; margin-top: 6px; color: var(--muted, #9ca3af); }
+      .varseltype-ekstra a { color: var(--accent, #3b82f6); }
+      dialog#ao-dialog { max-width: 460px; border: 1px solid rgba(148,163,184,0.3); border-radius: 12px;
+                         background: var(--bg, #0f172a); color: inherit; padding: 18px; }
+      dialog#ao-dialog::backdrop { background: rgba(0,0,0,0.55); }
+      dialog#ao-dialog h2 { font-size: 1.05rem; margin: 0 0 10px; }
+      dialog#ao-dialog p { font-size: 0.86rem; line-height: 1.45; margin: 0 0 10px; }
+      dialog#ao-dialog label { display: block; font-size: 0.85rem; margin: 12px 0 4px;
+                               text-transform: none; letter-spacing: normal; color: inherit; }
+      dialog#ao-dialog input[type=password] { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px 10px;
+                                              border-radius: 8px; border: 1px solid rgba(148,163,184,0.4);
+                                              background: transparent; color: inherit; }
+      dialog#ao-dialog .knapper { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+      dialog#ao-dialog button { font-size: 0.95rem; padding: 8px 14px; border-radius: 8px; border: 0; cursor: pointer; }
+      dialog#ao-dialog .avbryt { background: rgba(148,163,184,0.2); color: inherit; }
+      dialog#ao-dialog .bekreft { background: var(--accent, #3b82f6); color: #fff; }
+      body.theme-light dialog#ao-dialog { background: #fff; }
       body.theme-light { background: #ffffff !important; color: #1a1a1a !important; }
       body.theme-light .varseltype { background: #f8fafc !important; border-color: #e2e8f0 !important; }
     </style>
@@ -44,17 +63,49 @@
       <div id="typer"></div>
     </div>
 
+    <dialog id="ao-dialog">
+      <form method="dialog">
+        <h2>✉️ Meldinger fra Artsobservasjoner <span class="beta">BETA</span></h2>
+        <p>
+          Artsobservasjoner sender ikke varsler selv. Enkel-AO sjekker derfor om du har noe
+          nytt, to ganger i timen mellom 06 og 23. Om natta sjekkes det ikke. Det som har kommet
+          i løpet av natta, får du beskjed om litt etter 06.
+        </p>
+        <p>
+          For å kunne gjøre det også når appen er lukket, logger Enkel-AO inn på kontoen din
+          én ekstra gang, med en egen innlogging som ikke påvirker den du bruker i appen. Vi
+          leser bare <em>antallet</em> uleste, aldri innholdet, og ingenting blir markert som lest.
+        </p>
+        <p>Du kan slå det av når som helst. Da slettes innloggingen fra serveren.</p>
+        <label for="ao-passord">Bekreft med passordet for <strong id="ao-brukernavn"></strong></label>
+        <input id="ao-passord" type="password" autocomplete="current-password" required />
+        <div class="knapper">
+          <button type="button" class="avbryt" value="avbryt">Avbryt</button>
+          <button type="submit" class="bekreft" value="ok">Slå på</button>
+        </div>
+      </form>
+    </dialog>
+
     <script type="module">
       // Registrerer service workeren (varsler trenger den), samme som de andre sidene.
-      import './js/offline-db.js?v=v1.66.2';
-      import { VARSELTYPER, pushStotte, aktiveEmner, settEmner, fornyHosServer } from './js/push-varsel.js?v=v1.66.2';
+      import './js/offline-db.js?v=v1.67.0';
+      import {
+        VARSELTYPER, pushStotte, aktiveEmner, settEmner, fornyHosServer, lesValgteEmner, betaPa,
+        slaPaAoMeldinger, slaAvAoMeldinger, aoMeldingerStatus, aoMeldingerTilgjengelig,
+      } from './js/push-varsel.js?v=v1.67.0';
 
+      const AO = 'ao-meldinger';
       const melding = document.getElementById('melding');
       const typer = document.getElementById('typer');
       const vis = (tekst) => { melding.textContent = tekst || ''; };
+      const aoBrukernavn = () => (localStorage.getItem('ao_username') || '').trim();
+
+      // Beta-typer vises bare med flagget OG når serveren faktisk kjører vakten.
+      const visBeta = betaPa() && await aoMeldingerTilgjengelig();
+      const synlige = VARSELTYPER.filter((t) => !t.beta || visBeta);
 
       const brytere = new Map();
-      for (const type of VARSELTYPER) {
+      for (const type of synlige) {
         const rad = document.createElement('div');
         rad.className = 'varseltype';
         rad.innerHTML = `
@@ -66,37 +117,113 @@
             <input type="checkbox" disabled />
             <span class="slider"></span>
           </label>`;
-        rad.querySelector('.varseltype-tittel').textContent = type.tittel;
+        const tittel = rad.querySelector('.varseltype-tittel');
+        tittel.textContent = type.tittel;
+        if (type.beta) {
+          const merke = document.createElement('span');
+          merke.className = 'beta';
+          merke.textContent = 'BETA';
+          tittel.appendChild(merke);
+        }
         rad.querySelector('.varseltype-tekst').textContent = type.tekst;
+        if (type.id === AO && !aoBrukernavn()) {
+          const ekstra = document.createElement('div');
+          ekstra.className = 'varseltype-ekstra';
+          ekstra.innerHTML = 'Logg inn på Artsobservasjoner først, på <a href="/profil.html">profilsiden</a>.';
+          rad.querySelector('.varseltype-tekst').after(ekstra);
+        }
         const bryter = rad.querySelector('input');
         bryter.setAttribute('aria-label', type.tittel);
         brytere.set(type.id, bryter);
         typer.appendChild(rad);
       }
 
-      const valgte = () => [...brytere].filter(([, b]) => b.checked).map(([id]) => id);
-      const laas = (av) => brytere.forEach((b) => { b.disabled = av; });
+      // Skjulte typer (beta av) beholdes, så et trykk på «Nyheter» ikke slår dem av i det stille.
+      const skjulteValgte = () => lesValgteEmner().filter((id) => !brytere.has(id));
+      const valgte = () => [...skjulteValgte(), ...[...brytere].filter(([, b]) => b.checked).map(([id]) => id)];
+      const laas = (av) => brytere.forEach((b, id) => {
+        b.disabled = av || (id === AO && !aoBrukernavn());
+      });
 
-      (async () => {
-        const stotte = pushStotte();
-        if (!stotte.stottet) {
-          vis(stotte.grunn);
-          return;
-        }
+      const dialog = document.getElementById('ao-dialog');
+      const passordFelt = document.getElementById('ao-passord');
+      /** Viser forklaringen og ber om passordet. Løser med passordet, eller null ved avbrudd. */
+      function spørOmPassord() {
+        document.getElementById('ao-brukernavn').textContent = aoBrukernavn();
+        passordFelt.value = '';
+        return new Promise((resolve) => {
+          const avbryt = dialog.querySelector('.avbryt');
+          const ferdig = (verdi) => {
+            dialog.removeEventListener('close', vedLukk);
+            avbryt.removeEventListener('click', vedAvbryt);
+            resolve(verdi);
+          };
+          const vedLukk = () => ferdig(dialog.returnValue === 'ok' && passordFelt.value ? passordFelt.value : null);
+          const vedAvbryt = () => dialog.close('avbryt');
+          dialog.addEventListener('close', vedLukk);
+          avbryt.addEventListener('click', vedAvbryt);
+          dialog.returnValue = '';
+          dialog.showModal();
+          passordFelt.focus();
+        });
+      }
+
+      const stotte = pushStotte();
+      if (!stotte.stottet) {
+        vis(stotte.grunn);
+      } else {
         const aktive = await aktiveEmner().catch(() => []);
         brytere.forEach((b, id) => { b.checked = aktive.includes(id); });
+        if (brytere.has(AO) && aktive.includes(AO)) {
+          // Serveren er fasit: er vakten borte eller på pause, er bryteren av.
+          const status = await aoMeldingerStatus();
+          if (!status.aktiv || status.pause) {
+            brytere.get(AO).checked = false;
+            if (status.pause) {
+              vis('⏸️ Varsler om meldinger er satt på pause fordi innloggingen hos Artsobservasjoner utløp. Slå på igjen for å fortsette.');
+            }
+          }
+        }
         laas(false);
         if (aktive.length) fornyHosServer();
-      })();
+      }
 
-      brytere.forEach((bryter) => {
+      async function endreAo(bryter) {
+        if (!bryter.checked) {
+          await slaAvAoMeldinger();
+          await settEmner(valgte());
+          vis('Varsler om meldinger er slått av. Innloggingen er slettet fra serveren.');
+          return;
+        }
+        const passord = await spørOmPassord();
+        if (!passord) {
+          bryter.checked = false;
+          return;
+        }
+        vis('Logger inn på Artsobservasjoner …');
+        await settEmner(valgte());
+        try {
+          await slaPaAoMeldinger(aoBrukernavn(), passord);
+        } catch (e) {
+          bryter.checked = false;
+          try { await settEmner(valgte()); } catch { /* emnet ryddes uansett av serveren */ }
+          throw e;
+        }
+        vis('✅ Slått på. Du får beskjed når det kommer noe nytt på Artsobservasjoner.');
+      }
+
+      brytere.forEach((bryter, id) => {
         bryter.addEventListener('change', async () => {
           laas(true);
           try {
-            await settEmner(valgte());
-            vis(valgte().length ? '✅ Lagret. Du får beskjed når det skjer noe.' : 'Varsler er slått av på denne enheten.');
+            if (id === AO) {
+              await endreAo(bryter);
+            } else {
+              await settEmner(valgte());
+              vis(valgte().length ? '✅ Lagret. Du får beskjed når det skjer noe.' : 'Varsler er slått av på denne enheten.');
+            }
           } catch (e) {
-            bryter.checked = !bryter.checked;
+            if (id !== AO) bryter.checked = !bryter.checked;
             vis(`⚠️ ${e.message || e}`);
           } finally {
             laas(false);

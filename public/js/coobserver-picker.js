@@ -9,7 +9,7 @@
  */
 import { loadMedobs, saveMedobs } from './storage.js';
 import { attachAoObserverAutocomplete } from './ao-observer-autocomplete.js';
-import { t } from './i18n.js?v=v1.66.2';
+import { t } from './i18n.js?v=v1.67.0';
 
 const MEDOBS_MAX = 10;
 

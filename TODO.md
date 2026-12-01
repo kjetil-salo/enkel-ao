@@ -1,5 +1,22 @@
 # TODO
 
+## 50. SNART: nyhet om push-varsler, med lenke til varselsiden (Kjetil, 2026-11-26)
+
+Push er en kanal til å «prikke folk på skulderen» når de har glemt appen. Det
+forutsetter at de slår det på, så det trengs en nyhetssplash (`nyhet-enkel-ao`) med
+lenke rett til siden der man velger varsler.
+
+- [ ] Én varselside der man velger **nyheter** og/eller **meldinger fra
+      Artsobservasjoner**. `/varsler.html` finnes alt med valg per type
+      (`VARSELTYPER` i `public/js/push-varsel.js`), men bare «Nyheter» ennå
+- [x] Meldingspush bygget som beta 2026-11-26 (`src/ao_meldingsvakt.py`), skjult bak
+      `/varsler.html?beta=1` og `AO_MELDINGSVAKT=1`. Ikke i nyheter før Kjetil har testet
+      noen dager
+- [ ] Før bredere utrulling: punkt 9 (logge ut vaktens sesjon hos AO ved avslag?) og 12
+      (informere AO?) i `docs/push-ao-meldinger-design.md`
+- [ ] Nyhetssplash med lenke til `/varsler.html`. Appen ber aldri om tillatelse selv,
+      brukeren slår på fra siden
+
 ## 49. Lokalitetsbasen: det som gjenstår etter uttrekket (Kjetil, 2026-11-25)
 
 Kartet svarer fra en egen fuglebase siden v1.65.1 (prod: `/data/locations-fugl.db`,

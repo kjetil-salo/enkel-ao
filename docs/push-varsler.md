@@ -79,6 +79,13 @@ For eksempel meldinger fra Artsobservasjoner:
    `public/js/push-varsel.js`. Da dukker bryteren opp på `/varsler.html`.
 2. Send med `--emne <id>`. Bare de som har valgt typen, får varselet.
 
+**AO-meldinger er bygget som beta** (`src/ao_meldingsvakt.py`), se
+`docs/push-ao-meldinger-design.md`. Vakten sender selv, ikke for hånd, og kjører bare
+med `AO_MELDINGSVAKT=1`. Endepunkter: `POST /api/ao-meldingsvakt-paa`
+(`{endpoint, username, password}`), `-av` og `-status` (`{endpoint}`).
+
+Teksten under er bakgrunnen fra før den ble bygget.
+
 **AO-meldinger er en vesentlig større jobb enn nyheter.** AO har ingen push
 selv, så serveren må spørre AO jevnlig, på vegne av hver bruker, med de
 lagrede innloggingene (`/data/credentials.json`). Det krever at abonnementet

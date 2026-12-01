@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v253';
+const CACHE_NAME = 'enkel-ao-v254';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -178,7 +178,8 @@ currentNetworkMode = normalizeSwMode(data.mode);
 }
 });
 
-// Push-varsler (foreløpig kun nyheter, sendt for hånd — se src/push_varsel.py).
+// Push-varsler: nyheter (sendt for hånd, src/push_varsel.py) og meldinger fra AO
+// (src/ao_meldingsvakt.py, beta).
 // Et push-varsel MÅ vises: Chrome og Safari straffer en worker som tar imot push
 // uten å vise noe, og iOS trekker abonnementet tilbake etter noen få ganger.
 self.addEventListener('push', (event) => {
@@ -194,6 +195,8 @@ self.registration.showNotification(title, {
 body: data.body || '',
 icon: '/icon-192.png',
 tag: data.tag || 'nyheter',
+// Samme tag erstatter forrige varsel; uten renotify kommer det nye stille.
+renotify: Boolean(data.renotify),
 data: { url: data.url || '/' },
 }),
 );

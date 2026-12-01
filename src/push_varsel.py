@@ -62,7 +62,8 @@ TILLATTE_PUSH_VERTER = (
 )
 
 # Varseltypene en bruker kan velge. Ukjente emner fra klienten droppes stille.
-KJENTE_EMNER = ('nyheter',)
+# `ao-meldinger` sendes av src/ao_meldingsvakt.py (beta), ikke for hånd.
+KJENTE_EMNER = ('nyheter', 'ao-meldinger')
 
 MAX_ENDEPUNKT_LEN = 1024
 MAX_NOKKEL_LEN = 256
@@ -263,11 +264,14 @@ def lag_melding(tittel, tekst, url='/', tag='nyheter'):
     return {'title': tittel, 'body': tekst, 'url': url or '/', 'tag': tag or 'nyheter'}
 
 
-def send_til(abonnementer, melding):
+def send_til(abonnementer, melding, ttl=PUSH_TTL_SEK, urgency='low'):
     """
     Send `melding` til hvert abonnement. Abonnementer push-tjenesten svarer
     404/410 på er avsluttet av nettleseren, og slettes. Returnerer
     `{'sendt': n, 'fjernet': n, 'feilet': n}`.
+
+    Standard er nyhetsinnstillingene. Meldingsvakten sender med kortere levetid
+    og `Urgency: normal`.
     """
     from pywebpush import WebPushException, webpush
 
@@ -283,8 +287,8 @@ def send_til(abonnementer, melding):
                 data=data,
                 vapid_private_key=VAPID_PRIVAT_FIL,
                 vapid_claims={'sub': VAPID_KONTAKT},
-                ttl=PUSH_TTL_SEK,
-                headers={'Urgency': 'low'},
+                ttl=ttl,
+                headers={'Urgency': urgency},
                 timeout=10,
             )
             resultat['sendt'] += 1
