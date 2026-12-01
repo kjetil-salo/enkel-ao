@@ -228,7 +228,7 @@ def test_okning_gir_push_med_antall(ao, sendt):
     assert len(sendt) == 1
     m = sendt[0]['melding']
     assert m['body'] == 'Du har 2 uleste meldinger og 1 ulest varsel.'
-    assert m['url'] == '/artsobservasjoner.html'
+    assert m['url'] == '/artsobservasjoner.html#ao-messages-section'
     assert m['tag'] == 'ao-meldinger' and m['renotify'] is True
     assert sendt[0]['urgency'] == 'normal'
     assert sendt[0]['ttl'] == vakt.PUSH_TTL_SEK

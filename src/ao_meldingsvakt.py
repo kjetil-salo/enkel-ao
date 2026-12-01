@@ -343,7 +343,7 @@ def lag_varsel(tall, sist):
     melding = push_varsel.lag_melding(
         'Nytt på Artsobservasjoner',
         'Du har ' + ' og '.join(deler) + '.',
-        url='/artsobservasjoner.html',
+        url='/artsobservasjoner.html#ao-messages-section',
         tag=EMNE,
     )
     # Samme tag erstatter forrige varsel. Uten renotify kommer et nytt varsel stille.

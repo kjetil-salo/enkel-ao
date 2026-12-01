@@ -57,12 +57,25 @@ describe('service worker: trykk på varsel', () => {
   });
 
   it('fokuserer og navigerer et åpent vindu i stedet for å åpne et nytt', async () => {
-    const vindu = { url: 'https://example.test/', focus: vi.fn(async () => {}), navigate: vi.fn(async () => {}) };
+    const vindu = { url: 'https://example.test/', focus: vi.fn(async () => {}), postMessage: vi.fn() };
+    vindu.navigate = vi.fn(async () => vindu);
     const { handlers, openWindow } = worker({ vinduer: [vindu] });
     await kjor(handlers.notificationclick, { notification: varsel('/changelog.html') });
     expect(vindu.focus).toHaveBeenCalled();
     expect(vindu.navigate).toHaveBeenCalledWith('https://example.test/changelog.html');
+    expect(vindu.postMessage).not.toHaveBeenCalled();
     expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it('ber vinduet bytte side selv når navigate() ikke virker (iPhone)', async () => {
+    for (const navigate of [vi.fn(async () => null), vi.fn(async () => { throw new Error('ukontrollert'); }), undefined]) {
+      const vindu = { url: 'https://example.test/', focus: vi.fn(async () => {}), postMessage: vi.fn() };
+      if (navigate) vindu.navigate = navigate;
+      const { handlers, openWindow } = worker({ vinduer: [vindu] });
+      await kjor(handlers.notificationclick, { notification: varsel('/artsobservasjoner.html#ao-messages-section') });
+      expect(vindu.postMessage).toHaveBeenCalledWith({ type: 'aapne-url', url: 'https://example.test/artsobservasjoner.html#ao-messages-section' });
+      expect(openWindow).not.toHaveBeenCalled();
+    }
   });
 
   it('åpner aldri en fremmed adresse', async () => {

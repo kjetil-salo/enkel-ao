@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v256';
+const CACHE_NAME = 'enkel-ao-v257';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -213,8 +213,14 @@ const vinduer = await self.clients.matchAll({ type: 'window', includeUncontrolle
 for (const vindu of vinduer) {
 if (new URL(vindu.url).origin === self.location.origin && 'focus' in vindu) {
 await vindu.focus();
-if ('navigate' in vindu && vindu.url !== url) {
-try { await vindu.navigate(url); } catch { /* ukontrollert vindu */ }
+if (vindu.url !== url) {
+// navigate() mangler eller feiler i appvinduet på iPhone (WebKit), og da ble man
+// stående på forsiden (feltmeldt 01.12.2026). Be i så fall siden bytte selv.
+let navigert = false;
+if ('navigate' in vindu) {
+try { navigert = Boolean(await vindu.navigate(url)); } catch { /* se under */ }
+}
+if (!navigert) vindu.postMessage({ type: 'aapne-url', url });
 }
 return;
 }
