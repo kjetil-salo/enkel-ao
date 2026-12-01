@@ -88,11 +88,11 @@
 
     <script type="module">
       // Registrerer service workeren (varsler trenger den), samme som de andre sidene.
-      import './js/offline-db.js?v=v1.67.1';
+      import './js/offline-db.js?v=v1.67.2';
       import {
-        VARSELTYPER, pushStotte, aktiveEmner, settEmner, fornyHosServer, lesValgteEmner, betaPa,
+        VARSELTYPER, pushStotte, aktiveEmner, settEmner, fornyHosServer, lesValgteEmner,
         slaPaAoMeldinger, slaAvAoMeldinger, aoMeldingerStatus, aoMeldingerTilgjengelig,
-      } from './js/push-varsel.js?v=v1.67.1';
+      } from './js/push-varsel.js?v=v1.67.2';
 
       const AO = 'ao-meldinger';
       const melding = document.getElementById('melding');
@@ -101,7 +101,8 @@
       const aoBrukernavn = () => (localStorage.getItem('ao_username') || '').trim();
 
       // Beta-typer vises bare med flagget OG når serveren faktisk kjører vakten.
-      const visBeta = betaPa() && await aoMeldingerTilgjengelig();
+      // Beta-typer vises når serveren kjører vakten (AO_MELDINGSVAKT=1); ?beta-flagget er fjernet.
+      const visBeta = await aoMeldingerTilgjengelig();
       const synlige = VARSELTYPER.filter((t) => !t.beta || visBeta);
 
       const brytere = new Map();
