@@ -173,3 +173,62 @@ def test_send_krever_innlogging(monkeypatch):
     h._handle_pattedyr_send(n)
     send.assert_not_called()
     assert h._send_json.call_args.args[0]['needsLogin'] is True
+
+
+# --- lokaliteter for pattedyrkartet ---------------------------------------------
+
+from src.pattedyr import hent_lokaliteter, les_geojson_lokaliteter
+
+
+def test_geojson_leses_fra_mercator_punkter_og_polygoner_uten_dubletter():
+    # Hylkje ved Bergen i Web Mercator
+    x, y = 595543.0, 8529586.0
+    data = {
+        'points': {'features': [
+            {'geometry': {'type': 'Point', 'coordinates': [x, y]},
+             'properties': {'siteId': 11, 'name': 'Myra', 'isPrivate': True}},
+        ]},
+        'polygons': {'features': [
+            {'geometry': {'type': 'Polygon', 'coordinates': [[[x, y], [x + 100, y], [x + 100, y + 100], [x, y]]]},
+             'properties': {'siteId': 11, 'name': 'Myra (polygon)'}},
+            {'geometry': {'type': 'Polygon', 'coordinates': [[[x, y], [x + 200, y], [x, y + 200], [x, y]]]},
+             'properties': {'siteId': 12, 'siteName': 'Skogen'}},
+        ]},
+    }
+    sites = {s['id']: s for s in les_geojson_lokaliteter(data)}
+    assert set(sites) == {11, 12}
+    assert sites[11]['name'] == 'Myra' and sites[11]['isPrivate'] is True
+    assert sites[12]['name'] == 'Skogen' and sites[12]['isPrivate'] is False
+    assert 60.4 < sites[11]['lat'] < 60.6 and 5.2 < sites[11]['lon'] < 5.5
+
+
+def test_geojson_tåler_søppel():
+    assert les_geojson_lokaliteter(None) == []
+    assert les_geojson_lokaliteter({'points': {'features': [{'properties': {'siteId': 'x'}}]}}) == []
+
+
+def test_hent_lokaliteter_ber_ao_om_artsgruppe_11(monkeypatch):
+    monkeypatch.setattr('src.api_handlers._ensure_auth', lambda *a, **k: ('AUTH', None, None))
+    monkeypatch.setattr('src.ao_import_httpx.fetch_csrf_tokens', lambda lt, ac: ('F', 'C', None))
+    resp = Mock(status_code=200, text='{"points": {"features": []}}')
+    resp.json.return_value = {'points': {'features': []}}
+    klient = Mock()
+    klient.__enter__ = Mock(return_value=klient)
+    klient.__exit__ = Mock(return_value=None)
+    klient.post = Mock(return_value=resp)
+    monkeypatch.setattr('httpx.Client', lambda **kw: klient)
+    svar = hent_lokaliteter(60.52, 60.50, 5.36, 5.32, '123:abc', 'A', user_id='123')
+    assert svar['sites'] == [] and svar['needsLogin'] is False
+    body = klient.post.call_args.kwargs['json']
+    assert body['speciesGroupId'] == '11' and body['userId'] == 123
+
+
+def test_hent_lokaliteter_avviser_for_stort_utsnitt_uten_ao_kall(monkeypatch):
+    kalt = Mock()
+    monkeypatch.setattr('httpx.Client', kalt)
+    assert hent_lokaliteter(62, 58, 10, 4, '123:abc', 'A')['sites'] == []
+    kalt.assert_not_called()
+
+
+def test_hent_lokaliteter_uten_innlogging_sier_needslogin():
+    assert hent_lokaliteter(60.52, 60.50, 5.36, 5.32, None, None)['needsLogin'] is True

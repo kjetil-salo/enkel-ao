@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering, etterSending } from '../../public/js/pattedyr.js';
+import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering, etterSending, huskBrukt } from '../../public/js/pattedyr.js';
 
 const RÅDYR = { taxonId: 205990, taxonName: 'Rådyr' };
 const LOK = { id: 3654379, name: 'Testpunkt' };
@@ -87,7 +87,7 @@ it('formaterTid viser norsk dato og klokkeslett', () => {
 });
 
 describe('kjerneområde', async () => {
-  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js');
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p6');
   it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
     const sites = [
       { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
@@ -161,5 +161,25 @@ describe('lagFunn peker på feltet som er feil', () => {
     expect(lagFunn(gyldig({ lokalitet: null })).felt).toBe('lokalitet');
     expect(lagFunn(gyldig({ tidspunkt: '' })).felt).toBe('tid');
     expect(lagFunn(gyldig({ antall: '0' })).felt).toBe('antall');
+  });
+});
+
+describe('kartdata', async () => {
+  const { slåSammen } = await import('../../public/js/pattedyr-kart.js?v=p6');
+
+  it('slår sammen AO-svaret med egne, AO vinner ved samme id', () => {
+    const ao = [{ id: 1, name: 'Fra AO' }, { id: 2, name: 'Offentlig' }];
+    const egne = [{ id: 1, name: 'Fra cache' }, { id: 3, name: 'Bare egen' }];
+    expect(slåSammen(ao, egne).map(s => s.name)).toEqual(['Fra AO', 'Offentlig', 'Bare egen']);
+  });
+
+  it('husker brukte lokaliteter nyeste først, uten dubletter og maks 20', () => {
+    let brukte = [];
+    for (let i = 0; i < 25; i++) brukte = huskBrukt(brukte, { id: i, name: `L${i}`, lat: 60, lon: 5, ekstra: 'x' });
+    brukte = huskBrukt(brukte, { id: 10, name: 'L10', lat: 60, lon: 5 });
+    expect(brukte).toHaveLength(20);
+    expect(brukte[0].id).toBe(10);
+    expect(brukte.filter(b => b.id === 10)).toHaveLength(1);
+    expect(brukte[1]).not.toHaveProperty('ekstra');
   });
 });

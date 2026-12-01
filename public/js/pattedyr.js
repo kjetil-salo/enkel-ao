@@ -15,10 +15,19 @@ import {
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKart } from './pattedyr-kart.js?v=p5'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js?v=p6'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
+// Lokaliteter valgt i kartet som ikke er brukerens egne private (andres offentlige),
+// så de kan velges igjen i lista uten å åpne kartet. Maks 20, nyeste først.
+const BRUKTE_KEY = 'pattedyr_brukte_lokaliteter_v1';
+
+/** Husk en brukt lokalitet øverst, uten dubletter, maks 20. */
+export function huskBrukt(brukte, site) {
+  const ren = { id: site.id, name: site.name, lat: site.lat, lon: site.lon };
+  return [ren, ...brukte.filter(b => String(b.id) !== String(site.id))].slice(0, 20);
+}
 
 // ---------- Rene funksjoner (testet i tests/unit/pattedyr.test.js) ----------
 
@@ -143,7 +152,7 @@ export function etterSending(liste, sendteIder, { uavklart = false } = {}) {
 
 const $ = id => document.getElementById(id);
 const state = {
-  art: null, posisjon: null, gpsFeil: false, nyttPunkt: null, lister: null,
+  art: null, posisjon: null, gpsFeil: false, lister: null,
   tidEndret: false, sender: false, sistSlettet: null,
 };
 let kart = null;
@@ -216,170 +225,138 @@ function oppdaterTidHvisUrørt() {
 
 // ---------- Lokaliteter ----------
 
+let kartvisning = null;
+
+function lastBrukte() {
+  try { const b = JSON.parse(localStorage.getItem(BRUKTE_KEY) || '[]'); return Array.isArray(b) ? b : []; } catch { return []; }
+}
+
+/** Egne private (cachen fra hovedappen) + lokaliteter brukt fra kartet. */
+function alleLokaliteter() {
+  const egne = getCachedPrivateSites().map(s => ({ ...s, egen: true }));
+  const ider = new Set(egne.map(s => String(s.id)));
+  return [...egne, ...lastBrukte().filter(b => !ider.has(String(b.id)))];
+}
+
 /** tilstand: 'laster' | 'klar' | 'feil' */
 function visLokaliteter(tilstand = 'klar') {
   const select = $('pd-lokalitet');
   const forrige = select.value || localStorage.getItem(SISTE_LOKALITET_KEY) || '';
-  const sites = sorterLokaliteter(getCachedPrivateSites(), state.posisjon);
+  const sites = sorterLokaliteter(alleLokaliteter(), state.posisjon);
   $('pd-lok-prov-igjen').hidden = !(tilstand === 'feil' && !sites.length);
   if (!sites.length) {
     const tekst = {
       laster: 'Henter lokalitetene dine …',
       feil: 'Kunne ikke hente lokalitetene dine',
-      klar: 'Du har ingen egne private lokaliteter ennå',
+      klar: 'Ingen lokaliteter ennå',
     }[tilstand];
     select.innerHTML = `<option value="">${esc(tekst)}</option>`;
     feltmelding('pd-lok-status', {
       laster: '',
-      feil: 'Sjekk nettet og prøv igjen.',
-      klar: 'Lag din første under «Opprett ny privat lokalitet» eller i kartet.',
+      feil: 'Sjekk nettet og prøv igjen, eller velg i kartet.',
+      klar: 'Trykk «Kart» for å velge en lokalitet eller lage en ny.',
     }[tilstand], tilstand === 'feil');
-    if (tilstand === 'klar') { $('pd-kart-boks').open = true; $('pd-ny-lok').open = true; }
-    kart?.visLokaliteter([], null);
     return;
   }
-  feltmelding('pd-lok-status', '');
   select.innerHTML = '<option value="">Velg lokalitet …</option>' + sites.map(s => {
     const avstand = s.avstand != null
       ? ` (${s.avstand < 1000 ? `${Math.round(s.avstand)} m` : `${(s.avstand / 1000).toFixed(1)} km`})`
       : '';
-    return `<option value="${esc(s.id)}">${esc(s.name)}${avstand}</option>`;
+    return `<option value="${esc(s.id)}">${s.egen ? '★ ' : ''}${esc(s.name)}${avstand}</option>`;
   }).join('');
   if (sites.some(s => String(s.id) === String(forrige))) select.value = forrige;
-  kart?.visLokaliteter(sites, select.value);
+  const valgt = valgtLokalitet();
+  feltmelding('pd-lok-status', valgt ? '' : 'Velg i lista, eller trykk «Kart» for å se alle lokaliteter rundt deg.');
 }
 
 async function hentLokaliteter() {
   visLokaliteter('laster');
   const ok = await ensureAoTokens();
   // ensureAoTokens svelger feil; en fersk cache er det som sier at hentingen faktisk lyktes
-  visLokaliteter(ok && hasFreshPrivateSitesCache() ? 'klar' : (getCachedPrivateSites().length ? 'klar' : 'feil'));
+  visLokaliteter(ok && hasFreshPrivateSitesCache() ? 'klar' : (alleLokaliteter().length ? 'klar' : 'feil'));
 }
 
 function vedLokalitetValgt() {
   const s = valgtLokalitet();
   $('pd-lokalitet').removeAttribute('aria-invalid');
-  // Et gammelt kartpunkt skal ikke styre neste oppretting når brukeren har valgt en eksisterende
-  if (s) { state.nyttPunkt = null; kart?.fjernNyttPunkt(); oppdaterNyLokInfo(); }
-  kart?.visLokaliteter(getCachedPrivateSites(), s?.id);
-  if (s && s.lat != null) kart?.sentrer(s.lat, s.lon);
-  feltmelding('pd-lok-status', s ? `Valgt: ${s.name}` : '');
+  feltmelding('pd-lok-status', s ? `✅ ${s.name}` : '');
+}
+
+/** Valgt i kartet (eller nettopp opprettet): legg den i lista og velg den. */
+function velgLokalitet(site) {
+  if (!getCachedPrivateSites().some(s => String(s.id) === String(site.id))) {
+    localStorage.setItem(BRUKTE_KEY, JSON.stringify(huskBrukt(lastBrukte(), site)));
+  }
+  visLokaliteter();
+  $('pd-lokalitet').value = String(site.id);
+  vedLokalitetValgt();
+  $('pd-lokalitet').focus({ preventScroll: true });
+  $('pd-lokalitet').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function valgtLokalitet() {
   const id = $('pd-lokalitet').value;
   if (!id) return null;
-  return getCachedPrivateSites().find(s => String(s.id) === id) || null;
-}
-
-function oppdaterNyLokInfo() {
-  const p = state.posisjon;
-  $('pd-ny-lok-knapp').disabled = !(state.nyttPunkt || p);
-  $('pd-bruk-gps').hidden = !(state.nyttPunkt && p);
-  $('pd-gps-igjen').hidden = !(state.gpsFeil && !state.nyttPunkt);
-  let tekst;
-  let feil = false;
-  if (state.nyttPunkt) tekst = 'Lokaliteten lages der du trykket i kartet.';
-  else if (p) tekst = `Lokaliteten lages der du står (GPS, ±${Math.round(p.acc || 0)} m). Trykk i kartet for å velge et annet sted.`;
-  else if (state.gpsFeil) { tekst = 'Fant ikke posisjonen din. Trykk i kartet for å velge sted, eller prøv GPS igjen.'; feil = true; }
-  else tekst = 'Venter på GPS … Du kan også trykke i kartet for å velge sted.';
-  feltmelding('pd-ny-lok-info', tekst, feil);
+  return alleLokaliteter().find(s => String(s.id) === id) || null;
 }
 
 function hentPosisjon() {
-  if (!navigator.geolocation) { state.gpsFeil = true; oppdaterNyLokInfo(); return; }
-  state.gpsFeil = false;
-  oppdaterNyLokInfo();
+  if (!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(pos => {
     state.posisjon = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
     visLokaliteter();
-    kart?.visMeg(state.posisjon);
-    oppdaterNyLokInfo();
-  }, () => {
-    state.gpsFeil = true;
-    oppdaterNyLokInfo();
-  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    kartvisning?.visMeg(state.posisjon);
+  }, () => { state.gpsFeil = true; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
-async function opprettLokalitet() {
-  const navnFelt = $('pd-ny-lok-navn');
-  const navn = navnFelt.value.trim();
-  if (!navn) {
-    navnFelt.setAttribute('aria-invalid', 'true');
-    feltmelding('pd-ny-lok-info', 'Gi lokaliteten et navn først.', true);
-    navnFelt.focus();
-    return;
-  }
-  navnFelt.removeAttribute('aria-invalid');
-  // Et punkt satt i kartet går foran GPS: da har brukeren sagt hvor dyret var
-  const punkt = state.nyttPunkt || state.posisjon;
-  if (!punkt) { feltmelding('pd-ny-lok-info', 'Trykk i kartet for å velge hvor lokaliteten skal ligge.', true); return; }
-  const knapp = $('pd-ny-lok-knapp');
-  knapp.disabled = true;
+function aoHoder() {
+  const t = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+  const h = {};
+  if (t.loginToken) h['X-AO-Login-Token'] = t.loginToken;
+  if (t.authCookie) h['X-AO-Auth-Cookie'] = t.authCookie;
+  if (t.userId) h['X-AO-User-Id'] = t.userId;
+  const brukernavn = localStorage.getItem('ao_username');
+  if (brukernavn) h['X-AO-Username'] = brukernavn;
+  return h;
+}
+
+/** Lokaliteter AO godtar for pattedyr i kartutsnittet. */
+async function hentKartLokaliteter(bbox) {
+  const spør = async () => {
+    const resp = await fetch(`/api/pattedyr/lokaliteter?${new URLSearchParams(bbox)}`, { headers: aoHoder() });
+    return resp.json();
+  };
   try {
-    const { lat, lon } = punkt;
-    const noyaktighet = state.nyttPunkt ? 25 : Math.round(punkt.acc || 25);
-    // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
-    // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
-    feltmelding('pd-ny-lok-info', 'Logger inn på Artsobservasjoner …');
-    if (!(await ensureAoTokens())) {
-      feltmelding('pd-ny-lok-info', 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.', true);
-      return;
-    }
-    feltmelding('pd-ny-lok-info', 'Oppretter lokaliteten …');
+    if (!(await ensureAoTokens())) return { sites: [], feil: 'Du er ikke innlogget på Artsobservasjoner. Viser bare dine egne.' };
+    let svar = await spør();
+    if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-kart')) svar = await spør();
+    oppdaterAoTokensFraRespons(svar);
+    if (svar.needsLogin) return { sites: [], feil: 'Innloggingen mot Artsobservasjoner er utløpt. Viser bare dine egne.' };
+    return { sites: svar.sites || [] };
+  } catch {
+    return { sites: [], feil: 'Fikk ikke kontakt med Artsobservasjoner. Viser bare dine egne.' };
+  }
+}
+
+async function opprettLokalitet(navn, lat, lon, noyaktighet) {
+  // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
+  // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
+  try {
+    if (!(await ensureAoTokens())) return { feil: 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.' };
     let svar = await createAoSite(navn, lat, lon, noyaktighet);
     if (!svar.success && /utløpt|innlogget|login/i.test(svar.message || svar.error || '')
         && await loggInnMedLagretLegitimasjon('pattedyr-lokalitet')) {
       svar = await createAoSite(navn, lat, lon, noyaktighet);
     }
-    if (!svar.success) {
-      feltmelding('pd-ny-lok-info', svar.message || svar.error || 'Kunne ikke opprette lokaliteten.', true);
-      return;
-    }
-    navnFelt.value = '';
-    state.nyttPunkt = null;
-    kart?.fjernNyttPunkt();
-    visLokaliteter();
-    $('pd-lokalitet').value = String(svar.siteId);
-    vedLokalitetValgt();
-    $('pd-ny-lok').open = false;
-    feltmelding('pd-lok-status', `✅ Opprettet og valgt: ${svar.siteName || navn}`);
-    $('pd-lokalitet').focus();
+    if (!svar.success) return { feil: svar.message || svar.error || 'Kunne ikke opprette lokaliteten.' };
+    return { site: { id: svar.siteId, name: svar.siteName || navn, lat, lon, isPrivate: true } };
   } catch {
-    feltmelding('pd-ny-lok-info', 'Kunne ikke opprette lokaliteten. Sjekk nettet og prøv igjen.', true);
-  } finally {
-    if (!$('pd-ny-lok-info').classList.contains('pd-feil')) oppdaterNyLokInfo();
-    else $('pd-ny-lok-knapp').disabled = !(state.nyttPunkt || state.posisjon);
+    return { feil: 'Kunne ikke opprette lokaliteten. Sjekk nettet og prøv igjen.' };
   }
 }
 
-// ---------- Kart ----------
-
-/** Kartet lages først når det åpnes: Leaflet i en skjult boks får størrelse 0. */
-function startKart() {
-  if (kart) { kart.oppdaterStorrelse(); return; }
-  const sist = getCachedPrivateSites().find(s => String(s.id) === localStorage.getItem(SISTE_LOKALITET_KEY));
-  kart = lagKart($('pd-kart'), {
-    start: sist && sist.lat != null ? { lat: sist.lat, lon: sist.lon } : null,
-    vedVelgLokalitet: site => {
-      $('pd-lokalitet').value = String(site.id);
-      vedLokalitetValgt();
-    },
-    vedNyttPunkt: punkt => {
-      state.nyttPunkt = punkt;
-      $('pd-ny-lok').open = true;
-      oppdaterNyLokInfo();
-      $('pd-ny-lok-navn').focus({ preventScroll: true });
-    },
-  });
-  if (!kart) {
-    $('pd-kart').hidden = true;
-    feltmelding('pd-kart-info', 'Kartet kunne ikke lastes, trolig på grunn av dårlig nett. Du kan fortsatt velge lokalitet i lista, eller lage en ny der du står.', true);
-    $('pd-kart-last-pa-nytt').hidden = false;
-    return;
-  }
-  kart.visMeg(state.posisjon);
-  kart.visLokaliteter(getCachedPrivateSites(), $('pd-lokalitet').value);
+function åpneKart() {
+  kartvisning.åpne(valgtLokalitet());
 }
 
 // ---------- Artssøk ----------
@@ -629,16 +606,15 @@ async function init() {
     visLokaliteter(ok ? 'klar' : 'feil');
   });
 
-  $('pd-ny-lok-knapp').addEventListener('click', opprettLokalitet);
-  $('pd-ny-lok-navn').addEventListener('keydown', e => {
-    // Enter skal opprette lokaliteten, ikke sende hovedskjemaet
-    if (e.key === 'Enter') { e.preventDefault(); opprettLokalitet(); }
+  kartvisning = lagKartvisning({
+    hentLokaliteter: hentKartLokaliteter,
+    egne: () => getCachedPrivateSites(),
+    posisjon: () => state.posisjon,
+    oppdaterPosisjon: hentPosisjon,
+    opprett: opprettLokalitet,
+    vedValgt: velgLokalitet,
   });
-  $('pd-bruk-gps').addEventListener('click', () => { state.nyttPunkt = null; kart?.fjernNyttPunkt(); oppdaterNyLokInfo(); });
-  $('pd-gps-igjen').addEventListener('click', hentPosisjon);
-  $('pd-kart-boks').addEventListener('toggle', () => { if ($('pd-kart-boks').open) startKart(); });
-  $('pd-ny-lok').addEventListener('toggle', () => { if ($('pd-ny-lok').open) $('pd-kart-boks').open = true; });
-  $('pd-kart-last-pa-nytt').addEventListener('click', () => location.reload());
+  $('pd-apne-kart').addEventListener('click', åpneKart);
 
   $('pd-send').addEventListener('click', send);
   $('pd-send-avbryt').addEventListener('click', () => {
@@ -651,10 +627,7 @@ async function init() {
   });
 
   visListe();
-  // Kartet er åpent når ingen lokalitet er valgt ennå, ellers sammenlagt for å spare rulling
-  const harSist = getCachedPrivateSites().some(s => String(s.id) === localStorage.getItem(SISTE_LOKALITET_KEY));
-  visLokaliteter(getCachedPrivateSites().length ? 'klar' : 'laster');
-  if (!harSist) $('pd-kart-boks').open = true;
+  visLokaliteter(alleLokaliteter().length ? 'klar' : 'laster');
   hentPosisjon();
   await lastVerdilister();
   await hentLokaliteter();

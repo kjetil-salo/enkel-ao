@@ -71,6 +71,7 @@ from src import fellestur_peer
 from src import email_notify
 from src.utils import parse_user_agent
 from src.pattedyr import PATTEDYR_GRUPPE_ID, PATTEDYR_MAKS_PER_SENDING, pattedyr_obs
+from src.pattedyr import hent_lokaliteter as hent_pattedyr_lokaliteter
 from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2UtilgjengeligForInnsending,
                                  post_with_curl, number_of_sightings_submitted,
                                  upload_photo_to_published_sighting, fetch_new_notifications,
@@ -2133,6 +2134,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self._handle_species_api(parsed)
             elif parsed.path == '/api/pattedyr/arter':
                 self._handle_pattedyr_arter(parsed)
+            elif parsed.path == '/api/pattedyr/lokaliteter':
+                self._handle_pattedyr_lokaliteter(parsed)
             elif parsed.path == '/api/reverse':
                 self._handle_reverse_api(parsed)
             elif parsed.path == '/api/ao-sites':
@@ -2292,6 +2295,24 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.warning(f'[PATTEDYR] Artssøk feilet: {e}')
             self._send_json([])
+
+    def _handle_pattedyr_lokaliteter(self, parsed):
+        """Lokaliteter AO godtar for pattedyr i kartutsnittet (north/south/east/west).
+
+        Auth i X-AO-*-headers som /api/ao-sites. Feil gir tom liste, aldri 500.
+        """
+        params = parse_qs(parsed.query)
+        login_token, auth_cookie, user_id, username = self._read_ao_auth_headers()
+        try:
+            svar = hent_pattedyr_lokaliteter(
+                params.get('north', [''])[0], params.get('south', [''])[0],
+                params.get('east', [''])[0], params.get('west', [''])[0],
+                login_token, auth_cookie, user_id=user_id, username=username,
+                client_ip=self._client_ip())
+        except (ValueError, TypeError):
+            self._send_json({'sites': [], 'error': 'Ugyldig kartutsnitt'}, status=400)
+            return
+        self._send_json({k: v for k, v in svar.items() if v is not None})
 
     def _handle_pattedyr_send(self, lengde):
         """Send pattedyrfunn til AO (import + publisering), som /api/ao-import.

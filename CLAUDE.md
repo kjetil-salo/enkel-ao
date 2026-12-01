@@ -247,7 +247,8 @@ The `Handler` class routes requests:
     `index.html`, der sorteringen manglet (rettet i v1.63.1). Server-synken i
     `storage.js` dekker uansett begge de reelle inngangene; `medobs.html` sin kopi
     er ufarlig, ubrukt duplisert kode — rør den gjerne, men den trengs ikke
-- `/api/pattedyr/arter` (GET) og `/api/pattedyr/send` (POST) → pattedyr-MVP-en på `/pattedyr.html`
+- `/api/pattedyr/arter` (GET), `/api/pattedyr/lokaliteter` (GET, AOs `GetSitesGeoJson` med
+  `speciesGroupId=11` for kartutsnittet) og `/api/pattedyr/send` (POST) → pattedyr-MVP-en på `/pattedyr.html`
   (v1.67.0). Bevisst frakoblet hovedappen: egen side, egen liste (`pattedyr_obs_v1`), ikke i SW,
   ingen offline. Inngang: trykk på fuglelogoen oppe til venstre. Kun egne private lokaliteter
   (AO tillater allmenne lokaliteter bare for fugl). Hovedappens kode har kun fått artsgruppe som
