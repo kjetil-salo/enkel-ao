@@ -1,6 +1,23 @@
 # Push ved nye meldinger på Artsobservasjoner — designutkast
 
-Status 2026-11-25: utkast, ikke bygget. Bygger på push-infrastrukturen fra
+Status 2026-11-26: **bygget som beta** (`src/ao_meldingsvakt.py`), ikke annonsert.
+Kjører bare med `AO_MELDINGSVAKT=1`, og bryteren på `/varsler.html` vises bare med
+`/varsler.html?beta=1` (av igjen med `?beta=0`).
+
+## Besluttet av Kjetil (2026-11-26)
+
+- **Ikke om natta.** Vakten gjør ingen kall mot AO utenfor 06–23. Sesjonen dør
+  over natta, så første sjekk etter 06 gjenoppliver den med vaktens eget
+  logintoken, én revival per bruker per døgn. Det som kom om natta, varsles da.
+  Erstatter forslaget om å kjøre døgnet rundt (se «Levetidsmåling»).
+  Forutsetter at kjeden tåler ~7 t mellom revivals. Ryker den, gir det pause og
+  ett varsel, aldri en feil i vanlig bruk.
+- **Punkt 9: ingen utlogging hos AO ved avslag.** Logintokenet får leve hos AO.
+  Hos oss slettes raden som før.
+- **Punkt 12: AO kontaktes ikke på forhånd.** Trafikken ventes å bli liten
+  (2 kall i timen per bruker, bare på dagtid). Tar den seg opp, snakker vi med AO.
+
+Opprinnelig status 2026-11-25: utkast, ikke bygget. Bygger på push-infrastrukturen fra
 v1.66.0 (`docs/push-varsler.md`) og meldingstellingen fra v1.62
 (`docs/ao-meldinger.md`).
 

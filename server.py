@@ -65,6 +65,7 @@ from src import adminsti
 from src import feedback_store
 from src import medobs_store
 from src import push_varsel
+from src import ao_meldingsvakt
 from src import share_store
 from src import fellestur_store
 from src import fellestur_peer
@@ -270,6 +271,9 @@ _MAX_BODY_PER_PATH = {
     # Et PushSubscription-objekt er et endepunkt (<1 KB) og to korte nøkler
     '/api/push-subscribe': 4 * 1024,
     '/api/push-unsubscribe': 4 * 1024,
+    '/api/ao-meldingsvakt-paa': 4 * 1024,
+    '/api/ao-meldingsvakt-av': 4 * 1024,
+    '/api/ao-meldingsvakt-status': 4 * 1024,
     _ARBEIDSLISTE_API: arbeidsliste_store.MAKS_BODY_BYTES + 1024,
     _ARBEIDSLISTE_API + '/innlogging': 4096,
     _ARBEIDSLISTE_API + '/slett': 1024,
@@ -500,6 +504,18 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/push-unsubscribe':
             self._handle_push_unsubscribe_post()
+            return
+
+        if parsed.path == '/api/ao-meldingsvakt-paa':
+            self._handle_meldingsvakt_paa_post()
+            return
+
+        if parsed.path == '/api/ao-meldingsvakt-av':
+            self._handle_meldingsvakt_av_post()
+            return
+
+        if parsed.path == '/api/ao-meldingsvakt-status':
+            self._handle_meldingsvakt_status_post()
             return
 
         if parsed.path == '/api/feedback':
@@ -842,6 +858,63 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.warning(f'[PUSH] Feil ved sletting av abonnement: {e}')
             self._send_json({'ok': False, 'error': 'Kunne ikke slette'}, status=500)
+
+    def _handle_meldingsvakt_paa_post(self):
+        """
+        Slå på push ved nye AO-meldinger for denne enheten (beta, se
+        src/ao_meldingsvakt.py). Krever passordet: det gir vakten en egen
+        innlogging og er samtykket. Passordet lagres ikke.
+        """
+        if not ao_meldingsvakt.AKTIV:
+            self._send_json({'ok': False, 'error': 'Varsler om meldinger er ikke tilgjengelig ennå.'})
+            return
+        if not _rate_ok(_ao_login_hits, self._client_ip(), AO_LOGIN_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+            self._send_json({'ok': False, 'error': 'For mange forsøk. Vent litt og prøv igjen.'}, status=429)
+            return
+        try:
+            data = self._read_json_body()
+            brukernavn = data.get('username')
+            passord = data.get('password')
+            endepunkt = data.get('endpoint')
+            if not all(isinstance(v, str) for v in (brukernavn, passord, endepunkt)):
+                self._send_json({'ok': False, 'error': 'Mangler brukernavn, passord eller enhet.'}, status=400)
+                return
+            ao_meldingsvakt.slaa_paa(brukernavn, passord, endepunkt)
+            self._send_json({'ok': True})
+        except ValueError as e:
+            self._send_json({'ok': False, 'error': str(e)})
+        except Exception as e:
+            logger.warning(f'[MELDINGSVAKT] Påslag feilet: {type(e).__name__}')
+            self._send_json({'ok': False, 'error': 'Fikk ikke kontakt med Artsobservasjoner. Prøv igjen senere.'})
+
+    def _handle_meldingsvakt_av_post(self):
+        """Slå av for denne enheten. Uten flere enheter slettes vaktens innlogging."""
+        try:
+            if not _rate_ok(_push_hits, self._client_ip(), PUSH_MAX_PER_WINDOW, PUSH_WINDOW_SEC):
+                self._send_json({'ok': False}, status=429)
+                return
+            data = self._read_json_body()
+            ao_meldingsvakt.slaa_av(data.get('endpoint'))
+            self._send_json({'ok': True})
+        except Exception as e:
+            logger.warning(f'[MELDINGSVAKT] Avslag feilet: {e}')
+            self._send_json({'ok': False, 'error': 'Kunne ikke slå av'}, status=500)
+
+    def _handle_meldingsvakt_status_post(self):
+        """`{aktiv, pause}` for denne enheten."""
+        try:
+            if not _rate_ok(_push_hits, self._client_ip(), PUSH_MAX_PER_WINDOW, PUSH_WINDOW_SEC):
+                self._send_json({'aktiv': False, 'pause': False}, status=429)
+                return
+            data = self._read_json_body()
+            endepunkt = data.get('endpoint')
+            if not isinstance(endepunkt, str):
+                self._send_json({'aktiv': False, 'pause': False})
+                return
+            self._send_json(ao_meldingsvakt.status_for(endepunkt))
+        except Exception as e:
+            logger.warning(f'[MELDINGSVAKT] Status feilet: {e}')
+            self._send_json({'aktiv': False, 'pause': False})
 
     def _read_json_body(self):
         content_length = int(self.headers.get('Content-Length', 0))
@@ -2142,7 +2215,11 @@ class Handler(SimpleHTTPRequestHandler):
                 self._handle_fellestur_get(parsed)
             elif parsed.path == '/api/push-public-key':
                 # null = push er ikke satt opp på denne serveren; siden sier fra
-                self._send_json({'publicKey': push_varsel.hent_offentlig_nokkel()})
+                self._send_json({
+                    'publicKey': push_varsel.hent_offentlig_nokkel(),
+                    # Beta: siden viser meldingsvarsler bare når vakten kjører her
+                    'aoMeldinger': ao_meldingsvakt.AKTIV,
+                })
             else:
                 self._handle_static_files(parsed)
         except Exception as e:
@@ -2697,6 +2774,7 @@ def run(port=3000):
     # på at noen tilfeldigvis poker en URL etter en deploy.
     adminsti.hent_admin_sti()
     _start_arbeidsliste_rydding()
+    ao_meldingsvakt.start()
     logger.info(f'Server kjører på port {port} (log_level={LOG_LEVEL}, forbindelseskø={httpd.request_queue_size})')
     httpd.serve_forever()
 

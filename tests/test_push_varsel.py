@@ -175,7 +175,23 @@ def test_api_subscribe_avviser_ugyldig(base_url):
 def test_api_offentlig_nokkel_svarer_null_uten_nokler(base_url, monkeypatch):
     monkeypatch.setattr(push_varsel, 'hent_offentlig_nokkel', lambda: None)
     r = requests.get(f'{base_url}/api/push-public-key', timeout=5)
-    assert r.status_code == 200 and r.json() == {'publicKey': None}
+    assert r.status_code == 200 and r.json()['publicKey'] is None
+
+
+def test_api_offentlig_nokkel_sier_om_meldingsvakten_kjorer(base_url, monkeypatch):
+    from src import ao_meldingsvakt
+    monkeypatch.setattr(ao_meldingsvakt, 'AKTIV', False)
+    assert requests.get(f'{base_url}/api/push-public-key', timeout=5).json()['aoMeldinger'] is False
+    monkeypatch.setattr(ao_meldingsvakt, 'AKTIV', True)
+    assert requests.get(f'{base_url}/api/push-public-key', timeout=5).json()['aoMeldinger'] is True
+
+
+def test_api_meldingsvakt_paa_avvises_nar_vakten_er_av(base_url, monkeypatch):
+    from src import ao_meldingsvakt
+    monkeypatch.setattr(ao_meldingsvakt, 'AKTIV', False)
+    r = requests.post(f'{base_url}/api/ao-meldingsvakt-paa',
+                      json={'endpoint': FCM, 'username': 'x', 'password': 'y'}, timeout=5)
+    assert r.json()['ok'] is False
 
 
 def test_api_offentlig_nokkel_leses_fra_fil(base_url, monkeypatch, tmp_path):
@@ -186,7 +202,7 @@ def test_api_offentlig_nokkel_leses_fra_fil(base_url, monkeypatch, tmp_path):
     monkeypatch.setattr(push_varsel, 'VAPID_PRIVAT_FIL', str(privat))
     monkeypatch.setattr(push_varsel, 'VAPID_OFFENTLIG_FIL', str(offentlig))
     r = requests.get(f'{base_url}/api/push-public-key', timeout=5)
-    assert r.json() == {'publicKey': 'BOffentligNokkel'}
+    assert r.json()['publicKey'] == 'BOffentligNokkel'
 
 
 def test_nokkelpar_genereres_med_riktig_format(monkeypatch, tmp_path):

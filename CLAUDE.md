@@ -864,6 +864,8 @@ publiseringsveien testes (regel 3).
   lagres i `ADMIN_STI_FIL` (default `/data/admin_sti.txt`, docker-volum)
   - Erstatter `STATS_KEY`, som hadde standardverdien `'salo'` i klartekst i et offentlig
     repo — altså ingen beskyttelse for den som leste koden
+- `AO_MELDINGSVAKT` (`1` = på) — starter meldingsvakten (push ved nye AO-meldinger, beta,
+  `src/ao_meldingsvakt.py`). Uten den spør serveren aldri AO i bakgrunnen, og bryteren skjules
 - `VAPID_KONTAKT` (default `https://ao.efugl.no`) — kontakt i VAPID-signaturen for push, gjerne
   `mailto:…` i `.env`. `VAPID_PRIVAT_FIL`/`VAPID_OFFENTLIG_FIL` (default `/data/vapid_*`) — nøkkelparet
 - **Tilbakemelding-epostvarsel** (alle valgfrie — uten dem er varsling en no-op, skjema virker uansett):
