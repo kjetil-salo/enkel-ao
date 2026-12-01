@@ -54,6 +54,19 @@ redigering, nynorsk, AO3-reserve, alder og kjønn. Legges til bare hvis noen ett
 `src/pattedyr.py`). Da kan ikke et ekstra felt, som et bilde eller et prosjekt, trekke inn
 deler av fugleflyten som aldri er prøvd med pattedyr.
 
+## Pattedyr holdes ute av fugleappen
+
+«Tidligere sendt» (`/api/ao-my-sightings`) søker med AOs artsgruppefelt satt til fugl
+(`SpeciesGroup=8`, `src/ao_sightings.py`). Pattedyr man har sendt vises derfor ikke der.
+Pattedyrsiden har ingen egen «tidligere sendt»; kvitteringen etter sending lenker til AO.
+
+## Tilbakemelding ved sending
+
+Kvitteringen står rett under sendeknappen og rulles fram (`sendeKvittering()` i
+`pattedyr.js`). Den sier hvor mange og hvilke arter som ble publisert, om noe ble holdt
+tilbake i AOs gjennomgangskø, og ved et uavklart svar at man skal sjekke AO før man
+registrerer på nytt. Lista tømmes både ved suksess og ved uavklart svar, for å unngå dubletter.
+
 ## Backend
 
 - `src/pattedyr.py`: `pattedyr_csv()` bygger fugle-CSV-en og flytter om på kolonnene.

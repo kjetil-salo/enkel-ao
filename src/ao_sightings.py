@@ -46,6 +46,8 @@ _CRIT = 'SearchViewModel.StoredSearchCriterias.SearchCriterias.'
 _FIELD_DAYS = _CRIT + 'LastNumberOfDays'
 _FIELD_MY_REPORTED = _CRIT + 'MyReportedSightings'
 _FIELD_MY_OBSERVED = _CRIT + 'MyObservedSightings'
+_FIELD_SPECIES_GROUP = _CRIT + 'SpeciesGroup'
+FUGLER = '8'
 
 # Merk: `FromDate`/`ToDate` finnes IKKE som skjemafelt i AOs rå HTML — de lages av
 # datovelger-widgeten i nettleseren, og dukker derfor bare opp i en DOM der JS har
@@ -403,7 +405,7 @@ def normalize_row(row, alias=None):
     }
 
 
-def _create_stored_search(client, days):
+def _create_stored_search(client, days, artsgruppe=None):
     """
     Kjør søket og returner (storedSearchCriterias, totalPageCount).
 
@@ -441,11 +443,17 @@ def _create_stored_search(client, days):
     # Nullstill FØRST, overstyr etterpå: nøytraliseringen skal aldri kunne tråkke
     # på de tre kriteriene som faktisk definerer søket vårt.
     fields = _nullstill_arvede_kriterier(fields)
-    fields = _override(fields, {
+    endringer = {
         _FIELD_DAYS: str(days),
         _FIELD_MY_OBSERVED: 'true',
         _FIELD_MY_REPORTED: 'false',
-    }, required=[_FIELD_DAYS, _FIELD_MY_OBSERVED])
+    }
+    # «Tidligere sendt» er fugleappens liste. Pattedyr rapporteres fra en egen side
+    # (docs/pattedyr-mvp.md) og skal ikke blandes inn her. Samme felt som AOs egen
+    # artsgruppevelger i søket; nøytral verdi er '-1' (alle).
+    if artsgruppe:
+        endringer[_FIELD_SPECIES_GROUP] = str(artsgruppe)
+    fields = _override(fields, endringer, required=[_FIELD_DAYS, _FIELD_MY_OBSERVED])
 
     post = client.post(
         f'{AO_BASE}/ViewSighting/ViewSightingAsTable',
@@ -531,7 +539,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
         # uinnlogget resultatside uten TotalPageCount. Samme felle er allerede
         # dokumentert i `ao_import_httpx.fetch_csrf_tokens`.
         with httpx.Client(cookies=_cookies(login_token, auth_cookie)) as client:
-            stored_id, total_pages = _create_stored_search(client, days)
+            stored_id, total_pages = _create_stored_search(client, days, artsgruppe=FUGLER)
             if not stored_id:
                 return {'sightings': [], 'total': 0, 'truncated': False}
 

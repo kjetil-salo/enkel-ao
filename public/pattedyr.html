@@ -55,6 +55,11 @@
       .pd-melding-info { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); }
       #pd-antall { width: 100%; max-width: none; border-radius: 8px; }
       #pd-kart { height: 300px; margin-top: 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.3); }
+      .pd-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px;
+        border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pd-spinn 0.8s linear infinite; }
+      @keyframes pd-spinn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .pd-spinner { animation: none; } }
+      #pd-send-status a { color: #3b82f6; }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -140,11 +145,12 @@
             <button type="button" id="pd-send-avbryt" class="pd-sekundær">Avbryt</button>
           </div>
           <button type="button" id="pd-send" class="pd-primær" disabled>Send til Artsobservasjoner</button>
+          <div id="pd-send-status" role="status" aria-live="polite" hidden></div>
         </div>
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script type="module" src="/js/pattedyr.js?v=p3"></script>
+    <script type="module" src="/js/pattedyr.js?v=p4"></script>
   </body>
 </html>

@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid } from '../../public/js/pattedyr.js';
+import { lagFunn, sorterLokaliteter, lastListe, lagreListe, LISTE_KEY, formaterTid, sendeKvittering, artsoppsummering } from '../../public/js/pattedyr.js';
 
 const RÅDYR = { taxonId: 205990, taxonName: 'Rådyr' };
 const LOK = { id: 3654379, name: 'Testpunkt' };
@@ -98,5 +98,41 @@ describe('kjerneområde', async () => {
   it('gir alle tilbake når ingen ligger samlet', () => {
     const sites = [{ id: 1, lat: 59, lon: 10 }, { id: 2, lat: 69, lon: 18 }];
     expect(kjerneområde(sites).length).toBeGreaterThan(0);
+  });
+});
+
+describe('sendeKvittering', () => {
+  const liste = [
+    { species: { taxonName: 'rådyr' }, count: 2 },
+    { species: { taxonName: 'elg' }, count: 1 },
+  ];
+
+  it('oppsummerer artene med stor forbokstav og antall over 1', () => {
+    expect(artsoppsummering(liste)).toBe('Rådyr × 2, Elg');
+  });
+
+  it('vellykket sending sier hvor mange og hvilke, og lenker til AO', () => {
+    const k = sendeKvittering({ success: true, count: 2 }, liste);
+    expect(k.type).toBe('ok');
+    expect(k.tittel).toMatch(/2 funn publisert/);
+    expect(k.tekst).toMatch(/Rådyr × 2, Elg/);
+    expect(k.lenke.href).toMatch(/artsobservasjoner\.no/);
+  });
+
+  it('funn holdt tilbake hos AO er en advarsel med lenke til gjennomgangskøen', () => {
+    const k = sendeKvittering({ success: true, count: 2, heldBack: 1, heldBackDetails: 'ukjent lokalitet' }, liste);
+    expect(k.type).toBe('feil');
+    expect(k.tittel).toMatch(/1 er ikke publisert/);
+    expect(k.lenke.href).toMatch(/ReviewSighting/);
+  });
+
+  it('uavklart sending advarer mot å sende på nytt', () => {
+    expect(sendeKvittering({ code: 'ao2_import_unconfirmed' }, liste).tekst).toMatch(/dobbelt/);
+  });
+
+  it('feil, nettverksfeil og manglende innlogging sier at ingenting er sendt', () => {
+    expect(sendeKvittering({ success: false, error: 'AO nede.' }, liste).tekst).toMatch(/AO nede\. Ingenting er publisert/);
+    expect(sendeKvittering({ nettverksfeil: true }, liste).tekst).toMatch(/Ingenting er sendt/);
+    expect(sendeKvittering({ needsLogin: true }, liste).tekst).toMatch(/Ingenting er sendt/);
   });
 });

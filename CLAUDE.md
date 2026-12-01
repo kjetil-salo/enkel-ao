@@ -152,6 +152,8 @@ The `Handler` class routes requests:
     en uinnlogget resultatside uten `TotalPageCount` → permanent tom liste
   - Overstyringen av søkefelt er fail-closed (`_override` kaster ved ukjent feltnavn) —
     ellers ville en AO-endring gitt feil filtrerte funn helt uten feilmelding
+  - **Bare fugl** (v1.67.0): søket setter AOs artsgruppefelt (`SpeciesGroup=8`), så pattedyr
+    sendt fra `/pattedyr.html` ikke dukker opp i «Tidligere sendt». `fetch_raw_row` filtrerer ikke
   - Svarer `{sightings, total, truncated}`. Uinnlogget eller AO-feil → tom liste, 200
   - Full kartlegging: `docs/ao-mine-funn-api.md`. Oversikt over hele funksjonen,
     inkludert hva som gikk galt underveis: `docs/bilder-i-etterkant.md`

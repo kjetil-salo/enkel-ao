@@ -14,7 +14,7 @@ import {
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKart } from './pattedyr-kart.js?v=p3'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKart } from './pattedyr-kart.js?v=p4'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -86,6 +86,49 @@ export function formaterTid(iso) {
   if (isNaN(d.getTime())) return '';
   const p = n => String(n).padStart(2, '0');
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+const AO = 'https://www.artsobservasjoner.no';
+
+/** Oppsummer artene i en sending: «rådyr × 2, elg». */
+export function artsoppsummering(liste) {
+  return liste.map(f => {
+    const navn = f.species?.taxonName || '';
+    const stor = navn.charAt(0).toUpperCase() + navn.slice(1);
+    return f.count != null && f.count !== 1 ? `${stor} × ${f.count}` : stor;
+  }).join(', ');
+}
+
+/** Gjør serverens svar om til en kvittering brukeren forstår: {type, tittel, tekst, lenke}. */
+export function sendeKvittering(svar, liste) {
+  const arter = artsoppsummering(liste);
+  if (svar.nettverksfeil) {
+    return { type: 'feil', tittel: 'Fikk ikke kontakt med serveren.',
+      tekst: 'Ingenting er sendt, og lista er beholdt. Prøv igjen når du har nett.' };
+  }
+  if (svar.needsLogin) {
+    return { type: 'feil', tittel: 'Du er ikke innlogget på Artsobservasjoner.',
+      tekst: 'Ingenting er sendt. Logg inn på profilsiden og prøv igjen.',
+      lenke: { href: '/profil.html', tekst: 'Til profilsiden' } };
+  }
+  if (svar.code === 'ao2_import_unconfirmed') {
+    return { type: 'feil', tittel: 'Vi fikk ikke bekreftet sendingen.',
+      tekst: `Funnene (${arter}) kan ha kommet fram likevel. Sjekk på Artsobservasjoner før du registrerer dem på nytt, ellers kan de bli dobbelt.`,
+      lenke: { href: `${AO}/ReviewSighting`, tekst: 'Sjekk «Kontroller funn» på Artsobservasjoner' } };
+  }
+  if (!svar.success) {
+    return { type: 'feil', tittel: 'Sendingen feilet.',
+      tekst: `${svar.error || 'Ukjent feil.'} Ingenting er publisert, og lista er beholdt.` };
+  }
+  const holdtIgjen = (svar.heldBack || 0) + (svar.notPublished || []).length;
+  if (holdtIgjen) {
+    return { type: 'feil', tittel: `${svar.count} funn sendt, men ${holdtIgjen} er ikke publisert.`,
+      tekst: `De ligger til gjennomgang hos Artsobservasjoner. ${svar.heldBackDetails || ''}`.trim(),
+      lenke: { href: `${AO}/ReviewSighting`, tekst: 'Åpne «Kontroller funn» på Artsobservasjoner' } };
+  }
+  return { type: 'ok', tittel: `✅ ${svar.count} funn publisert på Artsobservasjoner`,
+    tekst: `${arter}. Lista er tømt.`,
+    lenke: { href: `${AO}/User/MyPages`, tekst: 'Se funnene dine på Artsobservasjoner' } };
 }
 
 // ---------- Siden ----------
@@ -311,6 +354,7 @@ async function send() {
   const bekreft = $('pd-send-bekreft');
   if (bekreft.hidden) {
     bekreft.hidden = false;
+    visSendeStatus(null);
     $('pd-send').textContent = `Ja, publiser ${liste.length} funn på Artsobservasjoner`;
     return;
   }
@@ -318,27 +362,40 @@ async function send() {
   const knapp = $('pd-send');
   knapp.disabled = true;
   knapp.textContent = 'Sender …';
-  melding('Sender til Artsobservasjoner. Det kan ta et halvt minutt.', 'info');
+  visSendeStatus({
+    type: 'info', tittel: `Sender ${liste.length} funn til Artsobservasjoner …`,
+    tekst: 'Det tar vanligvis 10–30 sekunder. Ikke lukk siden.', venter: true,
+  });
   try {
-    if (!(await ensureAoTokens())) { melding('Du må logge inn på Artsobservasjoner først.', 'feil'); return; }
+    if (!(await ensureAoTokens())) {
+      visSendeStatus(sendeKvittering({ needsLogin: true }, liste));
+      return;
+    }
     let svar = await postSending(liste);
     if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-send')) svar = await postSending(liste);
     oppdaterAoTokensFraRespons(svar);
-    if (svar.success) {
-      // Lista tømmes også når noe ble holdt tilbake: de funnene ligger allerede i
-      // gjennomgangskøen hos AO, og en ny sending ville laget dubletter.
-      lagreListe([]);
-      const holdtIgjen = svar.heldBack || (svar.notPublished || []).length;
-      melding(svar.message || `${svar.count} funn publisert.`, holdtIgjen ? 'feil' : 'ok');
-    } else {
-      melding(svar.error || 'Sendingen feilet.', 'feil');
-    }
+    // Lista tømmes også når noe ble holdt tilbake, og når svaret er uavklart: de
+    // funnene ligger (trolig) allerede hos AO, og en ny sending ville laget dubletter.
+    if (svar.success || svar.code === 'ao2_import_unconfirmed') lagreListe([]);
+    visSendeStatus(sendeKvittering(svar, liste));
   } catch {
-    melding('Fikk ikke kontakt med serveren. Lista er beholdt.', 'feil');
+    visSendeStatus(sendeKvittering({ nettverksfeil: true }, liste));
   } finally {
     knapp.textContent = 'Send til Artsobservasjoner';
     visListe();
   }
+}
+
+function visSendeStatus(k) {
+  const boks = $('pd-send-status');
+  if (!k) { boks.hidden = true; return; }
+  boks.className = `pd-melding pd-melding-${k.type}`;
+  boks.innerHTML = `
+    <strong>${k.venter ? '<span class="pd-spinner" aria-hidden="true"></span>' : ''}${esc(k.tittel)}</strong>
+    ${k.tekst ? `<div style="margin-top:4px;">${esc(k.tekst)}</div>` : ''}
+    ${k.lenke ? `<div style="margin-top:6px;"><a href="${esc(k.lenke.href)}" target="_blank" rel="noopener">${esc(k.lenke.tekst)} ↗</a></div>` : ''}`;
+  boks.hidden = false;
+  boks.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 async function postSending(liste) {
@@ -370,6 +427,7 @@ async function init() {
   $('pd-send').addEventListener('click', send);
   $('pd-send-avbryt').addEventListener('click', () => {
     $('pd-send-bekreft').hidden = true;
+    visSendeStatus(null);
     $('pd-send').textContent = 'Send til Artsobservasjoner';
   });
   visListe();
