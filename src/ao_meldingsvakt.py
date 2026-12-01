@@ -333,12 +333,26 @@ def _flertall(n, entall, flertall):
     return f'{n} {entall if n == 1 else flertall}'
 
 
+def kan_vaere_nytt(naa, sist):
+    """
+    Kan det ha kommet noe nytt i denne kategorien siden forrige sjekk?
+
+    AO gir bare antall uleste, ikke hvilke. Sammenligner vi bare med «økt», mister
+    vi et nytt varsel når brukeren leser mellom to sjekker: 2 uleste → leser alt →
+    1 nytt gir 2 → 1, som ser ut som en nedgang (feltfunnet 01.12.2026). Derfor
+    regnes enhver endring til et tall over null som mulig nytt. Prisen er ett
+    unødvendig varsel når brukeren leser noen og lar resten ligge (3 → 1) — bedre
+    enn å miste et ekte nytt varsel.
+    """
+    return naa > 0 and naa != sist
+
+
 def lag_varsel(tall, sist):
-    """Bare kategoriene som økte. Innholdet hentes aldri, bare antallet."""
+    """Bare kategoriene som kan ha fått noe nytt. Innholdet hentes aldri, bare antallet."""
     deler = []
-    if tall[0] > sist[0]:
+    if kan_vaere_nytt(tall[0], sist[0]):
         deler.append(_flertall(tall[0], 'ulest melding', 'uleste meldinger'))
-    if tall[1] > sist[1]:
+    if kan_vaere_nytt(tall[1], sist[1]):
         deler.append(_flertall(tall[1], 'ulest varsel', 'uleste varsler'))
     melding = push_varsel.lag_melding(
         'Nytt på Artsobservasjoner',
@@ -407,7 +421,7 @@ def sjekk_en(vakt):
         _oppdater(navn, sist_meldinger=tall[0], sist_varsler=tall[1], sist_sjekket_ts=time.time())
         return 'grunnlinje'
 
-    okte = tall[0] > sist[0] or tall[1] > sist[1]
+    okte = kan_vaere_nytt(tall[0], sist[0]) or kan_vaere_nytt(tall[1], sist[1])
     if okte:
         _send(navn, lag_varsel(tall, sist))
     _oppdater(navn, sist_meldinger=tall[0], sist_varsler=tall[1], sist_sjekket_ts=time.time())

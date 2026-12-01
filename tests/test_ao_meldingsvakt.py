@@ -236,10 +236,26 @@ def test_okning_gir_push_med_antall(ao, sendt):
 
 def test_bare_kategorien_som_okte_nevnes(ao, sendt):
     v = _klar(ao, (3, 0))
-    ao['tell'] = [('ok', (1, 1), None)]  # meldinger lest, ett nytt varsel
+    ao['tell'] = [('ok', (0, 1), None)]  # meldinger lest, ett nytt varsel
     vakt.sjekk_en(v)
     assert sendt[0]['melding']['body'] == 'Du har 1 ulest varsel.'
-    assert (rad()['sist_meldinger'], rad()['sist_varsler']) == (1, 1)
+    assert (rad()['sist_meldinger'], rad()['sist_varsler']) == (0, 1)
+
+
+def test_lest_og_nytt_mellom_to_sjekker_gir_push(ao, sendt):
+    """Feltfunnet 01.12.2026: 2 uleste, brukeren leser alt, 1 nytt kommer før neste
+    sjekk. Tallet går 2 → 1, men det ER nytt."""
+    v = _klar(ao, (0, 2))
+    ao['tell'] = [('ok', (0, 1), None)]
+    assert vakt.sjekk_en(v) == 'varslet'
+    assert sendt[0]['melding']['body'] == 'Du har 1 ulest varsel.'
+
+
+def test_samme_tall_som_sist_gir_ikke_push(ao, sendt):
+    v = _klar(ao, (1, 1))
+    ao['tell'] = [('ok', (1, 1), None)]
+    assert vakt.sjekk_en(v) == 'uendret'
+    assert sendt == []
 
 
 def test_uendret_eller_lest_gir_ikke_push(ao, sendt):
