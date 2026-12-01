@@ -1235,6 +1235,35 @@ class Handler(SimpleHTTPRequestHandler):
             logger.error(f'[AO-PROSJEKT] Kunne ikke hente prosjekter: {e}')
             self._send_json({'projects': [], 'needsLogin': False}, status=200)
 
+    def _med_ao_fornyelse(self, login_token, auth_cookie, hent):
+        """
+        Kjør `hent(auth_cookie)`. Svarer den needsLogin (død sesjon), fornyes sesjonen
+        ÉN gang med logintokenet (`_full_relogin`, med gjenbruks-cachen) og kallet
+        prøves på nytt. Returnerer `(resultat, fornyet_cookie, fornyet_token)`;
+        de to siste sendes til klienten så den lagrer dem.
+
+        Fornyelsen skjer bare når AO faktisk sier at sesjonen er død — kallene dette
+        brukes til kjører ved hver sidevisning, og en forhåndssjekk ville doblet
+        trafikken mot AO.
+        """
+        resultat = hent(auth_cookie)
+        if not (isinstance(resultat, dict) and resultat.get('needsLogin')) or not login_token:
+            return resultat, None, None
+        from src.api_handlers import _full_relogin
+        user_id = login_token.split(':')[0] if ':' in login_token else None
+        ny_cookie, nytt_token = _full_relogin(user_id, login_token, client_ip=self._client_ip())
+        if not ny_cookie:
+            return {'needsLogin': True}, None, nytt_token
+        return hent(ny_cookie), ny_cookie, nytt_token
+
+    @staticmethod
+    def _legg_til_fornyelse(svar, cookie, token):
+        if cookie:
+            svar['refreshedAuthCookie'] = cookie
+        if token:
+            svar['refreshedLoginToken'] = token
+        return svar
+
     def _handle_ao_my_species_stats_post(self):
         """
         Brukerens egne arts-tall hos AO (kun Fugler denne runden) — antall
@@ -1253,11 +1282,13 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'fuglerTotalt': None, 'fuglerIAr': None}, status=200)
                 return
 
-            result = hent_mine_artstall(login_token, auth_cookie)
+            result, cookie, token = self._med_ao_fornyelse(
+                login_token, auth_cookie, lambda ac: hent_mine_artstall(login_token, ac))
             if result is None:
-                self._send_json({'fuglerTotalt': None, 'fuglerIAr': None}, status=200)
-                return
-            self._send_json(result, status=200)
+                result = {'fuglerTotalt': None, 'fuglerIAr': None}
+            elif result.get('needsLogin'):
+                result = {'fuglerTotalt': None, 'fuglerIAr': None, 'needsLogin': True}
+            self._send_json(self._legg_til_fornyelse(result, cookie, token), status=200)
         except Exception as e:
             logger.error(f'[ARTSTALL] Kunne ikke hente arts-tall: {e}')
             self._send_json({'fuglerTotalt': None, 'fuglerIAr': None}, status=200)
@@ -1281,13 +1312,13 @@ class Handler(SimpleHTTPRequestHandler):
             if not login_token or not auth_cookie:
                 self._send_json({'arter': [], 'needsLogin': True}, status=200)
                 return
-            result = hent_mine_arter(login_token, auth_cookie, aar=aar)
+            result, cookie, token = self._med_ao_fornyelse(
+                login_token, auth_cookie, lambda ac: hent_mine_arter(login_token, ac, aar=aar))
             if result is None:
-                self._send_json({'arter': None}, status=200)
+                result = {'arter': None}
             elif result.get('needsLogin'):
-                self._send_json({'arter': [], 'needsLogin': True}, status=200)
-            else:
-                self._send_json(result, status=200)
+                result = {'arter': [], 'needsLogin': True}
+            self._send_json(self._legg_til_fornyelse(result, cookie, token), status=200)
         except Exception as e:
             logger.error(f'[ARTSLISTE] Kunne ikke hente arter: {e}')
             self._send_json({'arter': None}, status=200)
@@ -1313,11 +1344,13 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'nyeMeldinger': None, 'nyeVarsler': None}, status=200)
                 return
 
-            result = fetch_new_notifications(login_token, auth_cookie)
+            result, cookie, token = self._med_ao_fornyelse(
+                login_token, auth_cookie, lambda ac: fetch_new_notifications(login_token, ac))
             if result is None:
-                self._send_json({'nyeMeldinger': None, 'nyeVarsler': None}, status=200)
-                return
-            self._send_json(result, status=200)
+                result = {'nyeMeldinger': None, 'nyeVarsler': None}
+            elif result.get('needsLogin'):
+                result = {'nyeMeldinger': None, 'nyeVarsler': None, 'needsLogin': True}
+            self._send_json(self._legg_til_fornyelse(result, cookie, token), status=200)
         except Exception as e:
             logger.error(f'[AO-MELDINGER] Kunne ikke hente meldingstall: {e}')
             self._send_json({'nyeMeldinger': None, 'nyeVarsler': None}, status=200)

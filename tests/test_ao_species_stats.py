@@ -44,7 +44,7 @@ def _resp(status=200, text='', url='https://www.artsobservasjoner.no/User/MyPage
     return r
 
 
-MYPAGES_HTML = '<html><body><input type="hidden" name="__RequestVerificationToken" value="TOK123" /></body></html>'
+MYPAGES_HTML = '<html><body><a href="/LogOff">Logg ut</a><input type="hidden" name="__RequestVerificationToken" value="TOK123" /></body></html>'
 
 SHORT_OVERVIEW_JSON = {
     'overviewListTotal': [
@@ -81,7 +81,8 @@ def test_cookies_settes_pa_klienten(monkeypatch):
     monkeypatch.setattr('httpx.Client', fake_client)
     hent_mine_artstall('LOGIN', 'AUTH')
 
-    assert sett['cookies']['logintoken'] == 'LOGIN'
+    # Aldri logintoken sammen med en kanskje utløpt cookie (korreksjon 5)
+    assert 'logintoken' not in sett['cookies']
     assert sett['cookies']['.ASPXAUTHNO'] == 'AUTH'
 
 
@@ -102,12 +103,18 @@ def test_utlopt_sesjon_gir_none(monkeypatch):
     )
     monkeypatch.setattr('httpx.Client', lambda **kw: client)
 
-    assert hent_mine_artstall('LOGIN', 'AUTH') is None
+    assert hent_mine_artstall('LOGIN', 'AUTH') == {'needsLogin': True}
     client.post.assert_not_called()
 
 
+def test_uinnlogget_side_uten_redirect_gir_needslogin(monkeypatch):
+    client = _mock_client(_resp(text='<html><body>Logg inn</body></html>'), _resp(payload=SHORT_OVERVIEW_JSON))
+    monkeypatch.setattr('httpx.Client', lambda **kw: client)
+    assert hent_mine_artstall('LOGIN', 'AUTH') == {'needsLogin': True}
+
+
 def test_mangler_token_pa_siden_gir_none(monkeypatch):
-    client = _mock_client(_resp(text='<html><body>ingen token her</body></html>'), _resp(payload=SHORT_OVERVIEW_JSON))
+    client = _mock_client(_resp(text='<html><body><a href="/LogOff">x</a>ingen token her</body></html>'), _resp(payload=SHORT_OVERVIEW_JSON))
     monkeypatch.setattr('httpx.Client', lambda **kw: client)
 
     assert hent_mine_artstall('LOGIN', 'AUTH') is None

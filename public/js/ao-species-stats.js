@@ -1,3 +1,4 @@
+import { postAoMedFornyelse } from './api.js?v=v1.68.1';
 /**
  * Henting og caching av brukerens egne arts-tall (kun Fugler denne runden)
  * fra `/api/ao-my-species-stats`. Se src/ao_species_stats.py og
@@ -48,12 +49,8 @@ export async function hentAoArtstall({ force = false } = {}) {
   if (henter) return henter;
   henter = (async () => {
     try {
-      const resp = await fetch('/api/ao-my-species-stats', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
-      });
-      const data = await resp.json();
+      const data = await postAoMedFornyelse('/api/ao-my-species-stats');
+      if (!data || data.needsLogin) return data;  // død sesjon caches ikke
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ username, ts: Date.now(), data }));
       } catch {

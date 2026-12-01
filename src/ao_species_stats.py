@@ -44,11 +44,19 @@ _TOKEN_RE = re.compile(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
 
 
 def _cookies(login_token, auth_cookie):
+    # IKKE logintoken: sendt sammen med en utløpt .ASPXAUTHNO bruker AO opp tokenets
+    # ene stille fornyelse på dette kallet, og vi kaster svaret (korreksjon 5 i
+    # docs/ao-token-autentisering.md). En død sesjon gir i stedet needsLogin, og
+    # server.py fornyer én gang via _full_relogin. `login_token` beholdes i signaturen.
     return {
         'AcceptCookies': '1',
-        'logintoken': login_token,
         '.ASPXAUTHNO': auth_cookie,
     }
+
+
+def _sesjon_dod(resp):
+    """AO sender til /LogOn, eller svarer med den uinnloggede siden (200 uten LogOff)."""
+    return '/LogOn' in str(resp.url) or 'LogOff' not in resp.text
 
 
 def _finn_fugler_antall(liste):
@@ -78,9 +86,9 @@ def hent_mine_artstall(login_token, auth_cookie, timeout=15):
     try:
         with httpx.Client(cookies=_cookies(login_token, auth_cookie), timeout=timeout) as client:
             side = client.get(f'{AO_BASE}/User/MyPages', headers=_HEADERS, follow_redirects=True)
-            if '/LogOn' in str(side.url):
-                logger.debug('[ARTSTALL] Sesjon utløpt (redirect til /LogOn)')
-                return None
+            if _sesjon_dod(side):
+                logger.debug('[ARTSTALL] Sesjon utløpt')
+                return {'needsLogin': True}
 
             treff = _TOKEN_RE.search(side.text)
             if not treff:
@@ -160,7 +168,7 @@ def hent_mine_arter(login_token, auth_cookie, aar=None, timeout=20):
     try:
         with httpx.Client(cookies=_cookies(login_token, auth_cookie), timeout=timeout) as client:
             side = client.get(f'{AO_BASE}/User/MyPages', headers=_HEADERS, follow_redirects=True)
-            if '/LogOn' in str(side.url):
+            if _sesjon_dod(side):
                 return {'needsLogin': True}
             alias = _ALIAS_RE.search(side.text)
             if not alias:
@@ -170,7 +178,7 @@ def hent_mine_arter(login_token, auth_cookie, aar=None, timeout=20):
             url = (f'{AO_BASE}/List/Top/Species/Fugler/{periode}/AnyArea/AnyProvince/AnySite/'
                    f'OrderByDate/Desc/{quote(alias.group(1), safe="-._~%")}')
             resp = client.get(url, headers=_HEADERS, follow_redirects=True)
-            if '/LogOn' in str(resp.url):
+            if _sesjon_dod(resp):
                 return {'needsLogin': True}
             if resp.status_code != 200:
                 logger.warning(f'[ARTSLISTE] Lista svarte {resp.status_code}')

@@ -1,3 +1,4 @@
+import { postAoMedFornyelse } from './api.js?v=v1.68.1';
 /**
  * Henting og caching av AO-meldinger (innboks + driftsvarsler) fra
  * `/api/ao-messages`. Delt av profil.html (fullstendig seksjon med lenker
@@ -162,12 +163,8 @@ export async function hentAoMeldinger({ force = false } = {}) {
   if (henter) return henter;
   henter = (async () => {
     try {
-      const resp = await fetch('/api/ao-messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
-      });
-      const data = await resp.json();
+      const data = await postAoMedFornyelse('/api/ao-messages');
+      if (!data || data.needsLogin) return data;  // død sesjon caches ikke
       try {
         localStorage.setItem(AO_MESSAGES_CACHE_KEY, JSON.stringify({ username, ts: Date.now(), data }));
       } catch {

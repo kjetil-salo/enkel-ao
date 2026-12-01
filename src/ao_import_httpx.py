@@ -190,13 +190,18 @@ def fetch_new_notifications(login_token, auth_cookie):
     200 med headeren fra AOs ajaxGet). `logintoken_ssl=1` beholdes også: fjerning
     av cookien i en innlogget nettleser ga 400 under testing 19.11.2026.
 
-    Returnerer {'nyeMeldinger': int, 'nyeVarsler': int} eller None ved feil/uinnlogget.
+    Returnerer {'nyeMeldinger': int, 'nyeVarsler': int}, {'needsLogin': True} når
+    sesjonen er død, eller None ved annen feil.
+
+    Sender IKKE logintoken (endret 01.12.2026). Kallet kjører ved hver sidevisning,
+    og med en utløpt .ASPXAUTHNO brukte AO opp tokenets ene stille fornyelse på
+    det — svaret ble kastet, og neste ekte fornyelse møtte et brent token
+    (korreksjon 5). Meldingsvakten teller allerede med bare cookien.
     """
     cookies = {
-        'logintoken': login_token,
         '.ASPXAUTHNO': auth_cookie,
         'AcceptCookies': '1',
-        'logintoken_ssl': '1',
+        'logintoken_ssl': '1',  # bare et flagg, ikke tokenet; uten den svarte AO 400
     }
     headers = {
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:147.0) Gecko/20100101 Firefox/147.0',
@@ -208,8 +213,12 @@ def fetch_new_notifications(login_token, auth_cookie):
         with httpx.Client() as client:
             resp = client.get(
                 'https://www.artsobservasjoner.no/Notification/NewNotifications',
-                cookies=cookies, headers=headers, timeout=10,
+                cookies=cookies, headers=headers, timeout=10, follow_redirects=False,
             )
+        if resp.status_code == 401 or (
+                resp.status_code in (301, 302, 303)
+                and '/logon' in resp.headers.get('location', '').lower()):
+            return {'needsLogin': True}
         if resp.status_code != 200:
             return None
         data = resp.json()

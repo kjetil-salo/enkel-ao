@@ -7,7 +7,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="/style.css?v=v1.68.0" />
+    <link rel="stylesheet" href="/style.css?v=v1.68.1" />
     <style>
       body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
              background: var(--bg, #0f172a); color: var(--text, #e5e7eb); padding: 16px; margin: 0; }
@@ -76,8 +76,8 @@
     </div>
 
     <script type="module">
-      import './js/offline-db.js?v=v1.68.0';
-      import { loggInnMedLagretLegitimasjon } from './js/api.js?v=v1.68.0';
+      import './js/offline-db.js?v=v1.68.1';
+      import { postAoMedFornyelse } from './js/api.js?v=v1.68.1';
 
       // Sjeldenhet = antall registreringer i Norge (antallFunn i den lokale artslista).
       const SJELDEN_UNDER = 1000;
@@ -100,15 +100,7 @@
         try { return JSON.parse(localStorage.getItem('ao_tokens') || '{}'); } catch { return {}; }
       };
 
-      async function hent() {
-        const t = tokens();
-        const resp = await fetch('/api/ao-my-species-list', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ loginToken: t.loginToken, authCookie: t.authCookie, aar: periode === 'aar' ? iAar : null }),
-        });
-        return resp.json();
-      }
+      const hent = () => postAoMedFornyelse('/api/ao-my-species-list', { aar: periode === 'aar' ? iAar : null });
 
       function nivaa(antall) {
         if (antall == null) return null;
@@ -162,10 +154,7 @@
         }
         try {
           const [svar, data] = await Promise.all([
-            hent().then(async (d) => {
-              if (d && d.needsLogin && await loggInnMedLagretLegitimasjon('token-avvist')) return hent();
-              return d;
-            }),
+            hent(),
             fetch('/data/norske_arter.json').then((r) => r.json()).catch(() => []),
           ]);
           funn = new Map((Array.isArray(data) ? data : []).filter((a) => a.taxonId).map((a) => [a.taxonId, a.antallFunn]));

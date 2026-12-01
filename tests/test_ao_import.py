@@ -2077,8 +2077,8 @@ def test_fetch_new_notifications_sender_aos_ajax_headere(monkeypatch, meldinger,
         assert request.headers['X-Requested-With'] == 'XMLHttpRequest'
         assert request.headers['User-Agent']
         cookies = dict(par.split('=', 1) for par in request.headers['Cookie'].split('; '))
-        assert cookies == {'logintoken': 'L', '.ASPXAUTHNO': 'A',
-                           'AcceptCookies': '1', 'logintoken_ssl': '1'}
+        # Aldri logintoken: med utløpt cookie ville AO brent tokenets fornyelse (korreksjon 5)
+        assert cookies == {'.ASPXAUTHNO': 'A', 'AcceptCookies': '1', 'logintoken_ssl': '1'}
         return httpx.Response(200, json={'stringNotifications': [],
                                        'numberOfNewMessages': meldinger,
                                        'numberOfUnreadNotifications': varsler})
@@ -2759,3 +2759,12 @@ def test_ao_notifications_preview_without_tokens_is_none(monkeypatch):
         assert kalt == []
     finally:
         srv.shutdown()
+
+
+def test_fetch_new_notifications_dod_sesjon_gir_needslogin(monkeypatch):
+    klienter = [httpx.Client(transport=httpx.MockTransport(lambda r, s=svar: s))
+                for svar in (httpx.Response(302, headers={'location': '/LogOn?ReturnUrl=%2f'}),
+                             httpx.Response(401))]
+    for klient in klienter:
+        monkeypatch.setattr('src.ao_import_httpx.httpx.Client', lambda k=klient: k)
+        assert fetch_new_notifications('L', 'A') == {'needsLogin': True}

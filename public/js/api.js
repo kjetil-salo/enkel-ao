@@ -728,3 +728,35 @@ export async function loadActivities() {
   const resp = await fetch('/data/activities.json');
   return await resp.json();
 }
+
+/**
+ * POST til et AO-endepunkt med brukerens tokens, med fornyelse:
+ * fornyede tokens i svaret lagres, og svarer serveren needsLogin (AO avviste
+ * tokenet), logges det inn på nytt med passordet som er lagret på enheten og
+ * prøves ÉN gang til. Serveren har ikke passordfallback (korreksjon 9).
+ * @param {string} url
+ * @param {object} [ekstra] - flere felt i bodyen
+ * @returns {Promise<object|null>} svaret, eller null ved nettverksfeil
+ */
+export async function postAoMedFornyelse(url, ekstra = {}) {
+  const kall = async () => {
+    const t = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ loginToken: t.loginToken, authCookie: t.authCookie, ...ekstra }),
+    });
+    const data = await resp.json();
+    oppdaterAoTokensFraRespons(data);
+    return data;
+  };
+  try {
+    let data = await kall();
+    if (data && data.needsLogin && await loggInnMedLagretLegitimasjon('token-avvist')) {
+      data = await kall();
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
