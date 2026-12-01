@@ -78,7 +78,7 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  fetch_ao_notifications_preview)
 from src.ao3_import import logg_inn_pa_ao3, send_via_ao3
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
-from src.ao_species_stats import hent_mine_artstall
+from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
 from src.ao_projects import hent_prosjekter
 from src import ao_edit
 from src.ao_coobserver import fjern_meg
@@ -408,6 +408,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/ao-my-species-stats':
             self._handle_ao_my_species_stats_post()
+            return
+
+        if parsed.path == '/api/ao-my-species-list':
+            self._handle_ao_my_species_list_post()
             return
 
         if parsed.path == '/api/ao-projects':
@@ -1257,6 +1261,36 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.error(f'[ARTSTALL] Kunne ikke hente arts-tall: {e}')
             self._send_json({'fuglerTotalt': None, 'fuglerIAr': None}, status=200)
+
+    def _handle_ao_my_species_list_post(self):
+        """
+        Brukerens fuglearter hos AO, alle år eller ett år (`aar`), se
+        `hent_mine_arter` i src/ao_species_stats.py. Brukes av /arter.html.
+
+        Svarer `{'arter': [...]}`, `{'arter': [], 'needsLogin': True}` ved utløpt
+        sesjon, eller `{'arter': None}` hvis AO ikke kunne spørres. Aldri 500.
+        """
+        try:
+            data = self._read_json_body()
+            login_token = data.get('loginToken')
+            auth_cookie = data.get('authCookie')
+            aar = data.get('aar')
+            if aar is not None and not (isinstance(aar, int) and 2000 <= aar <= 2100):
+                self._send_json({'arter': None, 'error': 'Ugyldig år'}, status=400)
+                return
+            if not login_token or not auth_cookie:
+                self._send_json({'arter': [], 'needsLogin': True}, status=200)
+                return
+            result = hent_mine_arter(login_token, auth_cookie, aar=aar)
+            if result is None:
+                self._send_json({'arter': None}, status=200)
+            elif result.get('needsLogin'):
+                self._send_json({'arter': [], 'needsLogin': True}, status=200)
+            else:
+                self._send_json(result, status=200)
+        except Exception as e:
+            logger.error(f'[ARTSLISTE] Kunne ikke hente arter: {e}')
+            self._send_json({'arter': None}, status=200)
 
     def _handle_ao_messages_post(self):
         """

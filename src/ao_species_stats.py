@@ -117,3 +117,69 @@ def hent_mine_artstall(login_token, auth_cookie, timeout=15):
         'fuglerTotalt': _finn_fugler_antall(total_liste),
         'fuglerIAr': _finn_fugler_antall(ar_liste),
     }
+
+
+# ---------------------------------------------------------------------------
+# Artslista bak tallene (v1.68.0)
+# ---------------------------------------------------------------------------
+# Tallene «totalt» og «i år» er AOs egne lister. Selve artene ligger på
+#   /List/Top/Species/Fugler/{AllYears|ÅÅÅÅ}/AnyArea/AnyProvince/AnySite/OrderByDate/Desc/<alias>
+# som en ren HTML-tabell (`table#specieslist`), én rad per art med taxonId, norsk
+# og latinsk navn og datoen arten kom på lista. Aliaset står i lenka «Mine lister»
+# på /User/MyPages. Kartlagt 01.12.2026 med testkontoen, kun lesekall.
+
+_ALIAS_RE = re.compile(r'href="/List/Overview/AllSpecies/Totalt/([^"/]+)"')
+_RAD_RE = re.compile(
+    r"data-taxonid='(\d+)'.*?<strong>(.*?)</strong>.*?<i>(.*?)</i>.*?title='(\d{4}-\d{2}-\d{2})'",
+    re.S,
+)
+
+
+def les_artsliste(html):
+    """Arter fra `table#specieslist`, i AOs rekkefølge. Tom liste hvis tabellen er tom."""
+    from html import unescape
+    start = html.find('id="specieslist"')
+    if start < 0:
+        return None
+    slutt = html.find('</table>', start)
+    tabell = html[start:slutt if slutt > 0 else len(html)]
+    return [
+        {'taxonId': int(t), 'navn': unescape(n).strip(), 'latin': unescape(l).strip(), 'dato': d}
+        for t, n, l, d in _RAD_RE.findall(tabell)
+    ]
+
+
+def hent_mine_arter(login_token, auth_cookie, aar=None, timeout=20):
+    """
+    Brukerens fuglearter hos AO: alle år (`aar=None`) eller ett år.
+
+    Returnerer `{'arter': [...]}`, `{'needsLogin': True}` ved utløpt sesjon, eller
+    `None` ved feil/uforståelig svar (kalleren degraderer, aldri 500).
+    """
+    from urllib.parse import quote
+    try:
+        with httpx.Client(cookies=_cookies(login_token, auth_cookie), timeout=timeout) as client:
+            side = client.get(f'{AO_BASE}/User/MyPages', headers=_HEADERS, follow_redirects=True)
+            if '/LogOn' in str(side.url):
+                return {'needsLogin': True}
+            alias = _ALIAS_RE.search(side.text)
+            if not alias:
+                logger.warning('[ARTSLISTE] Fant ikke aliaset på /User/MyPages')
+                return None
+            periode = str(int(aar)) if aar else 'AllYears'
+            url = (f'{AO_BASE}/List/Top/Species/Fugler/{periode}/AnyArea/AnyProvince/AnySite/'
+                   f'OrderByDate/Desc/{quote(alias.group(1), safe="-._~%")}')
+            resp = client.get(url, headers=_HEADERS, follow_redirects=True)
+            if '/LogOn' in str(resp.url):
+                return {'needsLogin': True}
+            if resp.status_code != 200:
+                logger.warning(f'[ARTSLISTE] Lista svarte {resp.status_code}')
+                return None
+            arter = les_artsliste(resp.text)
+    except Exception as e:
+        logger.error(f'[ARTSLISTE] Feil ved henting: {e}')
+        return None
+    if arter is None:
+        logger.warning('[ARTSLISTE] Fant ikke artstabellen i svaret fra AO')
+        return None
+    return {'arter': arter}

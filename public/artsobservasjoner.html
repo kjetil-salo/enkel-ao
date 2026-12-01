@@ -7,7 +7,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.67.3" />
+    <link rel="stylesheet" href="style.css?v=v1.68.0" />
     <style>
       .settings-card {
         background: var(--card-bg, #111827);
@@ -53,7 +53,11 @@
         background: rgba(59,130,246,0.1);
         border: 1px solid rgba(59,130,246,0.25);
         min-width: 100px;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
       }
+      a.ao-species-stat:hover { border-color: rgba(59,130,246,0.6); }
       .ao-species-stat-n { font-size: 1.5em; font-weight: 700; }
       .ao-species-stat-label { font-size: 0.78em; color: var(--muted,#aaa); }
     </style>
@@ -84,18 +88,6 @@
           </div>
         </div>
 
-        <!-- Dine lokaliteter -->
-        <div style="margin-top:22px;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="ao_page.sites_heading">Dine lokaliteter</h3>
-            <button type="button" id="ao-sites-refresh-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:var(--text,#e5e7eb);font-size:0.82em;cursor:pointer;" data-i18n="ao_page.sites_refresh_btn">🔄 Oppdater</button>
-          </div>
-          <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 12px 0;" data-i18n="ao_page.sites_desc">Private lokaliteter du har opprettet på Artsobservasjoner.</p>
-          <div id="ao-sites-body">
-            <p style="margin:0;color:var(--muted,#aaa);" data-i18n="ao_page.sites_loading">⏳ Henter …</p>
-          </div>
-        </div>
-
         <!-- Meldinger (flyttet hit fra profil.html, se docs/ao-meldinger.md) -->
         <div id="ao-messages-section" style="display:none;margin-top:22px;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);">
           <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="settings.ao_messages.heading">Meldinger fra Artsobservasjoner</h3>
@@ -108,14 +100,26 @@
           <div id="ao-messages-preview-body" style="font-size:0.82em;margin-top:10px;"></div>
           <div id="ao-notifications-preview-body" style="font-size:0.82em;margin-top:10px;"></div>
         </div>
+
+        <!-- Dine lokaliteter -->
+        <div style="margin-top:22px;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="ao_page.sites_heading">Dine lokaliteter</h3>
+            <button type="button" id="ao-sites-refresh-btn" style="padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:var(--text,#e5e7eb);font-size:0.82em;cursor:pointer;" data-i18n="ao_page.sites_refresh_btn">🔄 Oppdater</button>
+          </div>
+          <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 12px 0;" data-i18n="ao_page.sites_desc">Private lokaliteter du har opprettet på Artsobservasjoner.</p>
+          <div id="ao-sites-body">
+            <p style="margin:0;color:var(--muted,#aaa);" data-i18n="ao_page.sites_loading">⏳ Henter …</p>
+          </div>
+        </div>
       </div>
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.67.3';
-      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.67.3';
-      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.67.3';
-      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin } from './js/api.js?v=v1.67.3';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.68.0';
+      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.68.0';
+      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.68.0';
+      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin } from './js/api.js?v=v1.68.0';
 
       applyTranslations();
       document.title = t('ao_page.page_title');
@@ -140,10 +144,10 @@
         const aar = new Date().getFullYear();
         let html = '';
         if (data.fuglerTotalt != null) {
-          html += `<div class="ao-species-stat"><span class="ao-species-stat-n">${data.fuglerTotalt}</span><span class="ao-species-stat-label">${_esc(t('ao_page.species_total'))}</span></div>`;
+          html += `<a class="ao-species-stat" href="/arter.html?periode=totalt"><span class="ao-species-stat-n">${data.fuglerTotalt}</span><span class="ao-species-stat-label">${_esc(t('ao_page.species_total'))}</span></a>`;
         }
         if (data.fuglerIAr != null) {
-          html += `<div class="ao-species-stat"><span class="ao-species-stat-n">${data.fuglerIAr}</span><span class="ao-species-stat-label">${_esc(t('ao_page.species_year', { year: aar }))}</span></div>`;
+          html += `<a class="ao-species-stat" href="/arter.html?periode=aar"><span class="ao-species-stat-n">${data.fuglerIAr}</span><span class="ao-species-stat-label">${_esc(t('ao_page.species_year', { year: aar }))}</span></a>`;
         }
         body.innerHTML = html || `<p style="margin:0;color:var(--muted,#aaa);">${t('ao_page.species_unknown')}</p>`;
       }

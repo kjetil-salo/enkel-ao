@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mine fuglearter</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/style.css?v=v1.68.0" />
+    <style>
+      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+             background: var(--bg, #0f172a); color: var(--text, #e5e7eb); padding: 16px; margin: 0; }
+      .shell { max-width: 640px; margin: 0 auto; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+      h1 { font-size: 1.25rem; margin: 0; }
+      .back-link { color: var(--accent, #3b82f6); text-decoration: none; font-size: 0.9rem; padding: 10px 4px; }
+      .faner { display: flex; gap: 8px; margin-bottom: 12px; }
+      .faner a { flex: 1; text-align: center; padding: 12px; border-radius: 10px; text-decoration: none;
+                 color: var(--text, #e5e7eb); border: 1px solid rgba(148,163,184,0.25); }
+      .faner a[aria-current="page"] { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.5); font-weight: 600; }
+      .verktoy { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+      .verktoy select { font-size: 16px; padding: 8px; border-radius: 8px; background: transparent; color: inherit;
+                        border: 1px solid rgba(148,163,184,0.3); min-height: 44px; }
+      #antall { font-weight: 600; }
+      .forklaring { color: var(--muted, #9ca3af); font-size: 0.8rem; margin: 0 0 12px; display: flex; gap: 12px; flex-wrap: wrap; }
+      .prikk { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+      .prikk.sjelden { background: #ef4444; }
+      .prikk.faatallig { background: #f59e0b; }
+      #melding { padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; background: rgba(148,163,184,0.1);
+                 border: 1px solid rgba(148,163,184,0.22); margin-bottom: 12px; }
+      #melding:empty { display: none; }
+      #melding a { color: var(--accent, #3b82f6); }
+      ol#liste { list-style: none; padding: 0; margin: 0; }
+      ol#liste li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 4px;
+                    border-bottom: 1px solid rgba(148,163,184,0.12); }
+      .art-navn { font-weight: 600; }
+      .art-latin { color: var(--muted, #9ca3af); font-style: italic; font-size: 0.82rem; display: block; }
+      .art-hoyre { text-align: right; font-size: 0.8rem; color: var(--muted, #9ca3af); white-space: nowrap; }
+      .art-sjeldenhet { display: block; font-size: 0.75rem; }
+      li.sjelden .art-navn, li.sjelden .art-sjeldenhet { color: #ef4444; }
+      li.faatallig .art-navn, li.faatallig .art-sjeldenhet { color: #f59e0b; }
+      body.theme-light { background: #ffffff !important; color: #1a1a1a !important; }
+      body.theme-light .faner a { color: #1a1a1a; }
+      body.theme-light li.sjelden .art-navn, body.theme-light li.sjelden .art-sjeldenhet { color: #dc2626; }
+      body.theme-light li.faatallig .art-navn, body.theme-light li.faatallig .art-sjeldenhet { color: #b45309; }
+    </style>
+  </head>
+  <body>
+    <script src="/js/theme.js"></script>
+    <div class="shell">
+      <header>
+        <h1>🐦 Mine fuglearter</h1>
+        <a href="/artsobservasjoner.html" class="back-link">← Tilbake</a>
+      </header>
+      <nav class="faner" aria-label="Periode">
+        <a id="fane-totalt" href="/arter.html?periode=totalt">Totalt</a>
+        <a id="fane-aar" href="/arter.html?periode=aar">I år</a>
+      </nav>
+      <div class="verktoy">
+        <span id="antall"></span>
+        <label>Sorter
+          <select id="sortering">
+            <option value="dato">Nyeste først</option>
+            <option value="sjelden">Sjeldneste først</option>
+            <option value="navn">Alfabetisk</option>
+          </select>
+        </label>
+      </div>
+      <p class="forklaring">
+        <span><span class="prikk sjelden"></span>Sjelden: under 1 000 funn i Norge</span>
+        <span><span class="prikk faatallig"></span>Fåtallig: under 10 000</span>
+      </p>
+      <div id="melding" role="status" aria-live="polite">⏳ Henter fra Artsobservasjoner …</div>
+      <ol id="liste"></ol>
+    </div>
+
+    <script type="module">
+      import './js/offline-db.js?v=v1.68.0';
+      import { loggInnMedLagretLegitimasjon } from './js/api.js?v=v1.68.0';
+
+      // Sjeldenhet = antall registreringer i Norge (antallFunn i den lokale artslista).
+      const SJELDEN_UNDER = 1000;
+      const FAATALLIG_UNDER = 10000;
+
+      const params = new URLSearchParams(location.search);
+      const periode = params.get('periode') === 'aar' ? 'aar' : 'totalt';
+      const iAar = new Date().getFullYear();
+      document.getElementById('fane-aar').textContent = `I år (${iAar})`;
+      document.getElementById(periode === 'aar' ? 'fane-aar' : 'fane-totalt').setAttribute('aria-current', 'page');
+      document.title = periode === 'aar' ? `Mine fuglearter ${iAar}` : 'Mine fuglearter';
+
+      const melding = document.getElementById('melding');
+      const liste = document.getElementById('liste');
+      const sortering = document.getElementById('sortering');
+      let arter = [];
+      let funn = new Map();
+
+      const tokens = () => {
+        try { return JSON.parse(localStorage.getItem('ao_tokens') || '{}'); } catch { return {}; }
+      };
+
+      async function hent() {
+        const t = tokens();
+        const resp = await fetch('/api/ao-my-species-list', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ loginToken: t.loginToken, authCookie: t.authCookie, aar: periode === 'aar' ? iAar : null }),
+        });
+        return resp.json();
+      }
+
+      function nivaa(antall) {
+        if (antall == null) return null;
+        if (antall < SJELDEN_UNDER) return 'sjelden';
+        if (antall < FAATALLIG_UNDER) return 'faatallig';
+        return null;
+      }
+
+      function tegn() {
+        const sortert = [...arter];
+        if (sortering.value === 'sjelden') {
+          sortert.sort((a, b) => (funn.get(a.taxonId) ?? Infinity) - (funn.get(b.taxonId) ?? Infinity));
+        } else if (sortering.value === 'navn') {
+          sortert.sort((a, b) => a.navn.localeCompare(b.navn, 'nb'));
+        }
+        liste.replaceChildren(...sortert.map((art) => {
+          const li = document.createElement('li');
+          const antall = funn.get(art.taxonId);
+          const klasse = nivaa(antall);
+          if (klasse) li.className = klasse;
+          const venstre = document.createElement('div');
+          const navn = document.createElement('span');
+          navn.className = 'art-navn';
+          navn.textContent = art.navn;
+          const latin = document.createElement('span');
+          latin.className = 'art-latin';
+          latin.textContent = art.latin;
+          venstre.append(navn, latin);
+          const hoyre = document.createElement('div');
+          hoyre.className = 'art-hoyre';
+          const [aa, mm, dd] = art.dato.split('-');
+          hoyre.textContent = `${dd}.${mm}.${aa}`;
+          if (klasse) {
+            const s = document.createElement('span');
+            s.className = 'art-sjeldenhet';
+            s.textContent = `${klasse === 'sjelden' ? 'sjelden' : 'fåtallig'} · ${antall.toLocaleString('nb-NO')} funn`;
+            hoyre.append(s);
+          }
+          li.append(venstre, hoyre);
+          return li;
+        }));
+      }
+
+      sortering.addEventListener('change', tegn);
+
+      (async () => {
+        const t = tokens();
+        if (!t.loginToken) {
+          melding.innerHTML = 'Logg inn med Artsobservasjoner-kontoen din for å se artene. <a href="/profil.html">Gå til innlogging →</a>';
+          return;
+        }
+        try {
+          const [svar, data] = await Promise.all([
+            hent().then(async (d) => {
+              if (d && d.needsLogin && await loggInnMedLagretLegitimasjon('token-avvist')) return hent();
+              return d;
+            }),
+            fetch('/data/norske_arter.json').then((r) => r.json()).catch(() => []),
+          ]);
+          funn = new Map((Array.isArray(data) ? data : []).filter((a) => a.taxonId).map((a) => [a.taxonId, a.antallFunn]));
+          if (svar && svar.needsLogin) {
+            melding.innerHTML = 'Innloggingen hos Artsobservasjoner er utløpt. <a href="/profil.html">Logg inn på nytt →</a>';
+            return;
+          }
+          if (!svar || !Array.isArray(svar.arter)) {
+            melding.textContent = 'Fikk ikke hentet artene fra Artsobservasjoner. Prøv igjen litt senere.';
+            return;
+          }
+          arter = svar.arter;
+          melding.textContent = arter.length ? '' : (periode === 'aar' ? 'Ingen fuglearter registrert i år ennå.' : 'Ingen fuglearter registrert ennå.');
+          const sjeldne = arter.filter((a) => nivaa(funn.get(a.taxonId)) === 'sjelden').length;
+          document.getElementById('antall').textContent = `${arter.length} arter` + (sjeldne ? ` · ${sjeldne} sjeldne` : '');
+          tegn();
+        } catch {
+          melding.textContent = 'Fikk ikke hentet artene. Sjekk nettforbindelsen og prøv igjen.';
+        }
+      })();
+    </script>
+  </body>
+</html>
