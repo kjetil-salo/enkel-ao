@@ -15,7 +15,7 @@ import {
 } from './api.js?v=v1.67.1';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKartvisning } from './pattedyr-kart.js?v=p10'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';
@@ -100,6 +100,17 @@ export function ao2Mangler(brukernavn, handling) {
   return 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.';
 }
 
+/** Kan lista sendes via AO3? AO3 krever e-postinnlogging og et antall på hvert funn. */
+export function kanSendeViaAo3(brukernavn, passord, liste) {
+  if (!String(brukernavn || '').includes('@') || !passord) {
+    return { ok: false, feil: ao2Mangler(brukernavn, 'sende pattedyr') };
+  }
+  if (liste.some(f => f.count == null)) {
+    return { ok: false, feil: 'Med e-postinnlogging (AO3) må alle funn ha et antall. Slett funnene uten antall og registrer dem på nytt.' };
+  }
+  return { ok: true };
+}
+
 export function formaterTid(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
@@ -130,7 +141,12 @@ export function sendeKvittering(svar, liste) {
       tekst: 'Ingenting er sendt. Logg inn på profilsiden og prøv igjen.',
       lenke: { href: '/profil.html', tekst: 'Til profilsiden' } };
   }
-  if (svar.code === 'ao2_import_unconfirmed' || svar.uavklart) {
+  if (svar.code === 'ao3_manual') {
+    return { type: 'feil', tittel: 'Artsobservasjoner (AO3) tok ikke imot funnene.',
+      tekst: 'Ingenting er publisert, og lista er beholdt. Sjekk at arten er riktig og prøv igjen, '
+        + 'eller send fra artsobservasjoner.no.' };
+  }
+  if (svar.code === 'ao2_import_unconfirmed' || svar.code === 'ao3_unconfirmed' || svar.uavklart) {
     return { type: 'feil', tittel: 'Vi fikk ikke bekreftet om funnene kom fram.',
       tekst: `${arter} kan ligge hos Artsobservasjoner likevel. Funnene er beholdt i lista og merket ⚠️. Sjekk Artsobservasjoner før du sender på nytt: har de kommet fram, sletter du dem her.`,
       lenke: { href: `${AO}/ReviewSighting`, tekst: 'Sjekk «Kontroller funn» på Artsobservasjoner' } };
@@ -532,22 +548,27 @@ async function send() {
   });
   let forespørselSendt = false;
   try {
-    if (!(await ensureAoTokens())) {
-      const brukernavn = localStorage.getItem('ao_username');
-      visBoks('pd-send-status', String(brukernavn || '').includes('@')
-        ? { type: 'feil', tittel: 'Kan ikke sende med e-postinnlogging ennå.',
-          tekst: `${ao2Mangler(brukernavn, 'sende pattedyr')} Ingenting er sendt, og lista er beholdt.`,
-          lenke: { href: '/profil.html', tekst: 'Til profilsiden' } }
-        : sendeKvittering({ needsLogin: true }, liste));
-      return;
+    let svar;
+    if (await ensureAoTokens()) {
+      forespørselSendt = true;
+      svar = await postSending(liste);
+      if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-send')) svar = await postSending(liste);
+      oppdaterAoTokensFraRespons(svar);
+    } else {
+      // E-postkontoer der AO2-innloggingen avvises: send via AO3, som hovedappen gjør
+      const ao3 = kanSendeViaAo3(localStorage.getItem('ao_username'), localStorage.getItem('ao_password'), liste);
+      if (!ao3.ok) {
+        visBoks('pd-send-status', { type: 'feil', tittel: 'Kan ikke sende.',
+          tekst: `${ao3.feil} Ingenting er sendt, og lista er beholdt.`,
+          lenke: { href: '/profil.html', tekst: 'Til profilsiden' } });
+        return;
+      }
+      forespørselSendt = true;
+      svar = await postSending(liste, { username: localStorage.getItem('ao_username'), password: localStorage.getItem('ao_password') });
     }
-    forespørselSendt = true;
-    let svar = await postSending(liste);
-    if (svar.needsLogin && await loggInnMedLagretLegitimasjon('pattedyr-send')) svar = await postSending(liste);
-    oppdaterAoTokensFraRespons(svar);
     if (svar.success) {
       lagreListe(etterSending(lastListe(), sendteIder));
-    } else if (svar.code === 'ao2_import_unconfirmed') {
+    } else if (svar.code === 'ao2_import_unconfirmed' || svar.code === 'ao3_unconfirmed') {
       lagreListe(etterSending(lastListe(), sendteIder, { uavklart: true }));
     }
     visBoks('pd-send-status', sendeKvittering(svar, liste));
@@ -564,12 +585,13 @@ async function send() {
   }
 }
 
-async function postSending(liste) {
+async function postSending(liste, ao3 = null) {
   const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+  const innlogging = ao3 || { loginToken: tokens.loginToken, authCookie: tokens.authCookie };
   const resp = await fetch('/api/pattedyr/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie, observations: liste }),
+    body: JSON.stringify({ ...innlogging, observations: liste }),
   });
   return resp.json();
 }

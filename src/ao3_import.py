@@ -123,6 +123,26 @@ def _verdilister():
                  for rader in (aktiviteter, fugl['speciesGroupStages']['stages'], fugl['speciesGroupGenders']['genders']))
 
 
+@lru_cache(maxsize=4)
+def _verdilister_gruppe(gruppe):
+    """Som _verdilister(), for en annen artsgruppe enn fugl (pattedyr: 11), med enhet og metode.
+
+    Fugleveien bruker fortsatt _verdilister() uendret. Feltnavnene er fra Espens PR #15.
+    """
+    svar = httpx.get(AO3 + '/lists/Lists/GetAllLists', params={'languageCode': 'nb'},
+                     headers=_AO3_HEADERS, timeout=8).raise_for_status().json()
+    lister = {navn: next((r for r in svar.get(navn, []) if r['speciesGroupId'] == gruppe), {})
+              for navn in ('speciesGroupActivities', 'speciesGroupStages', 'speciesGroupGenders',
+                           'speciesGroupUnits', 'speciesGroupDiscoveryMethods')}
+    aktiviteter = [a for kategori in lister['speciesGroupActivities'].get('activityCategories', [])
+                   for a in kategori.get('activity', [])]
+    return tuple({r['resourceLabel'].strip().casefold(): r['id'] for r in rader}
+                 for rader in (aktiviteter, lister['speciesGroupStages'].get('stages', []),
+                               lister['speciesGroupGenders'].get('genders', []),
+                               lister['speciesGroupUnits'].get('units', []),
+                               lister['speciesGroupDiscoveryMethods'].get('discoveryMethods', [])))
+
+
 @lru_cache(maxsize=2048)
 def _ao3_art(takson_id):
     return httpx.get(f'{AO3}/core/Taxons/{takson_id}/Information', headers=_AO3_HEADERS,
@@ -139,7 +159,7 @@ def _dato(dato):
     return midnatt.astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
 
-def _prepare(funn):
+def _prepare(funn, artsgruppe=8):
     # Felter som krever egen flyt eller som ikke er verifisert i AO3, går til manuell import.
     if (any(funn.get('coObservers') or [])
             or any(funn.get(k) for k in ('photo', 'secondhand', 'interesting', 'notSpontaneous', 'hideUntil'))):
@@ -157,10 +177,14 @@ def _prepare(funn):
         raise _KanIkkeSende('Bruk AO3-importen for funn uten entydig art, lokalitet eller antall.')
     ao3_art = _ao3_art(takson)
     navn = ((ao3_art.get('vernacularName') or {}).get('name') or '').strip().casefold()
-    if ao3_art['speciesGroupId'] != 8 or navn != art['taxonName'].strip().casefold():
+    if ao3_art['speciesGroupId'] != artsgruppe or navn != art['taxonName'].strip().casefold():
         raise _KanIkkeSende('Artens navn og ID kunne ikke verifiseres i AO3.')
 
-    aktiviteter, alder, kjønn = _verdilister()
+    if artsgruppe == 8:
+        aktiviteter, alder, kjønn = _verdilister()
+        enheter = metoder = {}
+    else:
+        aktiviteter, alder, kjønn, enheter, metoder = _verdilister_gruppe(artsgruppe)
     fra = _lokal_tid(funn['timestamp'])
     til = _lokal_tid(funn['tilKlokkeslett']) if funn.get('tilKlokkeslett') else fra
     felter = {
@@ -178,6 +202,7 @@ def _prepare(funn):
         felter['endDate'] = _dato(til)
     for appfelt, ao3felt, verdier in (
         ('activity', 'activityId', aktiviteter), ('age', 'stageId', alder), ('gender', 'genderId', kjønn),
+        ('unit', 'unitId', enheter), ('discoveryMethod', 'discoveryMethodId', metoder),
     ):
         if verdi := (funn.get(appfelt) or '').strip().casefold():
             felter[ao3felt] = verdier[verdi]
@@ -190,11 +215,14 @@ def _prepare(funn):
     return felter
 
 
-def send_via_ao3(epost, passord, observasjoner):
-    """Opprett og verifiser bare denne sendingens utkast før ID-ene publiseres samlet."""
+def send_via_ao3(epost, passord, observasjoner, artsgruppe=8):
+    """Opprett og verifiser bare denne sendingens utkast før ID-ene publiseres samlet.
+
+    `artsgruppe` er AOs artsgruppe-ID. Fugl (8) er standard; pattedyrsiden sender 11.
+    """
     innsending_startet = False
     try:
-        klargjort = [_prepare(funn) for funn in observasjoner]
+        klargjort = [_prepare(funn, artsgruppe) for funn in observasjoner]
         with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
             identitet = _logg_inn(klient, epost, passord)
             observatør = int(identitet['user_id'])

@@ -221,3 +221,33 @@ def test_hent_former_deler_utsnittet_naar_ao3_svarer_400(monkeypatch):
     former = hent_former(60.56, 60.45, 5.65, 5.06, ['1'], 'https://x')
     assert len(kall) == 5
     assert former == {1: {'polygon': None, 'radius': 30.0}}
+
+
+# --- AO3 for e-postkontoer ------------------------------------------------------
+
+def test_send_uten_ao2_sesjon_men_med_epost_gaar_via_ao3_med_artsgruppe_11(monkeypatch):
+    ao3 = Mock(return_value={'success': True, 'published': True, 'count': 1, 'via': 'ao3'})
+    ao2 = Mock()
+    monkeypatch.setattr('server.send_via_ao3', ao3)
+    monkeypatch.setattr('server.post_with_curl', ao2)
+    monkeypatch.setattr('server._rate_ok', lambda *a: True)
+    h, n = _handler({'username': 'en@eksempel.no', 'password': 'pw', 'observations': [_funn()]})
+    h._client_ip = lambda: '1.2.3.4'
+    h._handle_pattedyr_send(n)
+    ao2.assert_not_called()
+    assert ao3.call_args.kwargs['artsgruppe'] == 11
+    assert h._send_json.call_args.args[0]['via'] == 'ao3'
+
+
+def test_ao3_prepare_bruker_pattedyrlister_og_sjekker_artsgruppe(monkeypatch):
+    from src import ao3_import
+    monkeypatch.setattr(ao3_import, '_ao3_art', lambda t: {'speciesGroupId': 11, 'vernacularName': {'name': 'Elg'}})
+    monkeypatch.setattr(ao3_import, '_verdilister_gruppe',
+                        lambda g: ({'hvilende': 5}, {}, {}, {'individer': 9}, {'viltkamera': 66}))
+    funn = _funn(species={'taxonId': 1, 'taxonName': 'elg'}, activity='Hvilende', unit='Individer',
+                 discoveryMethod='Viltkamera')
+    felter = ao3_import._prepare(funn, 11)
+    assert (felter['activityId'], felter['unitId'], felter['discoveryMethodId']) == (5, 9, 66)
+    import pytest
+    with pytest.raises(ao3_import._KanIkkeSende):
+        ao3_import._prepare(funn)  # som fugl: artsgruppen stemmer ikke

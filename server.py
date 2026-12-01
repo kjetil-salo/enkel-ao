@@ -2310,6 +2310,28 @@ class Handler(SimpleHTTPRequestHandler):
             return
         self._send_json({'former': {str(k): v for k, v in former.items()}})
 
+    def _pattedyr_send_via_ao3(self, epost, passord, observations):
+        """Pattedyr for e-postkontoer, der AO2-innloggingen avvises. Samme sperrer som /api/ao3-import."""
+        if not _rate_ok(_ao_login_hits, self._client_ip(), AO_LOGIN_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+            self._send_json({'success': False, 'code': 'ao3_manual'}, status=429)
+            return
+        konto = epost.casefold()
+        with _ao3_sending_laas:
+            sender_allerede = konto in _aktive_ao3_sendinger
+            if not sender_allerede:
+                _aktive_ao3_sendinger.add(konto)
+        if sender_allerede:
+            self._send_json({'success': False, 'code': 'ao3_unconfirmed'}, status=409)
+            return
+        try:
+            resultat = send_via_ao3(epost, passord, observations, artsgruppe=int(PATTEDYR_GRUPPE_ID))
+        finally:
+            with _ao3_sending_laas:
+                _aktive_ao3_sendinger.remove(konto)
+        logger.info('[PATTEDYR] AO3-sending: %s', 'publisert %d funn' % resultat['count']
+                    if resultat.get('success') else resultat.get('code'))
+        self._send_json(resultat)
+
     def _handle_pattedyr_send(self, lengde):
         """Send pattedyrfunn til AO (import + publisering), som /api/ao-import.
 
@@ -2325,7 +2347,10 @@ class Handler(SimpleHTTPRequestHandler):
         except (ValueError, TypeError, AttributeError):
             self._send_json({'success': False, 'error': 'Ugyldig forespørsel'}, status=400)
             return
-        if not login_token or not auth_cookie:
+        epost = str(data.get('username') or '').strip()
+        passord = data.get('password')
+        via_ao3 = (not login_token or not auth_cookie) and '@' in epost and isinstance(passord, str) and passord
+        if not via_ao3 and (not login_token or not auth_cookie):
             self._send_json({'success': False, 'needsLogin': True,
                              'error': 'Du må være innlogget på Artsobservasjoner'}, status=400)
             return
@@ -2336,6 +2361,10 @@ class Handler(SimpleHTTPRequestHandler):
         if any(o is None for o in observations):
             self._send_json({'success': False,
                              'error': 'Alle funn må ha art, egen privat lokalitet og tidspunkt'}, status=400)
+            return
+
+        if via_ao3:
+            self._pattedyr_send_via_ao3(epost, passord, observations)
             return
 
         logger.info(f'[PATTEDYR] Sender {len(observations)} funn til AO')

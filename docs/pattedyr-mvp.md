@@ -145,3 +145,21 @@ Codex gjennomgikk siden og fant 15 punkter. Alle er rettet:
 
 Ikke rettet, men kjent: i nettverksmodus «Offline» serverer service workeren fugleappen
 når man trykker på logoen, fordi pattedyrsiden bevisst ikke er cachet.
+
+## E-postkontoer (AO3)
+
+Noen brukere logger inn med e-post, og da avviser AO2-innloggingen (`/api/ao-login`) dem.
+Hovedappen sender da via AO3. Pattedyrsiden gjør det samme (fra 01.12.2026, etter
+feltmelding fra Espen):
+
+- **Lokalitetene** hentes med `fetchAndCachePrivateSites()`, som selv går via AO3 for
+  e-postkontoer. Før ble den bare kalt når AO2-innloggingen lyktes.
+- **Sending:** mangler AO2-sesjonen og brukernavnet er en e-post, sender klienten e-post og
+  passord til `/api/pattedyr/send`, som bruker `send_via_ao3(..., artsgruppe=11)`. Samme
+  hastighetsgrense og én sending om gangen per konto som `/api/ao3-import`. AO3 krever antall
+  på hvert funn; uten det sier siden fra før noe sendes.
+- `ao3_import.py`: `send_via_ao3()` og `_prepare()` har fått `artsgruppe` (standard 8, fugl).
+  For andre artsgrupper brukes `_verdilister_gruppe()` med enhet (`unitId`) og metode
+  (`discoveryMethodId`), feltnavn fra Espens PR #15. Fugleveien bruker `_verdilister()` uendret.
+- **Opprette lokalitet** krever fortsatt AO2. E-postkontoer får en forklaring.
+- **Ikke verifisert mot AO3** med ekte sending. Må testes med testkontoen før bruk.
