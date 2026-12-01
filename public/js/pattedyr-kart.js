@@ -11,6 +11,22 @@
 
 const FLISER = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
 
+/**
+ * Lokalitetene innen 100 km fra medianpunktet. Noen få lokaliteter langt unna (en tur
+ * nordpå, Svalbard) ville ellers zoomet kartet ut til hele landet.
+ */
+export function kjerneområde(sites) {
+  const median = vals => { const v = [...vals].sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const lat = median(sites.map(s => s.lat));
+  const lon = median(sites.map(s => s.lon));
+  const naer = sites.filter(s => {
+    const dLat = (s.lat - lat) * 111;
+    const dLon = (s.lon - lon) * 111 * Math.cos(lat * Math.PI / 180);
+    return Math.hypot(dLat, dLon) <= 100;
+  });
+  return naer.length ? naer : sites;
+}
+
 export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt, start = null }) {
   const L = window.L;
   if (!L) return null;
@@ -40,7 +56,7 @@ export function lagKart(element, { vedVelgLokalitet, vedNyttPunkt, start = null 
       // Uten GPS (eller før den svarer): vis egne lokaliteter i stedet for hele Norge
       if (!harZoomet && !harTilpasset && medKoordinater.length) {
         harTilpasset = true;
-        kart.fitBounds(medKoordinater.map(s => [s.lat, s.lon]), { padding: [30, 30], maxZoom: 14 });
+        kart.fitBounds(kjerneområde(medKoordinater).map(s => [s.lat, s.lon]), { padding: [30, 30], maxZoom: 14 });
       }
       for (const s of medKoordinater) {
         const valgt = String(s.id) === String(valgtId);

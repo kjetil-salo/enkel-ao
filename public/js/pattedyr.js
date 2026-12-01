@@ -14,7 +14,7 @@ import {
 } from './api.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKart } from './pattedyr-kart.js?v=p2'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKart } from './pattedyr-kart.js?v=p3'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';

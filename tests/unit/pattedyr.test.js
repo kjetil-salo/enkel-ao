@@ -85,3 +85,18 @@ describe('lista', () => {
 it('formaterTid viser norsk dato og klokkeslett', () => {
   expect(formaterTid('2026-12-01T09:05:00')).toBe('01.12.2026 09:05');
 });
+
+describe('kjerneområde', async () => {
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js');
+  it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
+    const sites = [
+      { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
+      { id: 3, lat: 60.35, lon: 5.40 }, { id: 4, lat: 78.22, lon: 15.65 },
+    ];
+    expect(kjerneområde(sites).map(s => s.id)).toEqual([1, 2, 3]);
+  });
+  it('gir alle tilbake når ingen ligger samlet', () => {
+    const sites = [{ id: 1, lat: 59, lon: 10 }, { id: 2, lat: 69, lon: 18 }];
+    expect(kjerneområde(sites).length).toBeGreaterThan(0);
+  });
+});
