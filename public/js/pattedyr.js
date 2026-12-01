@@ -12,7 +12,7 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js?v=v1.69.1';
+} from './api.js?v=v1.69.2';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
 import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md

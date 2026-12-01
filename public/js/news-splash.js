@@ -21,38 +21,34 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'november-2026-raskt-kart-v1',
+  id: 'desember-2026-pattedyr-og-ao-v1',
   items: [
     {
-      title: '⚡ Kartet er lynraskt',
-      body: 'Lokalitetene i kartet dukker nå opp nesten med en gang, i stedet for '
-        + 'at appen venter på svar fra Artsobservasjoner. Du merker det best der '
-        + 'det er mange lokaliteter tett, og ute i felt med dårlig dekning. '
-        + 'Dine egne lokaliteter kommer et øyeblikk etter.',
+      title: '🦦 Nå kan du rapportere pattedyr (beta)',
+      body: 'Oter i elva, mår over veien, hjort i lyngen? Trykk på fuglelogoen oppe til '
+        + 'venstre, så er du på pattedyrsiden. Funnene legges på dine egne private '
+        + 'lokaliteter, og du lager en ny rett i kartet. Laget av Espen og Kjetil i '
+        + 'samarbeid – si fra om noe skurrer.',
       image: {
-        src: '/img/nyhet-raskt-kart.jpg',
-        alt: 'Lista fyr i solnedgang, med skjermbilder fra appen limt inn: kartet med '
-          + 'lokaliteter på en mobil, en konvolutt med to uleste meldinger, toppmenyen '
-          + 'med ✉️ og lista «Tidligere sendt».',
+        src: '/img/nyhet-pattedyr.jpg',
+        alt: 'En person på huk ved en elvebredd i norsk skog registrerer et funn på '
+          + 'mobilen, mens en oter kikker opp av vannet.',
       },
     },
     {
-      title: '✉️ Meldinger fra Artsobservasjoner',
-      body: 'Får du en melding eller et driftsvarsel på Artsobservasjoner, viser '
-        + 'et ✉️ i toppen det. Du kan lese selve meldingen rett i appen, på den '
-        + 'nye siden «Artsobservasjoner» i ⋯-menyen. Der ser du også hvor mange '
-        + 'fuglearter du har registrert, totalt og i år.',
+      title: '📋 Se hvilke arter du har sett',
+      body: 'Under «Artsobservasjoner» i ⋯-menyen kan du nå trykke på artstallet ditt, '
+        + 'totalt eller i år, og bla gjennom artene. De sjeldne står i rødt.',
     },
     {
-      title: '📁 Knytt funn til et prosjekt',
-      body: 'Under «✎ Flere felt» kan du søke opp et prosjekt på Artsobservasjoner, '
-        + 'med dine egne øverst. Prosjektet huskes til neste funn, til du fjerner det.',
+      title: '🔔 Få beskjed når noen svarer deg (beta)',
+      body: 'Kommer det en melding eller et varsel på Artsobservasjoner, for eksempel et '
+        + 'bilde på funnet ditt, får du beskjed på telefonen. Slå det på under «Varsler» '
+        + 'i Innstillinger. På iPhone må appen ligge på hjemskjermen.',
     },
     {
-      title: '📤 «Tidligere sendt» er ryddigere',
-      body: 'Lista over det du har sendt er nå kompakt og samlet per sted. '
-        + 'Du kan rette kommentaren, slette egne funn, og fjerne deg selv som '
-        + 'medobservatør på funn andre har rapportert.',
+      title: '🔐 Sjeldnere utlogget',
+      body: 'Appen holder bedre på innloggingen, så du slipper å logge inn igjen like ofte.',
     },
   ],
 };
