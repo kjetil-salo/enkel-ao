@@ -21,18 +21,18 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-pattedyr-og-ao-v1',
+  id: 'desember-2026-pattedyr-og-ao-v2',
   items: [
     {
       title: '🦦 Nå kan du rapportere pattedyr (beta)',
-      body: 'Oter i elva, mår over veien, hjort i lyngen? Trykk på fuglelogoen oppe til '
+      body: 'Oter i fjæra, mår over veien, hjort i lyngen? Trykk på fuglelogoen oppe til '
         + 'venstre, så er du på pattedyrsiden. Funnene legges på dine egne private '
         + 'lokaliteter, og du lager en ny rett i kartet. Laget av Espen og Kjetil i '
         + 'samarbeid – si fra om noe skurrer.',
       image: {
-        src: '/img/nyhet-pattedyr.jpg',
-        alt: 'En person på huk ved en elvebredd i norsk skog registrerer et funn på '
-          + 'mobilen, mens en oter kikker opp av vannet.',
+        src: '/img/nyhet-pattedyr-kyst.jpg',
+        alt: 'En person på huk på svaberg ved sjøen registrerer et funn på mobilen, '
+          + 'mens en oter ligger på en tangdekt stein et stykke ute.',
       },
     },
     {
@@ -41,14 +41,14 @@ export const CURRENT_NEWS_SPLASH = {
         + 'totalt eller i år, og bla gjennom artene. De sjeldne står i rødt.',
     },
     {
-      title: '🔔 Få beskjed når noen svarer deg (beta)',
-      body: 'Kommer det en melding eller et varsel på Artsobservasjoner, for eksempel et '
-        + 'bilde på funnet ditt, får du beskjed på telefonen. Slå det på under «Varsler» '
-        + 'i Innstillinger. På iPhone må appen ligge på hjemskjermen.',
+      title: '🔔 Få beskjed når du får melding fra Artsobservasjoner (beta)',
+      body: 'Får du en melding eller et varsel fra Artsobservasjoner, sier telefonen fra, '
+        + 'også når appen er lukket. Slå det på under «Varsler» i Innstillinger. På iPhone '
+        + 'må appen ligge på hjemskjermen.',
     },
     {
-      title: '🔐 Sjeldnere utlogget',
-      body: 'Appen holder bedre på innloggingen, så du slipper å logge inn igjen like ofte.',
+      title: '⚡ Kjappere',
+      body: 'Appen snakker smidigere med Artsobservasjoner, så det meste går raskere.',
     },
   ],
 };
