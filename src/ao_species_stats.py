@@ -136,7 +136,26 @@ def hent_mine_artstall(login_token, auth_cookie, timeout=15):
 # og latinsk navn og datoen arten kom på lista. Aliaset står i lenka «Mine lister»
 # på /User/MyPages. Kartlagt 01.12.2026 med testkontoen, kun lesekall.
 
-_ALIAS_RE = re.compile(r'href="/List/Overview/AllSpecies/Totalt/([^"/]+)"')
+# Flere lenker på Mine sider bærer aliaset. «Mine lister» har et språkavhengig ord
+# (Totalt/Alle år) foran, så den alene var for skjør: den fant ikke aliaset på
+# eierens konto (feltfunnet 01.12.2026). Rekkefølgen er bare en prioritering.
+_ALIAS_RES = [
+    re.compile(r'''href=["']/List/Top/UserMonthList/([^/"']+)/'''),
+    re.compile(r'''href=["']/List/UserMonthYearOverview/([^/"']+)/'''),
+    re.compile(r'''href=["']/List/Top/UserAreaList/[^/"']+/([^/"']+)/'''),
+    re.compile(r'''href=["']/List/Overview/AllSpecies/[^/"']+/([^/"']+)["']'''),
+]
+
+
+def _finn_alias(html):
+    for regex in _ALIAS_RES:
+        treff = regex.search(html)
+        if treff:
+            return treff.group(1)
+    lenker = sorted(set(re.findall(r'''href=["'](/List/[^"']{0,80})''', html)))[:12]
+    logger.warning(f'[ARTSLISTE] Fant ikke aliaset. Liste-lenker på siden: '
+                   f'{[re.sub(r"/[^/]*$", "/…", l) for l in lenker]}')
+    return None
 _RAD_RE = re.compile(
     r"data-taxonid='(\d+)'.*?<strong>(.*?)</strong>.*?<i>(.*?)</i>.*?title='(\d{4}-\d{2}-\d{2})'",
     re.S,
@@ -170,13 +189,12 @@ def hent_mine_arter(login_token, auth_cookie, aar=None, timeout=20):
             side = client.get(f'{AO_BASE}/User/MyPages', headers=_HEADERS, follow_redirects=True)
             if _sesjon_dod(side):
                 return {'needsLogin': True}
-            alias = _ALIAS_RE.search(side.text)
+            alias = _finn_alias(side.text)
             if not alias:
-                logger.warning('[ARTSLISTE] Fant ikke aliaset på /User/MyPages')
                 return None
             periode = str(int(aar)) if aar else 'AllYears'
             url = (f'{AO_BASE}/List/Top/Species/Fugler/{periode}/AnyArea/AnyProvince/AnySite/'
-                   f'OrderByDate/Desc/{quote(alias.group(1), safe="-._~%")}')
+                   f'OrderByDate/Desc/{quote(alias, safe="-._~%")}')
             resp = client.get(url, headers=_HEADERS, follow_redirects=True)
             if _sesjon_dod(resp):
                 return {'needsLogin': True}
