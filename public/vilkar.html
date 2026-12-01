@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Vilkår og personvern – Enkel-AO</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+             background: var(--bg, #0f172a); color: var(--text, #e5e7eb); padding: 16px; margin: 0;
+             line-height: 1.55; }
+      .shell { max-width: 680px; margin: 0 auto; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+      h1 { font-size: 1.25rem; margin: 0; }
+      h2 { font-size: 1.02rem; margin: 26px 0 6px; }
+      p, li { font-size: 0.93rem; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      a { color: var(--accent, #3b82f6); }
+      .back-link { text-decoration: none; font-size: 0.9rem; }
+      .ingress { color: var(--muted, #9ca3af); font-size: 0.85rem; margin: 0 0 8px; }
+      .boks { background: rgba(255,255,255,0.04); border: 1px solid rgba(148,163,184,0.15);
+              border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+      footer { color: var(--muted, #9ca3af); font-size: 0.8rem; margin: 30px 0 12px; }
+      body.theme-light { background: #ffffff !important; color: #1a1a1a !important; }
+      body.theme-light .boks { background: #f8fafc !important; border-color: #e2e8f0 !important; }
+    </style>
+  </head>
+  <body>
+    <script src="/js/theme.js"></script>
+    <div class="shell">
+      <header>
+        <h1>Vilkår og personvern</h1>
+        <a href="/" class="back-link">← Tilbake</a>
+      </header>
+      <p class="ingress">Gjelder tjenesten på ao.efugl.no. Sist endret 30.11.2026.</p>
+
+      <div class="boks">
+        <strong>Kort fortalt:</strong> Enkel-AO er gratis og laget på fritiden.
+        Observasjonene dine ligger på telefonen din til du selv sender dem til Artsobservasjoner.
+        Serveren lagrer så lite som mulig, og det meste slettes av seg selv.
+      </div>
+
+      <h2>Hvem står bak</h2>
+      <p>
+        Enkel-AO er laget og drevet av Kjetil Salomonsen som et privat hobbyprosjekt, med kodebidrag
+        fra andre. Han er ansvarlig for personopplysningene tjenesten behandler.
+        Kontakt: <a href="mailto:k@vikebo.com">k@vikebo.com</a>.
+      </p>
+      <p>
+        Enkel-AO er <strong>ikke</strong> laget av eller tilknyttet Artsdatabanken eller
+        Artsobservasjoner.no. Appen bruker din egen AO-konto til å sende inn funnene dine.
+      </p>
+
+      <h2>Bruk av tjenesten</h2>
+      <ul>
+        <li>Tjenesten er gratis og leveres som den er, uten garanti for at den alltid virker.
+            Kontroller funnene dine på Artsobservasjoner.no etter innsending.</li>
+        <li>Det du sender til Artsobservasjoner, følger
+            <a href="https://www.artsobservasjoner.no" rel="noopener">Artsobservasjoners egne vilkår</a>.
+            Du er selv ansvarlig for at observasjonene er riktige.</li>
+        <li>Ikke bruk tjenesten til å belaste Artsobservasjoner eller andre med automatiserte
+            forespørsler.</li>
+        <li>Tjenesten kan endres eller legges ned. Store endringer varsles i appen.</li>
+      </ul>
+
+      <h2>Det som bare ligger på din enhet</h2>
+      <p>
+        Observasjonslista, innstillinger, sendt-logg, nedlastede kartområder og AO-innloggingen din
+        lagres i nettleseren på enheten din. Velger du å lagre passordet, lagres det bare der.
+        Serveren bruker det kun til selve innloggingen hos Artsobservasjoner og lagrer det ikke.
+        «Fjern innlogging» på profilsiden sletter det fra enheten.
+      </p>
+
+      <h2>Det serveren lagrer</h2>
+      <ul>
+        <li><strong>Bruksstatistikk:</strong> ved sidebesøk lagres IP-adresse, nettlesertype og en
+            tilfeldig enhets-ID, for å telle hvor mange som bruker appen. Ingen posisjon.
+            Lagres foreløpig uten fast slettetid.</li>
+        <li><strong>Tekniske logger:</strong> IP-adresse og AO-brukernavn eller -ID ved innlogging og feil,
+            brukt til feilsøking. Eldste logg overskrives fortløpende.</li>
+        <li><strong>Tilbakemeldinger:</strong> meldingen, e-post hvis du oppgir den, IP-adresse og
+            nettlesertype. Eieren får et varsel på e-post.</li>
+        <li><strong>Delte lister:</strong> observasjonene du deler, uten koordinater, og navnet du
+            velger. Har du ikke valgt et navn og AO-brukernavnet ditt er en e-postadresse,
+            brukes e-postadressen som navn på delingssiden. Slettes etter 14 dager, eller når du trekker delingen tilbake.</li>
+        <li><strong>Fellestur:</strong> turens navn, medobservatører og observasjoner, uten
+            koordinater. Slettes etter 48 timer.</li>
+        <li><strong>Overføring av arbeidsliste mellom enheter:</strong> en kopi av lista. Slettes
+            etter sju døgn, eller når du sletter den.</li>
+        <li><strong>Medobservatører:</strong> en sikkerhetskopi av lista din, knyttet til
+            AO-brukernavnet, slik at den ikke forsvinner ved ny installasjon.</li>
+        <li><strong>Varsler:</strong> en adresse fra nettleserens varseltjeneste, hvis du slår på
+            varsler. Slettes når du slår dem av.</li>
+        <li><strong>AO-sesjonen:</strong> innloggingsnøkkelen fra Artsobservasjoner brukes av
+            serveren for å sende og hente på dine vegne.</li>
+      </ul>
+      <p>Posisjonen din sendes til serveren for å finne stedsnavn og lokaliteter i nærheten,
+        men lagres ikke.</p>
+
+      <h2>Andre tjenester appen bruker</h2>
+      <ul>
+        <li><strong>Artsobservasjoner.no:</strong> innlogging, lokaliteter, arter og innsending.</li>
+        <li><strong>OpenStreetMap og Kartverket:</strong> kartbilder hentes direkte fra dem, og
+            stedsnavn slås opp hos OpenStreetMap via serveren.</li>
+        <li><strong>Cloudflare:</strong> all trafikk til ao.efugl.no går gjennom Cloudflare.</li>
+        <li><strong>unpkg og cdnjs:</strong> leverer kartbiblioteket.</li>
+        <li><strong>SMTP2GO:</strong> sender e-postvarselet om nye tilbakemeldinger.</li>
+      </ul>
+
+      <h2>Dine rettigheter</h2>
+      <p>
+        Du kan be om innsyn i eller sletting av det serveren har om deg, ved å skrive til
+        <a href="mailto:k@vikebo.com">k@vikebo.com</a>. Du kan også klage til
+        <a href="https://www.datatilsynet.no" rel="noopener">Datatilsynet</a>.
+      </p>
+
+      <h2>Kildekoden</h2>
+      <p>
+        Koden er fri under MIT-lisensen på
+        <a href="https://github.com/kjetil-salo/enkel-ao" rel="noopener">GitHub</a>.
+        Bygger du videre på den, blir jeg glad for en synlig «Basert på Enkel-AO av Kjetil Salomonsen»
+        og en melding om det. En fork som driftes offentlig, skal ikke kalle seg bare «Enkel-AO»,
+        slik at brukerne ser hvem som driver den.
+      </p>
+
+      <footer>© 2026 Kjetil Salomonsen</footer>
+    </div>
+  </body>
