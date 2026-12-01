@@ -598,8 +598,13 @@ def _full_relogin_uten_cache(user_id: str, login_token: str = None, username: st
     return None, rotated_login_token
 
 
-def handle_species_search(search_term, dont_include_sub='true', ao_base_url='https://www.artsobservasjoner.no'):
-    """Håndter søk etter arter via Artsobservasjoner.no."""
+def handle_species_search(search_term, dont_include_sub='true', ao_base_url='https://www.artsobservasjoner.no',
+                          species_group='8'):
+    """Håndter søk etter arter via Artsobservasjoner.no.
+
+    `species_group` er AOs artsgruppe-ID. Standard er fugler ('8'); pattedyrsiden
+    (/pattedyr.html) sender '11'. Hovedappen kaller alltid uten argumentet.
+    """
     if not search_term.strip():
         return []
 
@@ -609,7 +614,7 @@ def handle_species_search(search_term, dont_include_sub='true', ao_base_url='htt
         'returnformat': 'html',
         'onlyReportable': 'true',
         'dontIncludeSubSpecies': dont_include_sub,
-        'speciesGroup': '8',
+        'speciesGroup': str(species_group),
         'language': '4',
     }
     ao_url = ao_base_url + '/Taxon/PickerSearch?' + urlencode(query_params)

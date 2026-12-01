@@ -152,6 +152,8 @@ The `Handler` class routes requests:
     en uinnlogget resultatside uten `TotalPageCount` → permanent tom liste
   - Overstyringen av søkefelt er fail-closed (`_override` kaster ved ukjent feltnavn) —
     ellers ville en AO-endring gitt feil filtrerte funn helt uten feilmelding
+  - **Bare fugl** (v1.67.0): søket setter AOs artsgruppefelt (`SpeciesGroup=8`), så pattedyr
+    sendt fra `/pattedyr.html` ikke dukker opp i «Tidligere sendt». `fetch_raw_row` filtrerer ikke
   - Svarer `{sightings, total, truncated}`. Uinnlogget eller AO-feil → tom liste, 200
   - Full kartlegging: `docs/ao-mine-funn-api.md`. Oversikt over hele funksjonen,
     inkludert hva som gikk galt underveis: `docs/bilder-i-etterkant.md`
@@ -245,6 +247,12 @@ The `Handler` class routes requests:
     `index.html`, der sorteringen manglet (rettet i v1.63.1). Server-synken i
     `storage.js` dekker uansett begge de reelle inngangene; `medobs.html` sin kopi
     er ufarlig, ubrukt duplisert kode — rør den gjerne, men den trengs ikke
+- `/api/pattedyr/arter` (GET), `/api/pattedyr/former` (GET, polygon/radius for egne lokaliteter
+  fra AO3 ByBoundingBox) og `/api/pattedyr/send` (POST) → pattedyr-MVP-en på `/pattedyr.html`
+  (v1.67.0). Bevisst frakoblet hovedappen: egen side, egen liste (`pattedyr_obs_v1`), ikke i SW,
+  ingen offline. Inngang: trykk på fuglelogoen oppe til venstre. Kun egne private lokaliteter
+  (AO tillater allmenne lokaliteter bare for fugl). Hovedappens kode har kun fått artsgruppe som
+  valgfri parameter med `'8'` som standard. Se `docs/pattedyr-mvp.md`
 - `/api/logview` (POST) → logs page views to Supabase
 - `/api/feedback` (POST) → tar imot brukertilbakemelding (feil/ønske/annet) uten innlogging
   - Lagrer i `src/feedback_store.py` (SQLite), genererer saksnummer `AO-XXXXX`
@@ -367,7 +375,11 @@ Pure ES6 modules with no framework:
   - `createAoSite()` legger den nye lokasjonen rett inn i `ao_private_sites`-cachen (localStorage,
     24t TTL) fra opprettelsessvaret — IKKE via refetch fra AO (unngår en read-after-write-avhengighet
     mot AOs API). Uten dette var nyopprettede private lokasjoner usynlige i «Velg lokasjon» i opptil
-    et døgn, siden cachen ellers kun fornyes ved innlogging eller når den tilfeldigvis er tom (v1.53.0)
+    et døgn, siden cachen ellers kun fornyes ved innlogging eller når den tilfeldigvis er tom (v1.53.0).
+    Var cachen tom eller utløpt FØR opprettingen, hentes hele lista først (v1.67.1). Ellers ble en
+    «fersk» liste med bare den nye lagret, og brukeren så én av sine lokaliteter i et døgn. Feiler
+    hentingen, lagres lista med `ufullstendig: true`, som `hasFreshPrivateSitesCache()` aldri
+    regner som fersk
   - `hasFreshPrivateSitesCache()` (v1.53.20) — brukes av `ensureAoTokens()` (og av `main.js` ved
     sideinnlasting) i stedet for `getCachedPrivateSites().length === 0` for å avgjøre om
     `fetchAndCachePrivateSites()` trengs. `.length === 0` klarte ikke å skille «aldri hentet» fra

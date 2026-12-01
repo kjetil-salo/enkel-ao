@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pattedyr (beta) – Enkel-AO</title>
+    <link rel="icon" href="/img/pattedyr-logo.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="style.css?v=v1.67.1" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!--
+      Pattedyr (MVP). Frakoblet fra hovedappen med vilje: egen liste, egne API-ruter,
+      ikke i service workeren og ingen offline. Se docs/pattedyr-mvp.md.
+    -->
+    <style>
+      body { --pd-lenke: #60a5fa; --pd-kant: rgba(148,163,184,0.35); --pd-dempet: #94a3b8;
+        --pd-beta-bg: rgba(245,158,11,0.2); --pd-beta: #fbbf24; --pd-feil: #fbbf24;
+        margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: radial-gradient(circle at top, #1f2937 0, #020617 55%); color: var(--text, #e5e7eb); padding: 6px 0 24px; }
+      /* Lyst tema: mørkere aksent og tydeligere kanter for kontrast mot hvitt (WCAG AA) */
+      body.theme-light { --pd-lenke: #1d4ed8; --pd-kant: #94a3b8; --pd-dempet: #475569;
+        --pd-beta-bg: #fef3c7; --pd-beta: #92400e; --pd-feil: #92400e;
+        background: #fff !important; color: #1a1a1a !important; }
+      .pd-kort { max-width: 680px; width: calc(100% - 32px); margin: 16px auto 0; padding: 20px 18px;
+        background: linear-gradient(145deg, rgba(15,23,42,0.96), rgba(15,23,42,0.92)); border-radius: 10px;
+        border: 1px solid rgba(148,163,184,0.12); box-shadow: 0 12px 28px rgba(15,23,42,0.72); box-sizing: border-box; }
+      body.theme-light .pd-kort { background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+      a { color: var(--pd-lenke); }
+      :focus-visible { outline: 2px solid var(--pd-lenke); outline-offset: 2px; }
+      .pd-topp { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .pd-topp h1 { margin: 0; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+      /* Logoen er 28 px, men treffflaten 44 px (padding + negativ marg flytter ingenting) */
+      .pd-logo-lenke { display: flex; padding: 8px; margin: -8px; border-radius: 10px; }
+      .pd-logo { width: 28px; height: 28px; border-radius: 6px; display: block; }
+      .pd-tilbake { text-decoration: none; padding: 12px; margin: -12px -12px -12px 0; }
+      .pd-beta { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--pd-beta-bg); color: var(--pd-beta); }
+      .pd-info { font-size: 0.85rem; color: var(--pd-dempet); margin: 8px 0 0; }
+      h2 { font-size: 1rem; margin: 0 0 10px; }
+      label { display: block; font-size: 0.85rem; margin: 12px 0 4px; color: var(--pd-dempet); }
+      input, select, textarea { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border-radius: 8px;
+        border: 1px solid var(--pd-kant); background: rgba(2,6,23,0.6); color: inherit; min-height: 44px; }
+      body.theme-light input, body.theme-light select, body.theme-light textarea { background: #fff; }
+      [aria-invalid="true"] { border-color: var(--pd-feil); border-width: 2px; }
+      .pd-rad { display: flex; gap: 10px; align-items: flex-end; }
+      .pd-rad > div { flex: 1; min-width: 0; }
+      button { font-size: 16px; min-height: 44px; border-radius: 8px; border: none; cursor: pointer; padding: 10px 14px; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .pd-primær { width: 100%; margin-top: 16px; background: #2563eb; color: #fff; font-weight: 600; }
+      .pd-sekundær { background: rgba(148,163,184,0.18); color: inherit; }
+      body.theme-light .pd-sekundær { background: #e2e8f0; }
+      .pd-lenkeknapp { background: none; color: var(--pd-lenke); padding: 10px 0; text-decoration: underline; }
+      #pd-art-treff { list-style: none; margin: 4px 0 0; padding: 0; }
+      #pd-art-treff button { width: 100%; text-align: left; background: rgba(148,163,184,0.12); color: inherit; margin-bottom: 4px; }
+      body.theme-light #pd-art-treff button { background: #f1f5f9; }
+      details { margin-top: 10px; }
+      summary { cursor: pointer; font-size: 0.95rem; color: var(--pd-lenke); min-height: 44px; display: flex; align-items: center; gap: 6px; }
+      #pd-liste { list-style: none; margin: 0; padding: 0; }
+      #pd-liste li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+        padding: 10px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
+      .pd-detalj { font-size: 0.82rem; color: var(--pd-dempet); margin-top: 2px; }
+      .pd-uavklart { font-size: 0.82rem; color: var(--pd-feil); margin-top: 2px; font-weight: 600; }
+      .pd-slett { background: transparent; color: var(--pd-dempet); min-width: 44px; }
+      .pd-tomt { color: var(--pd-dempet); font-size: 0.9rem; }
+      .pd-feltmelding { font-size: 0.85rem; margin: 6px 0 0; }
+      .pd-feltmelding.pd-feil { color: var(--pd-feil); font-weight: 600; }
+      .pd-melding { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; }
+      .pd-melding-ok { background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.5); }
+      .pd-melding-feil { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.5); }
+      .pd-melding-info { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.4); }
+      #pd-antall { width: 100%; max-width: none; border-radius: 8px; }
+      .pd-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px;
+        border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pd-spinn 0.8s linear infinite; }
+      @keyframes pd-spinn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .pd-spinner { animation: none; } }
+      .pd-kv { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #020617; }
+      body.theme-light .pd-kv { background: #fff; }
+      .pd-kv-topp { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: rgba(15,23,42,0.97); }
+      body.theme-light .pd-kv-topp { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+      .pd-kv-status { font-size: 0.8rem; color: var(--pd-dempet); margin-top: 2px; }
+      #pd-kart { flex: 1; }
+      .pd-kv-knapp { position: absolute; z-index: 1001; width: 52px; height: 52px; border-radius: 50%;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.35); padding: 0; display: flex; align-items: center; justify-content: center; }
+      .pd-kv-gps { right: 14px; bottom: calc(92px + env(safe-area-inset-bottom)); background: #fff; color: #1d4ed8; }
+      .pd-kv-fab { right: 14px; bottom: calc(24px + env(safe-area-inset-bottom)); background: #2563eb; color: #fff; font-size: 2rem; }
+      .pd-kv-hint { position: absolute; z-index: 1001; left: 50%; transform: translateX(-50%); top: 80px;
+        background: rgba(15,23,42,0.92); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; max-width: 85%; text-align: center; }
+      .pd-kv-panel { position: absolute; z-index: 1002; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+        background: #0f172a; border-top: 1px solid var(--pd-kant); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,0.4); }
+      body.theme-light .pd-kv-panel { background: #fff; }
+      .pd-navn { font-size: 0.75rem; font-weight: 600; padding: 1px 5px; }
+      .pd-popup-velg { margin-top: 8px; width: 100%; background: #2563eb; color: #fff; font-weight: 600; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <script src="/js/theme.js"></script>
+    <div id="pattedyr-app">
+      <div class="pd-kort">
+        <div class="pd-topp">
+          <h1>
+            <a href="/" class="pd-logo-lenke" title="Tilbake til fugl" aria-label="Tilbake til fugl"><img src="/img/pattedyr-logo.png" alt="" width="28" height="28" class="pd-logo"></a>
+            Pattedyr <span class="pd-beta">BETA</span>
+          </h1>
+          <a href="/" class="pd-tilbake">← Fugl</a>
+        </div>
+        <p class="pd-info">
+          En enkel side for å rapportere pattedyr til Artsobservasjoner. Pattedyr kan bare
+          rapporteres på dine egne private lokaliteter. Siden krever nett.
+        </p>
+        <p id="pd-konto" class="pd-info" hidden>Innlogget på Artsobservasjoner som <strong id="pd-konto-navn"></strong>. <a href="/profil.html">Endre</a></p>
+      </div>
+
+      <div id="pd-ikke-innlogget" class="pd-kort" hidden>
+        <p>Du må være logget inn på Artsobservasjoner for å rapportere pattedyr.</p>
+        <p><a href="/profil.html">Logg inn på profilsiden →</a></p>
+      </div>
+
+      <div id="pd-innhold">
+        <form id="pd-skjema" class="pd-kort" autocomplete="off" novalidate>
+          <h2>Nytt funn</h2>
+
+          <label for="pd-art">Art</label>
+          <input id="pd-art" type="search" placeholder="Søk, f.eks. rådyr eller elg"
+            aria-controls="pd-art-treff" aria-describedby="pd-art-status" />
+          <p id="pd-art-status" class="pd-feltmelding pd-info" aria-live="polite"></p>
+          <ul id="pd-art-treff" aria-label="Treff i artssøket"></ul>
+
+          <label for="pd-lokalitet">Lokalitet</label>
+          <div class="pd-rad">
+            <div><select id="pd-lokalitet" aria-describedby="pd-lok-status"></select></div>
+            <button type="button" id="pd-apne-kart" class="pd-sekundær">🗺️ Kart</button>
+          </div>
+          <p id="pd-lok-status" class="pd-feltmelding pd-info" aria-live="polite"></p>
+          <button type="button" id="pd-lok-prov-igjen" class="pd-lenkeknapp" hidden>Prøv å hente lokalitetene igjen</button>
+
+          <label for="pd-tid">Dato og tid</label>
+          <input id="pd-tid" type="datetime-local" aria-describedby="pd-tid-info" />
+          <p id="pd-tid-info" class="pd-feltmelding pd-info">Følger klokka til du endrer den.</p>
+
+          <div class="pd-rad">
+            <div>
+              <label for="pd-antall">Antall (tomt = ukjent)</label>
+              <input id="pd-antall" type="number" min="1" step="1" inputmode="numeric" value="1" />
+            </div>
+            <div>
+              <label for="pd-enhet">Enhet</label>
+              <select id="pd-enhet"></select>
+            </div>
+          </div>
+
+          <label for="pd-aktivitet">Aktivitet</label>
+          <select id="pd-aktivitet"></select>
+
+          <label for="pd-metode">Metode</label>
+          <select id="pd-metode"></select>
+
+          <label for="pd-kommentar">Kommentar (synlig for alle)</label>
+          <textarea id="pd-kommentar" rows="2" maxlength="1000"></textarea>
+
+          <button type="submit" id="pd-legg-til" class="pd-primær">Legg til i lista</button>
+          <div id="pd-skjema-melding" role="status" aria-live="polite" hidden></div>
+        </form>
+
+        <div class="pd-kort" id="pd-liste-kort">
+          <h2>Funn som ikke er sendt <span id="pd-antall-funn"></span></h2>
+          <ul id="pd-liste"></ul>
+          <div id="pd-liste-melding" role="status" aria-live="polite" hidden></div>
+          <div id="pd-send-bekreft" hidden>
+            <p class="pd-info" id="pd-send-bekreft-tekst">Funnene blir publisert på Artsobservasjoner. Lista tømmes etterpå.</p>
+            <button type="button" id="pd-send-avbryt" class="pd-sekundær">Avbryt</button>
+          </div>
+          <button type="button" id="pd-send" class="pd-primær" disabled>Send til Artsobservasjoner</button>
+          <div id="pd-send-status" role="status" aria-live="polite" hidden></div>
+        </div>
+      </div>
+    </div>
+    <!-- Fullskjermkart, samme mønster som fuglekartet (map.html): lokaliteter for utsnittet
+         hentes fra AO, trykk + «Velg», og «+» plasserer en ny lokalitet. -->
+    <div id="pd-kartvisning" class="pd-kv" role="dialog" aria-modal="true" aria-labelledby="pd-kv-tittel" hidden>
+      <div class="pd-kv-topp">
+        <div>
+          <strong id="pd-kv-tittel">Velg lokalitet for pattedyr</strong>
+          <div id="pd-kv-status" class="pd-kv-status" aria-live="polite"></div>
+        </div>
+        <button type="button" id="pd-kv-lukk" class="pd-sekundær">Lukk</button>
+      </div>
+      <div id="pd-kart"></div>
+      <button type="button" id="pd-kv-gps" class="pd-kv-knapp pd-kv-gps" aria-label="Vis der jeg er" title="Vis der jeg er"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></button>
+      <button type="button" id="pd-kv-ny" class="pd-kv-knapp pd-kv-fab" aria-label="Ny lokalitet" title="Ny lokalitet"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div id="pd-kv-hint" class="pd-kv-hint" hidden>Trykk der lokaliteten skal ligge, eller dra nålen.</div>
+      <div id="pd-kv-panel" class="pd-kv-panel" hidden>
+        <h3 style="margin:0 0 4px;font-size:1rem;">Ny privat lokalitet</h3>
+        <label for="pd-ny-lok-navn">Navn</label>
+        <input id="pd-ny-lok-navn" type="text" placeholder="f.eks. Myra bak hytta" maxlength="100" enterkeyhint="done" />
+        <label for="pd-ny-lok-noyaktighet">Nøyaktighet</label>
+        <select id="pd-ny-lok-noyaktighet">
+          <option value="25">25 m</option>
+          <option value="50" selected>50 m</option>
+          <option value="100">100 m</option>
+          <option value="250">250 m</option>
+          <option value="500">500 m</option>
+        </select>
+        <p id="pd-ny-lok-info" class="pd-feltmelding pd-info" aria-live="polite"></p>
+        <div class="pd-rad" style="margin-top:8px;">
+          <div><button type="button" id="pd-ny-lok-avbryt" class="pd-sekundær" style="width:100%;">Avbryt</button></div>
+          <div><button type="button" id="pd-ny-lok-knapp" class="pd-primær" style="margin:0;">Opprett</button></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script type="module" src="/js/pattedyr.js?v=p11"></script>
+  </body>
+</html>

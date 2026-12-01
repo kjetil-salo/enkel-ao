@@ -125,8 +125,9 @@ export function hasFreshPrivateSitesCache() {
   try {
     const item = localStorage.getItem(PRIVATE_SITES_KEY);
     if (!item) return false;
-    const { ts, sites, konto } = JSON.parse(item);
+    const { ts, sites, konto, ufullstendig } = JSON.parse(item);
     if (konto && !sammeKontoKontekst(konto)) return false;
+    if (ufullstendig) return false;
     const tomCache = !Array.isArray(sites) || sites.length === 0;
     const levetid = tomCache ? PRIVATE_SITES_EMPTY_TTL : PRIVATE_SITES_TTL;
     return Date.now() - ts <= levetid;
@@ -139,9 +140,13 @@ export function hasFreshPrivateSitesCache() {
  * Hent og cache alle brukerens private lokasjoner fra AO
  * Kjøres i bakgrunnen etter innlogging
  */
-export function lagrePrivateAoLokaliteter(sites, via) {
+export function lagrePrivateAoLokaliteter(sites, via, { ufullstendig = false } = {}) {
   if (via === 'ao3') sites = sites.map(site => ({ ...site, fraAo3: true }));
-  localStorage.setItem(PRIVATE_SITES_KEY, JSON.stringify({ ts: Date.now(), sites, konto: kontoKontekst() }));
+  const innslag = { ts: Date.now(), sites, konto: kontoKontekst() };
+  // En ufullstendig liste (se createAoSite) skal brukes, men aldri regnes som fersk,
+  // ellers hentes resten av lokalitetene ikke før om et døgn.
+  if (ufullstendig) innslag.ufullstendig = true;
+  localStorage.setItem(PRIVATE_SITES_KEY, JSON.stringify(innslag));
 }
 
 /**
@@ -677,6 +682,10 @@ export async function createAoSite(name, lat, lon, accuracy) {
     return { success: false, message: 'Ikke innlogget på AO' };
   }
 
+  // Må leses FØR opprettingen: var lista over egne lokaliteter tom eller utløpt, er det
+  // ikke nok å legge den nye inn foran «det som finnes» (se under).
+  const haddeFerskListe = hasFreshPrivateSitesCache();
+
   const resp = await fetch('/api/ao-create-site', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -700,11 +709,18 @@ export async function createAoSite(name, lat, lon, accuracy) {
   // Legger til lokalt fra det vi allerede vet (unngår en runde-tripp mot
   // AOs read-endepunkt rett etter en write — et refetch her kunne i verste
   // fall komme tilbake uten den splitter nye siden og stille la bugen bestå).
+  //
+  // Var lista tom eller utløpt FØR opprettingen, ga «legg til foran det som finnes» en
+  // liste med bare den nye lokaliteten, lagret som fersk i 24 timer. Brukeren så da bare
+  // én av sine lokaliteter (feltmelding fra pattedyrsiden 01.12.2026). Da hentes hele
+  // lista først, og den nye legges til uansett (dekker en eventuell forsinkelse hos AO).
+  // Feiler hentingen, lagres lista som ufullstendig, så den hentes på nytt neste gang.
   if (data.success && data.siteId) {
     try {
-      const existing = getCachedPrivateSites().filter(s => s.id !== data.siteId);
       const newSite = { id: data.siteId, name: data.siteName || name, lat, lon, acc: accuracy };
-      lagrePrivateAoLokaliteter([newSite, ...existing]);
+      const komplett = haddeFerskListe || await fetchAndCachePrivateSites();
+      const existing = getCachedPrivateSites().filter(s => s.id !== data.siteId);
+      lagrePrivateAoLokaliteter([newSite, ...existing], undefined, { ufullstendig: !komplett });
     } catch (e) {
       // localStorage utilgjengelig — ikke kritisk, tas igjen ved neste normale refresh
     }

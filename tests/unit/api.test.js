@@ -433,6 +433,36 @@ describe('createAoSite', () => {
     ]);
   });
 
+  it('henter hele lista først når den var tom eller utløpt, i stedet for å lagre bare den nye', async () => {
+    // Feltmelding 01.12.2026: telefonen viste bare lokaliteten som nettopp ble laget.
+    store.ao_tokens = JSON.stringify({ loginToken: 'abc', authCookie: 'xyz' });
+    store.ao_username = 'meg';
+    store.ao_password = 'hemmelig';
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ success: true, siteId: 999, siteName: 'Ny plass' }) })
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ sites: [{ id: 1, name: 'Gammel plass', lat: 60, lon: 5, acc: 50 }] }) });
+
+    await createAoSite('Ny plass', 60.1, 5.2, 100);
+
+    const cached = JSON.parse(store.ao_private_sites);
+    expect(cached.sites.map(s => s.id)).toEqual([999, 1]);
+    expect(cached.ufullstendig).toBeUndefined();
+    expect(hasFreshPrivateSitesCache()).toBe(true);
+  });
+
+  it('lagrer den nye som ufullstendig liste når hele lista ikke kunne hentes', async () => {
+    store.ao_tokens = JSON.stringify({ loginToken: 'abc', authCookie: 'xyz' });
+    store.ao_username = 'meg';
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ success: true, siteId: 999, siteName: 'Ny plass' }) })
+      .mockRejectedValue(new Error('nett nede'));
+
+    await createAoSite('Ny plass', 60.1, 5.2, 100);
+
+    expect(getCachedPrivateSites().map(s => s.id)).toEqual([999]);
+    expect(hasFreshPrivateSitesCache()).toBe(false);
+  });
+
   it('should not touch the private-sites cache when creation fails', async () => {
     store.ao_tokens = JSON.stringify({ loginToken: 'abc', authCookie: 'xyz' });
 

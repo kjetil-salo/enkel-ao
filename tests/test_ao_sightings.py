@@ -317,6 +317,9 @@ def test_fetch_my_sightings_normal_vei(monkeypatch):
     assert 'MyObservedSightings=true' in body
     assert 'MyReportedSightings=false' in body
     assert 'LastNumberOfDays=7' in body
+    # Bare fugl: pattedyr fra pattedyrsiden skal ikke dukke opp i «Tidligere sendt»
+    from urllib.parse import parse_qs
+    assert parse_qs(body)[KRIT + 'SpeciesGroup'] == ['8']
 
     # Grid-kallet må ha med TotalPageCount — uten den svarer AO HTTP 500
     grid_url = client.post.call_args_list[1].args[0]
