@@ -251,3 +251,10 @@ def test_ao3_prepare_bruker_pattedyrlister_og_sjekker_artsgruppe(monkeypatch):
     import pytest
     with pytest.raises(ao3_import._KanIkkeSende):
         ao3_import._prepare(funn)  # som fugl: artsgruppen stemmer ikke
+
+
+def test_logoen_pa_forsiden_lenker_til_pattedyrsiden():
+    # Lenken forsvant stille i en fletting (v1.69.0). Den er eneste vei inn til pattedyr.
+    from pathlib import Path
+    html = (Path(__file__).resolve().parent.parent / 'public' / 'index.html').read_text(encoding='utf-8')
+    assert 'href="/pattedyr.html"' in html
