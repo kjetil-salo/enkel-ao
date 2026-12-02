@@ -21,24 +21,25 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-pattedyr-og-ao-v2',
+  id: 'desember-2026-pattedyr-og-ao-v3',
   items: [
+    {
+      title: '🏆 Se dine sjeldneste arter',
+      body: 'Under «Artsobservasjoner» i ⋯-menyen trykker du på artstallet ditt, totalt '
+        + 'eller i år. Velg «Sjeldneste først», så står perlene dine øverst, med hvor få '
+        + 'funn arten har i Norge. De sjeldne står i rødt.',
+      image: {
+        src: '/img/nyhet-sjeldne-arter.jpg',
+        alt: 'En fotograf med telelinse på svaberg tar bilde av en oter på en tangstein '
+          + 'like ved. Under: lista «Mine fuglearter» sortert med sjeldneste først.',
+      },
+    },
     {
       title: '🦦 Nå kan du rapportere pattedyr (beta)',
       body: 'Oter i fjæra, mår over veien, hjort i lyngen? Trykk på fuglelogoen oppe til '
         + 'venstre, så er du på pattedyrsiden. Funnene legges på dine egne private '
         + 'lokaliteter, og du lager en ny rett i kartet. Laget av Espen og Kjetil i '
         + 'samarbeid – si fra om noe skurrer.',
-      image: {
-        src: '/img/nyhet-pattedyr-kyst.jpg',
-        alt: 'En person på huk på svaberg ved sjøen registrerer et funn på mobilen, '
-          + 'mens en oter ligger på en tangdekt stein et stykke ute.',
-      },
-    },
-    {
-      title: '📋 Se hvilke arter du har sett',
-      body: 'Under «Artsobservasjoner» i ⋯-menyen kan du nå trykke på artstallet ditt, '
-        + 'totalt eller i år, og bla gjennom artene. De sjeldne står i rødt.',
     },
     {
       title: '🔔 Få beskjed når du får melding fra Artsobservasjoner (beta)',
