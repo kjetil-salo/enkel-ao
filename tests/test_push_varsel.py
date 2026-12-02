@@ -279,7 +279,7 @@ def test_send_til_kan_dekrypteres_av_mottakeren(monkeypatch, tmp_path):
     h = {k.lower(): v for k, v in mottatt['headers'].items()}
     assert h['content-encoding'] == 'aes128gcm'
     assert h['ttl'] == str(push_varsel.PUSH_TTL_SEK)
-    assert h['urgency'] == 'low'
+    assert h['urgency'] == 'normal'
 
     # Innholdet kan dekrypteres med nettleserens private nøkkel
     klartekst = http_ece.decrypt(mottatt['body'], private_key=klient, auth_secret=auth, version='aes128gcm')

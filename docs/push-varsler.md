@@ -38,7 +38,9 @@ og foreløpig bare om nyheter.
 - `pywebpush` står for kryptering (aes128gcm) og VAPID-signering. Den er
   verifisert ende-til-ende i `tests/test_push_varsel.py`: en simulert nettleser
   dekrypterer det som kommer fram og sjekker signaturen.
-- Utsendingen bruker `TTL` på 3 døgn og `Urgency: low`. En nyhet haster ikke.
+- Utsendingen bruker `TTL` på 3 døgn og `Urgency: normal`. Med `low` holdt Apple
+  varselet tilbake (målt 02.12.2026). Etter RFC 8030 kan et `low`-varsel vente til
+  telefonen lader eller er på wifi, og da kommer en nyhet fram for sent.
 - Svarer push-tjenesten 404 eller 410, er abonnementet avsluttet av
   nettleseren, og raden slettes.
 

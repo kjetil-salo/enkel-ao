@@ -264,14 +264,17 @@ def lag_melding(tittel, tekst, url='/', tag='nyheter'):
     return {'title': tittel, 'body': tekst, 'url': url or '/', 'tag': tag or 'nyheter'}
 
 
-def send_til(abonnementer, melding, ttl=PUSH_TTL_SEK, urgency='low'):
+def send_til(abonnementer, melding, ttl=PUSH_TTL_SEK, urgency='normal'):
     """
     Send `melding` til hvert abonnement. Abonnementer push-tjenesten svarer
     404/410 på er avsluttet av nettleseren, og slettes. Returnerer
     `{'sendt': n, 'fjernet': n, 'feilet': n}`.
 
-    Standard er nyhetsinnstillingene. Meldingsvakten sender med kortere levetid
-    og `Urgency: normal`.
+    Standard er nyhetsinnstillingene. Meldingsvakten sender med kortere levetid.
+
+    `Urgency: normal`, ikke `low`: med `low` holdt Apple nyhetsvarselet tilbake
+    (målt 02.12.2026). Etter RFC 8030 betyr `low` at varselet kan vente til
+    telefonen lader eller er på wifi.
     """
     from pywebpush import WebPushException, webpush
 
