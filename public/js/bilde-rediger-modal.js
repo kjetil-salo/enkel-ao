@@ -14,6 +14,7 @@
 // Versjonert: `settZoom`/`vedVisningsendring` er nye i v1.59.9, og en cachet
 // gammel bilde-editor.js ville gitt TypeError i det zoomknappen brukes.
 import { lagBildeEditor } from './bilde-editor.js?v=v1.74.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 // Samme kvalitet som photo-picker.js bruker på et nyvalgt bilde, så en tur innom
 // redigeringen ikke er et skjult kvalitetstap for den som bare ville beskjære.
@@ -28,31 +29,30 @@ function bygg() {
   lag.id = 'bilde-rediger-lag';
   lag.hidden = true;
   lag.innerHTML = `
-    <div class="brl-kort" role="dialog" aria-modal="true" aria-label="Beskjær og juster bilde">
+    <div class="brl-kort" role="dialog" aria-modal="true" aria-label="${t('photo_editor.dialog_aria')}">
       <div class="brl-topp">
-        <strong>Beskjær og juster</strong>
-        <button type="button" class="brl-lukk" data-brl="avbryt" aria-label="Lukk">×</button>
+        <strong>${t('photo_editor.title')}</strong>
+        <button type="button" class="brl-lukk" data-brl="avbryt" aria-label="${t('common.close')}">×</button>
       </div>
       <div class="brl-lerret"><canvas data-brl="lerret"></canvas></div>
-      <p class="brl-hint">Dra i hjørnene for å beskjære, eller inni for å flytte utsnittet.
-        Visningen zoomer inn på utsnittet når du slipper.</p>
+      <p class="brl-hint">${t('sendt.bm_crop_hint')}</p>
       <div class="brl-skyv">
-        <label for="brl-eksponering">Eksponering</label>
+        <label for="brl-eksponering">${t('sendt.bm_exposure')}</label>
         <input type="range" id="brl-eksponering" data-brl="eksponering"
                min="-100" max="100" value="0" step="5" />
         <output data-brl="eksponering-verdi" for="brl-eksponering">0</output>
-        <label for="brl-skygger">Mørke partier</label>
+        <label for="brl-skygger">${t('sendt.bm_shadows')}</label>
         <input type="range" id="brl-skygger" data-brl="skygger"
                min="0" max="100" value="0" step="5" />
         <output data-brl="skygger-verdi" for="brl-skygger">0</output>
       </div>
       <div class="brl-verktoy">
-        <button type="button" class="btn-ghost" data-brl="zoom" hidden>⤢ Vis hele bildet</button>
-        <button type="button" class="btn-ghost" data-brl="nullstill">↺ Tilbakestill</button>
+        <button type="button" class="btn-ghost" data-brl="zoom" hidden>${t('sendt.view_full_image')}</button>
+        <button type="button" class="btn-ghost" data-brl="nullstill">${t('sendt.reset_image')}</button>
       </div>
       <div class="brl-bunn">
-        <button type="button" class="btn-ghost" data-brl="avbryt">Avbryt</button>
-        <button type="button" class="brl-primar" data-brl="bruk">Bruk bildet</button>
+        <button type="button" class="btn-ghost" data-brl="avbryt">${t('common.cancel')}</button>
+        <button type="button" class="brl-primar" data-brl="bruk">${t('photo_editor.use_photo')}</button>
       </div>
     </div>`;
   document.body.appendChild(lag);
@@ -71,7 +71,7 @@ function bygg() {
   // når editoren zoomer av seg selv etter et dra.
   editor.vedVisningsendring(({ zoomet, kanZoome }) => {
     zoomKnapp.hidden = !kanZoome;
-    zoomKnapp.textContent = zoomet ? '⤢ Vis hele bildet' : '🔍 Zoom til utsnitt';
+    zoomKnapp.textContent = zoomet ? t('sendt.view_full_image') : t('sendt.bm_zoom_crop');
     zoomKnapp.dataset.zoomet = zoomet ? '1' : '';
   });
 
