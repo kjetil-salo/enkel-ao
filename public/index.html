@@ -336,9 +336,9 @@
           <div class="status-row" style="display:none;">
             <div class="status-left">
               <span class="status-dot" id="status-dot"></span>
-              <span id="status-text">Klar for søk</span>
+              <span id="status-text" data-i18n="species.ready">Klar for søk</span>
             </div>
-            <div class="badge" id="result-count">0 treff</div>
+            <div class="badge" id="result-count" data-i18n="index.hits_zero">0 treff</div>
           </div>
 
           <div id="art-antall-row" style="display:flex;gap:8px;margin-top:10px;align-items:flex-end;">
@@ -386,7 +386,7 @@
                 <input type="checkbox" id="include-subtaxa" style="margin:0 4px 0 0;vertical-align:middle;" />
                 <span data-i18n="index.show_subtaxa">Vis underarter</span>
               </label>
-              <span id="subtaxa-offline-warning" style="display:none;font-size:0.75em;color:#eab308;line-height:1;">
+              <span id="subtaxa-offline-warning" data-i18n="index.not_in_offline" style="display:none;font-size:0.75em;color:#eab308;line-height:1;">
                 ⚠️ Ikke i offline
               </span>
             </div>
@@ -409,7 +409,7 @@
           <div class="results-anchor">
             <div class="results" id="results" role="listbox" aria-label="Arter" data-i18n-attr="aria-label:index.results_aria"></div>
           </div>
-          <div class="result-empty" id="empty-msg" style="display:none;">Ingen treff ennå. Skriv minst 2 tegn.</div>
+          <div class="result-empty" id="empty-msg" data-i18n="species.min_two_chars" style="display:none;">Ingen treff ennå. Skriv minst 2 tegn.</div>
           <div class="rarity-warning" id="rarity-warning" style="display:none;" role="status" aria-live="polite">
             <span class="rarity-warning-icon">⚠️</span>
             <div class="rarity-warning-text">
@@ -606,7 +606,7 @@
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
-    <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
+    <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" data-i18n="index.feedback_link" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
       const VERSION = 'v1.66.0';
       document.getElementById('version').textContent = VERSION;

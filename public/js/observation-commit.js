@@ -156,11 +156,11 @@ export function commitObservation(state, dom, callbacks) {
   // skjemaet frem i tid mens man etterregistrerte inn i et besøk, ble
   // registreringen ellers avvist for en tid som aldri kom til å bli brukt.
   if (isAfterMode && new Date(timestamp) > now) {
-    showToast('Fra-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    showToast(t('obs.time_from_future'));
     return;
   }
   if (tilKlokkeslett && new Date(tilKlokkeslett) > now) {
-    showToast('Til-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    showToast(t('obs.time_to_future'));
     return;
   }
 

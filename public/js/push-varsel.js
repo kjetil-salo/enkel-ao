@@ -14,6 +14,8 @@
  * @param {string} b64url
  * @returns {Uint8Array}
  */
+import { t } from './i18n.js?v=v1.66.0';
+
 /**
  * Varseltypene brukeren kan velge. Rekkefølgen er visningsrekkefølgen.
  * En ny type legges til her OG i KJENTE_EMNER i src/push_varsel.py.
@@ -21,8 +23,8 @@
 export const VARSELTYPER = [
   {
     id: 'nyheter',
-    tittel: '📰 Nyheter i appen',
-    tekst: 'Et varsel når det kommer noe nytt i Enkel-AO. Sjelden — bare ved større nyheter.',
+    get tittel() { return t('push.topic_news_title'); },
+    get tekst() { return t('push.topic_news_body'); },
   },
 ];
 
@@ -74,11 +76,10 @@ export function pushStotte() {
   if (erIos() && !erInstallert()) {
     return {
       stottet: false,
-      grunn: 'På iPhone må appen ligge på hjemskjermen før den kan sende varsler: '
-        + 'trykk Del → «Legg til på Hjem-skjerm», og åpne appen derfra.',
+      grunn: t('push.ios_install_required'),
     };
   }
-  return { stottet: false, grunn: 'Denne nettleseren støtter ikke varsler.' };
+  return { stottet: false, grunn: t('push.not_supported') };
 }
 
 async function hentAbonnement() {
@@ -92,7 +93,7 @@ async function sendTilServer(sti, body) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!resp.ok) throw new Error(`Serveren svarte ${resp.status}`);
+  if (!resp.ok) throw new Error(t('push.server_error', { status: resp.status }));
 }
 
 /**
@@ -126,12 +127,12 @@ async function slaPa(emner) {
   const tillatelse = await Notification.requestPermission();
   if (tillatelse !== 'granted') {
     throw new Error(tillatelse === 'denied'
-      ? 'Varsler er blokkert for denne siden. Du kan tillate dem i nettleserens innstillinger.'
-      : 'Du svarte ikke på spørsmålet om varsler.');
+      ? t('push.blocked')
+      : t('push.dismissed'));
   }
   const resp = await fetch('/api/push-public-key');
   const { publicKey } = resp.ok ? await resp.json() : {};
-  if (!publicKey) throw new Error('Varsler er ikke satt opp på serveren ennå.');
+  if (!publicKey) throw new Error(t('push.not_configured'));
 
   const reg = await navigator.serviceWorker.ready;
   let abonnement = await reg.pushManager.getSubscription();

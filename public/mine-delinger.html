@@ -135,7 +135,7 @@
           if (!d) return;
           const observations = loadObservations();
           if (!observations.length) {
-            alert('Arbeidslista er tom på denne enheten — ingenting å oppdatere delingen med.');
+            alert(t('share.mine_empty_list'));
             return;
           }
           openShareDialog(observations, { slug: d.slug, deleteKey: d.deleteKey });
@@ -155,7 +155,7 @@
           const delinger = hentMineDelinger();
           const d = delinger[Number(trekkIdx)];
           if (!d) return;
-          if (!confirm('Trekke tilbake denne delingen? Lenken slutter å virke med en gang.')) return;
+          if (!confirm(t('share.mine_confirm_withdraw'))) return;
 
           e.target.disabled = true;
           try {
@@ -171,7 +171,7 @@
             render();
           } catch (_) {
             e.target.disabled = false;
-            alert('Kunne ikke trekke tilbake — prøv igjen om litt.');
+            alert(t('share.mine_withdraw_failed'));
           }
         }
       });

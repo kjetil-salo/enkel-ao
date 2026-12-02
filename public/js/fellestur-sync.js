@@ -20,6 +20,7 @@
  */
 import { hentAktivFellestur, hentMittNavn } from './fellestur-client.js';
 import { showToast } from './ui.js';
+import { t } from './i18n.js?v=v1.66.0';
 
 const MIRROR_KEY = 'fellesturMirror_v1';
 const FEIL_TOAST_INTERVAL_MS = 30000;
@@ -235,8 +236,8 @@ function varsleSynkFeil(detalj) {
   // Vis den faktiske årsaken (f.eks. "For mange forespørsler") i stedet for
   // en generisk tekst — gjorde det unødvendig vanskelig å feilsøke rate-limit-
   // treffet som utløste denne meldingen første gang.
-  const tekst = detalj ? `Fellestur: får ikke synket (${detalj}) — prøver igjen`
-                       : 'Fellestur: får ikke synket — prøver igjen';
+  const tekst = detalj ? t('fellestur.sync_error_detail', { detail: detalj })
+                       : t('fellestur.sync_error');
   showToast(tekst, { raw: true, borderColor: '#f87171', duration: 3500 });
 }
 

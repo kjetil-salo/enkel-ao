@@ -10,6 +10,8 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
+import { t } from './i18n.js?v=v1.66.0';
+
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;
 
@@ -112,14 +114,14 @@ export function initProjectPicker({ input, list, clearBtn, onChange }) {
   async function sok() {
     const tekst = input.value.trim();
     const min = ++sekvens;
-    melding('Søker …');
+    melding(t('project.searching'));
     const svar = await hentProsjekter(tekst);
     if (min !== sekvens) return; // et nyere søk er underveis
     const prosjekter = (svar && svar.projects) || [];
     if (!prosjekter.length) {
-      if (svar && svar.needsLogin) melding('Logg inn på AO for å søke i prosjekter');
-      else if (svar && svar.feil) melding('Fikk ikke kontakt med AO');
-      else melding(tekst ? 'Ingen prosjekter funnet' : 'Du har ingen egne prosjekter — skriv for å søke');
+      if (svar && svar.needsLogin) melding(t('project.login_required'));
+      else if (svar && svar.feil) melding(t('project.no_ao_contact'));
+      else melding(tekst ? t('project.no_hits') : t('project.no_own_projects'));
       return;
     }
     list.innerHTML = '';
