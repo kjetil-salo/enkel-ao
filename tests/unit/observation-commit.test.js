@@ -484,3 +484,25 @@ describe('renderActivityPills & drag-to-scroll', () => {
     localStorage.removeItem('activityPills_v1');
   });
 });
+
+describe('rundTilFemMinutter', async () => {
+  const { rundTilFemMinutter } = await import('../../public/js/observation-commit.js');
+  const kl = (t) => new Date(`2026-12-02T${t}`);
+  const fmt = (d) => d.toTimeString().slice(0, 8);
+
+  it('runder ned og opp til nærmeste 5 minutter, og nuller sekundene', () => {
+    expect(fmt(rundTilFemMinutter(kl('14:32:10'), kl('15:00:00')))).toBe('14:30:00');
+    expect(fmt(rundTilFemMinutter(kl('14:33:00'), kl('15:00:00')))).toBe('14:35:00');
+    expect(fmt(rundTilFemMinutter(kl('14:30:00'), kl('15:00:00')))).toBe('14:30:00');
+  });
+
+  it('runder aldri frem i tid, for det avviser AO', () => {
+    expect(fmt(rundTilFemMinutter(kl('14:33:00'), kl('14:33:00')))).toBe('14:30:00');
+  });
+
+  it('runder over midnatt uten å miste datoen', () => {
+    const d = rundTilFemMinutter(kl('23:58:00'), new Date('2026-12-03T01:00:00'));
+    expect(d.getDate()).toBe(3);
+    expect(fmt(d)).toBe('00:00:00');
+  });
+});

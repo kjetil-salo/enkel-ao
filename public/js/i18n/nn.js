@@ -238,6 +238,8 @@ export default {
   'settings.force_offline.desc': 'Når denne er på, vert berre den lokale artslista brukt (ingen søk mot Artsobservasjoner).',
   'settings.allow_estimated_count.label': 'Tillat estimert antal',
   'settings.allow_estimated_count.desc': 'Viser ein avkryssingsboks «ca» rett under antal-feltet. Dette legg kommentaren «Estimert antal» i registreringa. Av som standard.',
+  'settings.round_time_5.label': 'Rund klokkeslett til næraste 5 minutt',
+  'settings.round_time_5.desc': 'Når du registrerer i felt, får funnet klokkeslettet runda opp eller ned til næraste 5 minutt, til dømes 14:32 til 14:30. Klokkeslett du skriv inn sjølv ved etterregistrering, vert ikkje endra. Av som standard.',
   'settings.allow_unknown_count.label': 'Tillat ukjent antal',
   'settings.allow_unknown_count.desc': 'Viser ein avkryssingsboks «Ukjent antal» rett under antal-feltet, slik at antal-feltet kan stå tomt. Nyttig for gamle funn utan kjent antal, eller automatiske lyttestasjonar. Av som standard.',
   'settings.ao_login.heading': 'AO-innlogging',
