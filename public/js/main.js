@@ -531,7 +531,7 @@ async function pollFellestur() {
     // midt på skjermen første gang dette oppdages, i tillegg til at banneret
     // forblir rødt resten av økta (se updateFellesturBanner()).
     if (erNyttAvsluttetVarsel) {
-      showToast(`🛑 ${fellesturAvsluttetAv} har avsluttet fellesturen og sender til AO — ikke registrer flere funn eller send selv`,
+      showToast(t('main.fellestur_finished_banner', { name: fellesturAvsluttetAv }),
         { raw: true, borderColor: '#ef4444', duration: 6000 });
     }
   }
@@ -698,7 +698,7 @@ function expandLocation() {
   // (den nullstiller alltid aoSitesEl aller først), altså når den ferske
   // bakgrunnsdataen faktisk er klar og lista tegnes på nytt.
   if (hadCachedSites && visDropdown && dom.locBtn && dom.aoSitesEl && gpsStøttet) {
-    dom.aoSitesEl.textContent = '🔄 Henter oppdaterte lokaliteter …';
+    dom.aoSitesEl.textContent = t('main.fetching_updated_sites');
     dom.aoSitesEl.style.display = 'block';
   }
 }
@@ -936,9 +936,9 @@ function setupEventListeners() {
     const nye = (e.detail && e.detail.coObservers) || [];
     const obs = appState.observations;
     if (nye.length === 0) return;
-    if (obs.length === 0) { alert('Ingen observasjoner funnet.'); return; }
+    if (obs.length === 0) { alert(t('main.no_observations')); return; }
     const navn = nye.map((it) => (it && typeof it === 'object' ? it.name : it)).join(', ');
-    if (!confirm(`Legg til ${navn} på alle ${obs.length} obs?`)) return;
+    if (!confirm(t('main.medobs_apply_all_confirm', { names: navn, n: obs.length }))) return;
     obs.forEach((o) => { o.coObservers = leggTilMedobservatorer(o.coObservers, nye); });
     saveState();
     doRenderObservations();
@@ -1502,7 +1502,7 @@ function updateModeUI() {
   modePill.title = t('main.mode_pill.title');
 
   if (isAfterMode) {
-    if (modePillText) modePillText.textContent = 'Etterregistrering';
+    if (modePillText) modePillText.textContent = t('main.mode.after');
     modePill.className = 'pill mode-pill after-mode';
     modePill.setAttribute('aria-label', t('main.mode_pill.aria_after'));
     datetimeFields.style.display = 'block';
@@ -1535,7 +1535,7 @@ function updateModeUI() {
     const obsTimeToInput = document.getElementById('obs-time-to');
     if (obsTimeToInput) obsTimeToInput.value = ''; // Clear "til"-tid
   } else {
-    if (modePillText) modePillText.textContent = 'Felt';
+    if (modePillText) modePillText.textContent = t('main.mode.field');
     modePill.className = 'pill mode-pill field-mode';
     modePill.setAttribute('aria-label', t('main.mode_pill.aria_field'));
     datetimeFields.style.display = 'none';
