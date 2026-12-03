@@ -3,317 +3,11 @@
  */
 
 import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.69.7';
-import { loadActivities } from './api.js?v=v1.69.7';
 import { showToast } from './ui.js';
 import { t } from './i18n.js?v=v1.69.7';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
 import { openEditModal } from './edit-modal.js';
-
-/**
- * Vis modal for å redigere lokalitet, aktivitet og/eller klokkeslett for alle obs i en gruppe
- */
-export function showGroupEditModal(groupItems, defaultFra, defaultTil, groupName, observations, obsListEl, buttons, saveState, prefillPlace = null) {
-  const existing = document.getElementById('group-edit-modal');
-  if (existing) existing.remove();
-
-  const overlay = document.createElement('div');
-  overlay.id = 'group-edit-modal';
-  Object.assign(overlay.style, {
-    position: 'fixed', inset: '0', zIndex: '1000',
-    background: 'rgba(0,0,0,0.55)', display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-    padding: '16px',
-  });
-
-  const box = document.createElement('div');
-  Object.assign(box.style, {
-    background: 'var(--card-bg, #1e293b)', borderRadius: '14px', padding: '20px',
-    maxWidth: '400px', width: '100%', boxShadow: '0 12px 36px rgba(0,0,0,0.35)',
-    color: 'var(--text)', boxSizing: 'border-box',
-  });
-
-  box.innerHTML = `
-    <h3 style="margin:0 0 4px 0;font-size:1.15em;">${t('observations.group_edit.heading')}</h3>
-    <p style="margin:0 0 14px 0;font-size:0.82em;color:var(--muted);line-height:1.3;"></p>
-
-    <div style="margin-bottom:14px;">
-      <label for="group-edit-place" style="font-size:0.88em;color:var(--text);display:block;margin-bottom:6px;font-weight:500;">${t('observations.group_edit.place_label')}</label>
-      <div style="display:flex;gap:8px;align-items:center;position:relative;">
-        <input type="text" id="group-edit-place" autocomplete="off" placeholder="${t('observations.group_edit.place_placeholder')}"
-          style="flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
-        <button type="button" id="group-edit-gps-btn" title="${t('observations.group_edit.gps_title')}" aria-label="${t('observations.group_edit.gps_title')}"
-          style="width:44px;height:44px;min-width:44px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:rgba(148,163,184,0.1);color:var(--text);cursor:pointer;font-size:18px;display:inline-flex;align-items:center;justify-content:center;">📍</button>
-        <button type="button" id="group-edit-map-btn" title="${t('observations.group_edit.map_title')}" aria-label="${t('observations.group_edit.map_title')}"
-          style="width:44px;height:44px;min-width:44px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:rgba(148,163,184,0.1);color:var(--text);cursor:pointer;font-size:18px;display:inline-flex;align-items:center;justify-content:center;">🗺️</button>
-        <div id="group-edit-place-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;margin-top:4px;max-height:200px;overflow-y:auto;background:var(--card-bg,#1e293b);border:1px solid var(--border,rgba(148,163,184,0.35));border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.35);z-index:1010;"></div>
-      </div>
-    </div>
-
-    <hr style="border:none;border-top:1px solid var(--border,rgba(148,163,184,0.2));margin:14px 0;" />
-
-    <div style="margin-bottom:14px;">
-      <label for="group-edit-activity" style="font-size:0.88em;color:var(--text);display:block;margin-bottom:6px;font-weight:500;">${t('observations.group_edit.activity_label')}</label>
-      <select id="group-edit-activity"
-        style="width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;">
-        <option value="">${t('observations.group_edit.activity_unchanged')}</option>
-      </select>
-    </div>
-
-    <hr style="border:none;border-top:1px solid var(--border,rgba(148,163,184,0.2));margin:14px 0;" />
-
-    <div style="margin-bottom:18px;">
-      <span style="font-size:0.88em;color:var(--text);display:block;margin-bottom:6px;font-weight:500;">${t('observations.group_edit.time_label')}</span>
-      <div style="display:flex;gap:12px;align-items:center;">
-        <div style="flex:1;">
-          <label for="group-edit-fra" style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">${t('observations.time_modal.from')}</label>
-          <input type="time" id="group-edit-fra" style="width:100%;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
-        </div>
-        <div style="flex:1;">
-          <label for="group-edit-til" style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">Til</label>
-          <input type="time" id="group-edit-til" style="width:100%;min-height:44px;padding:8px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,0.35));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;gap:10px;">
-      <button type="button" id="group-edit-cancel" style="flex:1;min-height:44px;padding:10px 16px;border:1px solid var(--border,rgba(148,163,184,0.35));border-radius:10px;background:transparent;color:var(--text);cursor:pointer;font-size:16px;font-weight:500;">${t('common.cancel')}</button>
-      <button type="button" id="group-edit-save" disabled style="flex:1;min-height:44px;padding:10px 16px;border:none;border-radius:10px;background:var(--accent,#3b82f6);color:white;cursor:pointer;font-size:16px;font-weight:600;opacity:0.45;">${t('observations.group_edit.save')}</button>
-    </div>
-  `;
-
-  const obsOrd = groupItems.length === 1 ? t('observations.word_singular') : t('observations.word_plural');
-  box.querySelector('p').textContent = `${groupName} — ${groupItems.length} ${obsOrd}`;
-
-  overlay.appendChild(box);
-  document.body.appendChild(overlay);
-
-  const placeInput = document.getElementById('group-edit-place');
-  const placeDropdown = document.getElementById('group-edit-place-dropdown');
-  const gpsBtn = document.getElementById('group-edit-gps-btn');
-  const mapBtn = document.getElementById('group-edit-map-btn');
-  const activitySelect = document.getElementById('group-edit-activity');
-  const fraInput = document.getElementById('group-edit-fra');
-  const tilInput = document.getElementById('group-edit-til');
-  const cancelBtn = document.getElementById('group-edit-cancel');
-  const saveBtn = document.getElementById('group-edit-save');
-
-  fraInput.value = defaultFra;
-  tilInput.value = defaultTil;
-
-  let selectedPlaceId = null;
-  let selectedPlaceIsAuto = false;
-  if (prefillPlace && prefillPlace.name) {
-    placeInput.value = prefillPlace.name;
-    selectedPlaceId = prefillPlace.id ?? null;
-    selectedPlaceIsAuto = true;
-  }
-
-  function updateSaveBtnState() {
-    const hasPlace = placeInput.value.trim().length > 0;
-    const hasActivity = activitySelect.value !== '';
-    const timeChanged = fraInput.value !== defaultFra || tilInput.value !== defaultTil;
-    const enabled = hasPlace || hasActivity || timeChanged;
-    saveBtn.disabled = !enabled;
-    saveBtn.style.opacity = enabled ? '1' : '0.45';
-    saveBtn.style.cursor = enabled ? 'pointer' : 'not-allowed';
-  }
-  updateSaveBtnState();
-
-  loadActivities().then((activities) => {
-    (activities || []).forEach((a) => {
-      const opt = document.createElement('option');
-      opt.value = a.label;
-      opt.textContent = activityDisplayName(a.label);
-      activitySelect.appendChild(opt);
-    });
-  }).catch(() => {});
-
-  function renderPlaceDropdown(items) {
-    placeDropdown.innerHTML = '';
-    if (!items || !items.length) {
-      const empty = document.createElement('div');
-      empty.style.cssText = 'padding:10px 12px;font-size:0.88em;color:var(--muted);';
-      empty.textContent = t('observations.group_edit.no_sites');
-      placeDropdown.appendChild(empty);
-      placeDropdown.style.display = 'block';
-      return;
-    }
-    items.slice(0, 15).forEach((site) => {
-      const name = site.value || site.name || '';
-      if (!name) return;
-      const row = document.createElement('button');
-      row.type = 'button';
-      row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;border:none;border-bottom:1px solid var(--border,rgba(148,163,184,0.15));background:transparent;color:var(--text);cursor:pointer;font-size:15px;';
-      const prefix = site.isMine ? '⭐ ' : (site.isPrivate ? '👤 ' : (site.isSuper ? '🏷️ ' : ''));
-      const sub = site.subvalue || [site.municipality, site.county].filter(Boolean).join(', ');
-      row.textContent = prefix + name + (sub ? ` (${sub})` : '');
-      row.addEventListener('click', () => {
-        placeInput.value = name;
-        selectedPlaceId = site.id ?? null;
-        selectedPlaceIsAuto = true;
-        placeDropdown.style.display = 'none';
-        updateSaveBtnState();
-      });
-      placeDropdown.appendChild(row);
-    });
-    placeDropdown.style.display = 'block';
-  }
-
-  let searchTimer = null;
-  placeInput.addEventListener('input', () => {
-    selectedPlaceId = null;
-    selectedPlaceIsAuto = false;
-    updateSaveBtnState();
-    clearTimeout(searchTimer);
-    const term = placeInput.value.trim();
-    if (term.length < 2) {
-      placeDropdown.style.display = 'none';
-      return;
-    }
-    searchTimer = setTimeout(async () => {
-      try {
-        const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-        const headers = {};
-        if (tokens.loginToken) headers['X-AO-Login-Token'] = tokens.loginToken;
-        if (tokens.authCookie) headers['X-AO-Auth-Cookie'] = tokens.authCookie;
-        if (tokens.userId) headers['X-AO-User-Id'] = tokens.userId;
-        const resp = await fetch(`/api/ao-autocomplete?term=${encodeURIComponent(term)}`, { headers });
-        const data = await resp.json();
-        if (placeInput.value.trim() === term) {
-          renderPlaceDropdown(data.results || []);
-        }
-      } catch {
-        // Ignorer nettverksfeil — bruker kan fortsatt skrive stedsnavn manuelt
-      }
-    }, 250);
-  });
-
-  if (gpsBtn) {
-    gpsBtn.addEventListener('click', () => {
-      if (!navigator.geolocation) {
-        showToast(t('observations.group_edit.no_sites'));
-        return;
-      }
-      gpsBtn.disabled = true;
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          try {
-            const resp = await fetch(`/api/ao-sites?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&size=1500`);
-            const data = await resp.json();
-            const sites = Array.isArray(data) ? data : (data.sites || []);
-            renderPlaceDropdown(sites);
-          } catch {
-            renderPlaceDropdown([]);
-          } finally {
-            gpsBtn.disabled = false;
-          }
-        },
-        () => {
-          gpsBtn.disabled = false;
-          showToast(t('observations.group_edit.no_sites'));
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    });
-  }
-
-  if (mapBtn) {
-    mapBtn.addEventListener('click', () => {
-      try {
-        const visitKey = groupItems[0] ? getObservationVisitKey(groupItems[0]) : '';
-        if (visitKey) sessionStorage.setItem('pendingGroupEditVisitKey', visitKey);
-      } catch {
-        // sessionStorage utilgjengelig
-      }
-      window.location.href = '/map.html';
-    });
-  }
-
-  function close() { overlay.remove(); }
-  function resetBorder(el) { el.style.borderColor = 'var(--border,rgba(148,163,184,0.35))'; }
-
-  activitySelect.addEventListener('change', updateSaveBtnState);
-  fraInput.addEventListener('input', () => { resetBorder(fraInput); updateSaveBtnState(); });
-  tilInput.addEventListener('input', () => { resetBorder(tilInput); updateSaveBtnState(); });
-
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) close();
-    else if (!placeInput.contains(e.target) && !placeDropdown.contains(e.target) && e.target !== gpsBtn) {
-      placeDropdown.style.display = 'none';
-    }
-  });
-  cancelBtn.addEventListener('click', close);
-
-  saveBtn.addEventListener('click', () => {
-    const newPlace = placeInput.value.trim();
-    const newActivity = activitySelect.value;
-    const fraVal = fraInput.value;
-    const tilVal = tilInput.value;
-    const timeChanged = fraVal !== defaultFra || tilVal !== defaultTil;
-
-    let beregnetTid = null;
-    if (timeChanged) {
-      if (!fraVal) {
-        fraInput.focus();
-        return;
-      }
-      const now = new Date();
-      const [fraH, fraM] = fraVal.split(':').map(Number);
-      const [tilH, tilM] = tilVal ? tilVal.split(':').map(Number) : [];
-      beregnetTid = groupItems.map((obs) => {
-        const baseDate = obs.timestamp ? new Date(obs.timestamp) : new Date();
-        const fraDate = new Date(baseDate);
-        fraDate.setHours(fraH, fraM, 0, 0);
-        let tilDate = null;
-        if (tilVal) {
-          tilDate = new Date(baseDate);
-          tilDate.setHours(tilH, tilM, 0, 0);
-        }
-        return { obs, fraDate, tilDate };
-      });
-      if (beregnetTid.some((b) => b.fraDate > now)) {
-        fraInput.style.borderColor = '#ef4444';
-        showToast(t('observations.time_modal.from_in_future', { tid: fraVal }));
-        fraInput.focus();
-        return;
-      }
-      if (beregnetTid.some((b) => b.tilDate && b.tilDate > now)) {
-        tilInput.style.borderColor = '#ef4444';
-        showToast(t('observations.time_modal.to_in_future', { tid: tilVal }));
-        tilInput.focus();
-        return;
-      }
-    }
-
-    if (newPlace) {
-      groupItems.forEach((obs) => {
-        obs.placeName = newPlace;
-        obs.placeId = selectedPlaceIsAuto ? selectedPlaceId : null;
-        delete obs.rarityWarning;
-      });
-    }
-    if (newActivity) {
-      const canonicalAct = activityBokmalName(newActivity);
-      groupItems.forEach((obs) => {
-        obs.activity = canonicalAct;
-      });
-    }
-    if (beregnetTid) {
-      beregnetTid.forEach(({ obs, fraDate, tilDate }) => {
-        obs.timestamp = toLocalISOString(fraDate);
-        if (tilDate) {
-          obs.tilKlokkeslett = toLocalISOString(tilDate);
-        }
-      });
-    }
-
-    saveState();
-    renderObservations(observations, obsListEl, buttons, saveState);
-    close();
-    showToast(t('observations.group_edit.saved', { count: groupItems.length }), { raw: true });
-  });
-}
 
 /**
  * Render observasjoner i tabellvisning
@@ -441,17 +135,20 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     const artOrd = uniqueSpecies.size === 1 ? t('observations.species_word_singular') : t('observations.species_word_plural');
     metaSpan.textContent = `${uniqueSpecies.size} ${artOrd}`;
 
+    // ✏️ Rediger hele gruppa (lokalitet, aktivitet, tid). Modalen bor i
+    // gruppe-redigering.js og åpnes av main.js, som eier appState — samme
+    // mønster som ↩ under.
     const editGroupBtn = document.createElement('button');
     editGroupBtn.type = 'button';
     editGroupBtn.className = 'obs-group-edit-btn';
     editGroupBtn.textContent = '✏️';
-    editGroupBtn.setAttribute('aria-label', t('observations.group_edit.btn_title'));
+    editGroupBtn.setAttribute('aria-label', t('observations.group_edit.btn_aria', { place: group.key }));
     editGroupBtn.title = t('observations.group_edit.btn_title');
     editGroupBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const fra = earliestMs < Infinity ? fmt(new Date(earliestMs)) : '';
-      const til = latestMs > -Infinity ? fmt(new Date(latestMs)) : '';
-      showGroupEditModal(group.items, fra, til, group.key, observations, obsListEl, buttons, saveState);
+      document.dispatchEvent(new CustomEvent('obs:rediger-gruppe', {
+        detail: { visitKey: group.visitKey },
+      }));
     });
 
     nameWrap.appendChild(metaSpan);
@@ -462,8 +159,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     groupActions.className = 'obs-group-actions';
 
     // ↩ «Gå tilbake til dette besøket»: nye arter havner i akkurat dette
-    // besøket, med besøkets starttidspunkt. Ikke blyant — ✏️ betyr allerede
-    // «rediger denne observasjonen» på hver rad rett under, og ikke pluss —
+    // besøket, med besøkets starttidspunkt. Ikke blyant — ✏️ betyr «rediger»
+    // (hele gruppa i overskrifta, én observasjon på radene), og ikke pluss —
     // + er opptatt av antallsknappene. Tilbake-pila sier hva det faktisk er.
     // Selve byttet gjøres i main.js (som eier appState) via CustomEvent.
     const groupPlaceName = (group.items[0] && group.items[0].placeName || '').trim();
@@ -496,7 +193,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     // Egentegnet hengelås i stedet for 🔓/🔒-emoji. De to emojiene skiller seg
     // kun på bøylens vinkel, og i 34 px-knappen var «åpent besøk» i praksis
     // umulig å skille fra «avsluttet» — flere leste den grønne, åpne låsen som
-    // lukket. Samme kur som klokka over fikk.
+    // lukket.
     // Her er forskjellen hele silhuetten: lukket har bøylen symmetrisk over
     // husets midte, åpen har den svingt ut til HØYRE med den frie enden
     // hengende utenfor huset. Forskjellen bæres av form, ikke av detalj, og
