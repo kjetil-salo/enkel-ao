@@ -462,10 +462,12 @@ describe('renderObservations besøk', () => {
     const obsListEl = document.createElement('div');
     renderObservations(observations, obsListEl, {}, vi.fn());
 
-    const metaEl = obsListEl.querySelector('.obs-group-meta');
     const editBtn = obsListEl.querySelector('.obs-group-edit-btn');
     expect(editBtn).not.toBeNull();
-    expect(metaEl.nextElementSibling).toBe(editBtn);
+    // I knapperaden sammen med ↩ og 🔒, ikke ved «N arter» (brøt linja på 375 px)
+    expect(editBtn.parentElement.classList.contains('obs-group-actions')).toBe(true);
+    expect([...editBtn.parentElement.children].map((b) => b.className.split(' ')[0]))
+      .toEqual(['obs-group-place-btn', 'obs-group-lock-btn', 'obs-group-edit-btn']);
     expect(editBtn.getAttribute('aria-label')).toBe('Rediger gruppe: Herdla');
     expect(editBtn.title).toBe('Rediger lokalitet, aktivitet eller klokkeslett for alle observasjonar i gruppa');
 

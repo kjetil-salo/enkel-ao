@@ -135,24 +135,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     const artOrd = uniqueSpecies.size === 1 ? t('observations.species_word_singular') : t('observations.species_word_plural');
     metaSpan.textContent = `${uniqueSpecies.size} ${artOrd}`;
 
-    // ✏️ Rediger hele gruppa (lokalitet, aktivitet, tid). Modalen bor i
-    // gruppe-redigering.js og åpnes av main.js, som eier appState — samme
-    // mønster som ↩ under.
-    const editGroupBtn = document.createElement('button');
-    editGroupBtn.type = 'button';
-    editGroupBtn.className = 'obs-group-edit-btn';
-    editGroupBtn.textContent = '✏️';
-    editGroupBtn.setAttribute('aria-label', t('observations.group_edit.btn_aria', { place: group.key }));
-    editGroupBtn.title = t('observations.group_edit.btn_title');
-    editGroupBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.dispatchEvent(new CustomEvent('obs:rediger-gruppe', {
-        detail: { visitKey: group.visitKey },
-      }));
-    });
-
     nameWrap.appendChild(metaSpan);
-    nameWrap.appendChild(editGroupBtn);
     groupHeader.appendChild(nameWrap);
 
     const groupActions = document.createElement('div');
@@ -215,6 +198,24 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
       showToast(nextLocked ? t('observations.visit.lock_toast_locked') : t('observations.visit.lock_toast_reopened'), { raw: true });
     });
     groupActions.appendChild(lockBtn);
+
+    // ✏️ Rediger hele gruppa (lokalitet, aktivitet, tid). Står i knapperaden
+    // der 🕐 sto — ved «N arter» brøt den til egen linje på 375 px. Modalen bor i
+    // gruppe-redigering.js og åpnes av main.js, som eier appState — samme
+    // mønster som ↩ under.
+    const editGroupBtn = document.createElement('button');
+    editGroupBtn.type = 'button';
+    editGroupBtn.className = 'obs-group-edit-btn';
+    editGroupBtn.textContent = '✏️';
+    editGroupBtn.setAttribute('aria-label', t('observations.group_edit.btn_aria', { place: group.key }));
+    editGroupBtn.title = t('observations.group_edit.btn_title');
+    editGroupBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.dispatchEvent(new CustomEvent('obs:rediger-gruppe', {
+        detail: { visitKey: group.visitKey },
+      }));
+    });
+    groupActions.appendChild(editGroupBtn);
 
     groupHeader.appendChild(groupActions);
     groupCell.appendChild(groupHeader);

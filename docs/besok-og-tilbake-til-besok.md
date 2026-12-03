@@ -81,7 +81,7 @@ To ting følger av det:
 
 ## ✏️ Rediger gruppe
 
-✏️ ved siden av artstellingen i gruppeoverskrifta åpner «Rediger gruppe», som
+✏️ i knapperaden i gruppeoverskrifta (etter ↩ og 🔒, der 🕐 sto) åpner «Rediger gruppe», som
 endrer **lokalitet**, **aktivitet** og **fra/til-tid** for alle observasjonene i
 besøket på én gang. Erstattet 🕐, som bare satte tid (PR #17).
 

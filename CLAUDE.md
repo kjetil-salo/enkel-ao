@@ -414,7 +414,7 @@ Pure ES6 modules with no framework:
     `observation-commit.js` (v1.53.2)
   - Respekterer `prefers-reduced-motion` (banner uten bevegelse, ingen konfetti)
 - `observations.js` — Main observation form logic
-  - Gruppeoverskriften i ③ har tre knapper: ✏️ (rediger gruppe, ved artstellingen), ↩ (tilbake til besøket), 🔒 (lås besøk)
+  - Gruppeoverskriften i ③ har tre knapper: ↩ (tilbake til besøket), 🔒 (lås besøk), ✏️ (rediger gruppe)
   - **✏️ «Rediger gruppe»** (`gruppe-redigering.js`, erstattet 🕐): lokalitet, aktivitet og fra/til-tid
     for hele besøket. Åpnes av `main.js` via `CustomEvent('obs:rediger-gruppe')`. Sendte obser
     (`sentTs`) endres ikke; aktiv plass/↩ følger med; 🗺️ går via kartet med utkast i

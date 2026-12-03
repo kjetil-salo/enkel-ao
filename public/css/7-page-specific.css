@@ -1141,30 +1141,6 @@ body.theme-light #search:disabled::placeholder {
         color: rgba(191, 219, 254, 0.95);
       }
 
-      .obs-group-edit-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 34px;
-        min-height: 34px;
-        padding: 4px;
-        margin: 0;
-        border: none;
-        border-radius: 8px;
-        background: transparent;
-        font-size: 16px;
-        line-height: 1;
-        cursor: pointer;
-        opacity: 0.85;
-        transition: opacity 0.15s, background 0.15s;
-      }
-
-      .obs-group-edit-btn:hover,
-      .obs-group-edit-btn:focus-visible {
-        opacity: 1;
-        background: var(--accent-soft);
-      }
-
       /* «Rediger gruppe»-modalen (gruppe-redigering.js). Modulen bygger egen
          DOM, men stilene bor her sammen med resten av ③. Temafargene kommer
          fra --card-bg/--text/--border, som byttes per tema øverst i fila. */
@@ -1335,7 +1311,8 @@ body.theme-light #search:disabled::placeholder {
       }
 
       .obs-group-lock-btn,
-      .obs-group-place-btn {
+      .obs-group-place-btn,
+      .obs-group-edit-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1370,17 +1347,19 @@ body.theme-light #search:disabled::placeholder {
         box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.20);
       }
 
-      /* ↩ får appens aksentfarge (blå) så den leser som en tydelig,
-         likeverdig handlingsknapp ved siden av den kraftige lås-badgen –
+      /* ↩ og ✏️ får appens aksentfarge (blå) så de leser som tydelige,
+         likeverdige handlingsknapper ved siden av den kraftige lås-badgen –
          uten å stjele lås-badgens statusfarger. */
-      .obs-group-place-btn {
+      .obs-group-place-btn,
+      .obs-group-edit-btn {
         border-color: rgba(59, 130, 246, 0.60);
         background: rgba(59, 130, 246, 0.14);
         color: var(--accent);
         opacity: 1;
       }
 
-      .obs-group-place-btn:hover {
+      .obs-group-place-btn:hover,
+      .obs-group-edit-btn:hover {
         opacity: 1;
         border-color: var(--accent);
         background: var(--accent-soft);
@@ -2289,12 +2268,14 @@ body.theme-light .obs-group-meta {
 }
 
 body.theme-light .obs-group-lock-btn,
-body.theme-light .obs-group-place-btn {
+body.theme-light .obs-group-place-btn,
+body.theme-light .obs-group-edit-btn {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
 }
 
-body.theme-light .obs-group-place-btn {
+body.theme-light .obs-group-place-btn,
+body.theme-light .obs-group-edit-btn {
   background: rgba(37, 99, 235, 0.10) !important;
   border-color: rgba(37, 99, 235, 0.60) !important;
   color: #1d4ed8 !important;
@@ -2518,7 +2499,8 @@ body.theme-clean .obs-group-meta {
   color: #111111 !important;
 }
 
-body.theme-clean .obs-group-place-btn {
+body.theme-clean .obs-group-place-btn,
+body.theme-clean .obs-group-edit-btn {
   background: rgba(0, 0, 0, 0.06) !important;
   border-color: rgba(0, 0, 0, 0.45) !important;
   color: #111111 !important;
