@@ -14,6 +14,18 @@
         --accent-soft: rgba(59, 130, 246, 0.15);
         --text: #e5e7eb;
         --muted: #b0b8c1;
+        /* Minimumsbredder som styrer når to kolonner får plass side om side:
+           - venstre kolonne: bredeste linje er Dato og tid (dato + fra + til)
+           - høyre kolonne (Lista di): plass til artsnavn + « − antall + » + ✏️🗑️ */
+        --min-input-col: 360px;
+        --min-list-col: 450px;
+      }
+
+      @media (pointer: coarse) {
+        :root {
+          /* Berøringsknappene i Lista di er 40px brede i stedet for 28px. */
+          --min-list-col: 470px;
+        }
       }
 
       body.theme-light {
@@ -37,6 +49,16 @@
         box-sizing: border-box;
       }
 
+      html,
+      body {
+        width: 100%;
+        max-width: 100%;
+        /* clip (ikke hidden) så position: sticky på #loc-pinned og
+           .tablet-list-column fortsatt fungerer, samtidig som ingen barn kan
+           utvide dokumentbredden ved rotasjon på iPad. */
+        overflow-x: clip;
+      }
+
       body {
         margin: 0;
         min-height: 100vh;
@@ -53,11 +75,17 @@
         padding: 0 6px;
       }
 
-      @media (min-width: 600px) and (min-height: 600px) {
+      @media (min-width: 600px) {
         .shell {
           max-width: 800px;
           padding: 0 24px;
           margin: 0 auto;
+        }
+
+        /* Hovedsiden utnytter hele skjermbredden på nettbrett, laptop og desktop. */
+        .shell.shell-main {
+          max-width: 100%;
+          padding: 0 8px;
         }
       }
 
@@ -71,12 +99,13 @@
           0 0 0 1px rgba(15, 23, 42, 0.9);
         padding: 6px 3px 6px 3px;
         margin: 0 -6px; /* bleed to the viewport edges */
-        overflow: visible;
+        overflow-x: clip;
+        overflow-y: visible;
         backdrop-filter: blur(14px);
       }
 
       /* On larger screens, don't bleed the card to the edges; keep it centered */
-      @media (min-width: 600px) and (min-height: 600px) {
+      @media (min-width: 600px) {
         .card { margin: 0; }
       }
 
@@ -898,6 +927,16 @@ body.theme-light #search:disabled::placeholder {
           overflow: visible;
         }
 
+        fieldset.section-lokasjon,
+        fieldset.section-observasjon,
+        fieldset.section-handlinger {
+          min-width: min(100%, var(--min-input-col));
+        }
+
+        fieldset.section-liste {
+          min-width: min(100%, var(--min-list-col));
+        }
+
         .section-observasjon .row,
         .section-observasjon .row > div {
           min-width: 0;
@@ -1266,6 +1305,7 @@ body.theme-light #search:disabled::placeholder {
 
       .obs-table {
         width: 100%;
+        max-width: 100%;
         margin-left: 0;
         border-collapse: collapse;
         margin-bottom: 4px;
@@ -1813,16 +1853,21 @@ body.theme-light #search:disabled::placeholder {
         }
       }
 
-      /* ===== To-kolonner layout (iPad liggende, Mac, PC) =====
-         Hevet fra 768px (v1.62.1): ved 768px klemte grid-template-columns: 2fr 3fr
-         venstre kolonne ned til under 310px på iPad stående og smale nettleservinduer
-         — ③-kolonnen fikk da knapt plass til en tallknapp. 1024px er under iPad
-         liggende (1024×768) og over iPad stående (768×1024), så det er fortsatt
-         to kolonner nettopp der det er bredde nok til det. */
-      @media (min-width: 1024px) and (min-height: 600px) {
-        .shell {
+      /* ===== To-kolonner layout (desktop, laptop, iPad) =====
+         Minimumskrav: --min-input-col (360 px) for ① Lokasjon / ② Registrer art
+         slik at den bredeste linjen (Dato og tid) får plass uten avkutting, og
+         --min-list-col (450 px med mus / 470 px med berøring) for ③ Lista di
+         slik at ±10-knappene (« og »), ±1, tall, ✏️ og 🗑️ alltid er synlige ved
+         siden av artsnavnet. Samlet krever det 880 px bredde inkl. marger og
+         rullefelt — først når vinduet er smalere enn dette faller ③ og ④ ned
+         under registreringsboksen. (min-height: 500px) holder mobil i landskap
+         på én kolonne, mens (any-pointer: fine) alltid tillater to kolonner på
+         laptop/desktop med mus eller styreflate. */
+      @media (min-width: 880px) and (min-height: 500px),
+             (min-width: 880px) and (any-pointer: fine) {
+        .shell.shell-main {
           max-width: 100%;
-          padding: 0 12px;
+          padding: 0 8px;
         }
 
         .card {
@@ -1830,13 +1875,9 @@ body.theme-light #search:disabled::placeholder {
           padding: 8px;
         }
 
-        /* minmax(0, ...) + min-width: 0 på begge kolonner hindrer at
-           min-content-bredden fra <fieldset>/aktivitetspiller/<select> i
-           venstre kolonne blåser opp 2fr-sporet i Chrome og Firefox og
-           klemmer ③ Lista di / ④ Send inn smale eller skyver dem ut til høyre. */
         .tablet-layout {
           display: grid;
-          grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+          grid-template-columns: minmax(var(--min-input-col), 2fr) minmax(var(--min-list-col), 3fr);
           gap: 12px;
           align-items: start;
           width: 100%;
@@ -1846,7 +1887,7 @@ body.theme-light #search:disabled::placeholder {
           display: flex;
           flex-direction: column;
           gap: 6px;
-          min-width: 0;
+          min-width: var(--min-input-col);
           width: 100%;
           max-width: 100%;
         }
@@ -1855,11 +1896,15 @@ body.theme-light #search:disabled::placeholder {
           margin-top: 4px;
         }
 
+        .tablet-list-column .section-handlinger {
+          margin-top: 10px;
+        }
+
         .tablet-list-column {
           position: sticky;
           top: 8px;
           max-height: calc(100vh - 60px);
-          min-width: 0;
+          min-width: var(--min-list-col);
           width: 100%;
           max-width: 100%;
           overflow-y: auto;
@@ -1867,7 +1912,11 @@ body.theme-light #search:disabled::placeholder {
         }
 
         .datetime-grid {
-          grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+          grid-template-columns: minmax(136px, 1.35fr) minmax(94px, 1fr) minmax(94px, 1fr);
+        }
+
+        .datetime-field input {
+          padding: 7px 8px;
         }
 
         .tablet-list-column .section-liste {

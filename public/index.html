@@ -29,7 +29,7 @@
   <body>
     <script src="/js/theme.js"></script>
     <script src="/js/migration-banner.js"></script>
-    <div class="shell">
+    <div class="shell shell-main">
       <div class="card">
         <header class="app-header">
           <div class="title">
@@ -579,22 +579,65 @@
 
     <script>
       (() => {
-        const bredVisning = matchMedia('(min-width: 1000px) and (min-height: 600px) and (orientation: landscape)');
+        const bredVisning = matchMedia(
+          '(min-width: 880px) and (min-height: 500px), (min-width: 880px) and (any-pointer: fine)'
+        );
         const registrering = document.querySelector('.tablet-input-column');
+        const lokasjon = registrering.querySelector('.section-lokasjon');
+        const observasjon = registrering.querySelector('.section-observasjon');
         const sendInn = document.querySelector('.section-handlinger');
         const liste = sendInn.previousElementSibling;
 
-        function plasserSendInn({ matches }) {
+        function registreringHoyde() {
+          // Høyden til ① Lokasjon (hvis synlig) + ② Registrer art, uten ④ Send inn.
+          const topp = registrering.getBoundingClientRect().top;
+          const bunn = observasjon.getBoundingClientRect().bottom;
+          return Math.max(0, bunn - topp);
+        }
+
+        function plasserSendInn() {
+          const listeHoyde = liste.getBoundingClientRect().height;
+          const regHoyde = registreringHoyde();
+          // I to-kolonnevisning flyttes ④ Send inn under registreringskolonnen når
+          // ③ Lista di er like høy som eller høyere enn registreringsdelen.
+          // Ellers (og i én-kolonnevisning) står ④ Send inn rett under ③ Lista di.
+          const underRegistrering =
+            bredVisning.matches && regHoyde > 0 && listeHoyde >= regHoyde - 1;
+
+          if (underRegistrering && sendInn.parentElement === registrering) return;
+          if (!underRegistrering && sendInn.previousElementSibling === liste) return;
+
           const fokus = document.activeElement;
-          if (matches) registrering.append(sendInn);
+          if (underRegistrering) registrering.append(sendInn);
           else liste.after(sendInn);
           if (sendInn.contains(fokus)) fokus.focus();
         }
 
-        // Flytt samme seksjon, slik at knappene og tilstanden følger med ved rotasjon.
-        if (bredVisning.matches) plasserSendInn(bredVisning);
+        let planlagt = false;
+        function planleggPlassering() {
+          if (planlagt) return;
+          planlagt = true;
+          requestAnimationFrame(() => {
+            planlagt = false;
+            plasserSendInn();
+          });
+        }
+
+        // Flytt samme seksjon, slik at knappene og tilstanden følger med.
+        plasserSendInn();
         if (bredVisning.addEventListener) bredVisning.addEventListener('change', plasserSendInn);
         else bredVisning.addListener(plasserSendInn);
+        window.addEventListener('resize', planleggPlassering);
+
+        if (typeof ResizeObserver === 'function') {
+          const ro = new ResizeObserver(planleggPlassering);
+          ro.observe(liste);
+          if (lokasjon) ro.observe(lokasjon);
+          if (observasjon) ro.observe(observasjon);
+        } else {
+          const mo = new MutationObserver(planleggPlassering);
+          mo.observe(liste, { childList: true, subtree: true });
+        }
       })();
     </script>
     <script type="module" src="/js/main.js?v=v1.69.7"></script>
