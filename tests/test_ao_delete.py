@@ -236,3 +236,35 @@ def test_http_lagring_egen_matchende_gruppe_gaar_videre(monkeypatch):
     handler._handle_ao_sighting_save_post()
     lagre.assert_called_once()
     assert handler._send_json.call_args.args[0]['ok'] is True
+
+
+def _klar_for_lagring(monkeypatch, endringer):
+    handler = handler_for(monkeypatch, endringer=endringer)
+    klient = Mock()
+    klient.__enter__ = Mock(return_value=klient)
+    klient.__exit__ = Mock(return_value=None)
+    monkeypatch.setattr('server.ao_edit.ny_klient', Mock(return_value=klient))
+    monkeypatch.setattr('server.ao_edit.ko_rader', lambda *args: [])
+    lagre = Mock(return_value={'ok': True, 'bekreftet': True})
+    monkeypatch.setattr('server.ao_edit.rediger_atomisk', lagre)
+    return handler, lagre
+
+
+def test_http_medobs_slaar_opp_ider_og_overser_klientens_egne(monkeypatch):
+    """Serveren bygger endringen på nytt: klientens `ids` og rapportøren selv faller bort."""
+    handler, lagre = _klar_for_lagring(monkeypatch, {'coobservers': {
+        'mode': 'add', 'aliases': ['Per', 'meg'], 'ids': [999]}})
+    oppslag = Mock(return_value={'id': 31, 'alias': 'per', 'name': 'Per'})
+    monkeypatch.setattr('server.slaa_opp_alias', oppslag)
+    handler._handle_ao_sighting_save_post()
+    assert oppslag.call_count == 1
+    assert lagre.call_args.args[3]['coobservers'] == {'mode': 'add', 'aliases': ['per'], 'ids': [31]}
+
+
+def test_http_medobs_ukjent_alias_aapner_aldri_funnet(monkeypatch):
+    handler, lagre = _klar_for_lagring(monkeypatch, {'coobservers': {
+        'mode': 'add', 'aliases': ['finnesikke']}})
+    monkeypatch.setattr('server.slaa_opp_alias', Mock(side_effect=ValueError('ikke entydig')))
+    handler._handle_ao_sighting_save_post()
+    assert handler._send_json.call_args.args[0]['ok'] is False
+    lagre.assert_not_called()

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mock avhengigheter før import
-vi.mock('../../public/js/api.js?v=v1.69.7', () => ({
+vi.mock('../../public/js/api.js?v=v1.69.8', () => ({
   fetchAoSites: vi.fn(),
   getCachedPrivateSites: vi.fn(() => []),
   ensureAoTokens: vi.fn(),
@@ -27,7 +27,7 @@ const localStorageMock = {
 };
 vi.stubGlobal('localStorage', localStorageMock);
 
-const { createAoSite, ensureAoTokens, getCachedPrivateSites } = await import('../../public/js/api.js?v=v1.69.7');
+const { createAoSite, ensureAoTokens, getCachedPrivateSites } = await import('../../public/js/api.js?v=v1.69.8');
 const { isPrivateSite, getSiteLabel, setAoSiteSuggestions, mergeAoSitesWithPrivateCache, openMap, openMapPage, initCreateSite, initLocation } = await import('../../public/js/location.js');
 
 // ─── isPrivateSite ────────────────────────────────────────────

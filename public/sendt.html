@@ -184,15 +184,15 @@
       .gruppe-medobs-liste { margin: 8px 0 14px; }
       .gruppe-medobs-liste label { min-height: 44px; text-transform: none; letter-spacing: normal; }
       .gruppe-medobs-sok { display: flex; gap: 8px; align-items: start; }
-      .gruppe-modal .medobs-ac-wrap { position: relative; flex: 1; min-width: 0; }
-      .gruppe-modal .medobs-ac-list { display: none; position: absolute; left: 0; right: 0; top: 100%;
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-wrap { position: relative; flex: 1; min-width: 0; }
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-list { display: none; position: absolute; left: 0; right: 0; top: 100%;
         z-index: 5; background: var(--color-card-bg); border: 1px solid var(--border-color-medium);
         border-radius: 8px; box-shadow: var(--shadow-md); max-height: 220px; overflow-y: auto; }
-      .gruppe-modal .medobs-ac-list.show { display: block; }
-      .gruppe-modal .medobs-ac-item { padding: 10px; min-height: 44px; font-size: 0.85rem; cursor: pointer; }
-      .gruppe-modal .medobs-ac-item:hover, .gruppe-modal .medobs-ac-item.active { background: var(--color-accent-soft); }
-      .gruppe-modal .medobs-ac-spinner { padding: 10px; color: var(--color-muted); font-size: 0.85rem; }
-      .gruppe-modal .ac-city { color: var(--color-muted); margin-left: 6px; }
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-list.show { display: block; }
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-item { padding: 10px; min-height: 44px; font-size: 0.85rem; cursor: pointer; }
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-item:hover, :is(.gruppe-modal, #endre-modal) .medobs-ac-item.active { background: var(--color-accent-soft); }
+      :is(.gruppe-modal, #endre-modal) .medobs-ac-spinner { padding: 10px; color: var(--color-muted); font-size: 0.85rem; }
+      :is(.gruppe-modal, #endre-modal) .ac-city { color: var(--color-muted); margin-left: 6px; }
       @media (max-width: 380px) {
         body { padding: 12px; }
         .funn-rolle { padding: 1px 5px; }
@@ -256,7 +256,8 @@
       body.theme-light { background: #ffffff !important; color: #1a1a1a !important; }
       /* ---- Endringsmodal ---- */
       .em-rad { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-      .em-rad label { font-size: 0.8rem; color: var(--muted, #9ca3af); }
+      .em-rad label, .em-etikett { font-size: 0.8rem; color: var(--muted, #9ca3af); }
+      .em-rad .gruppe-medobs-liste label { font-size: 0.95rem; }
       .em-rad input, .em-rad select, .em-rad textarea {
         font-size: 16px; padding: 8px 10px; border-radius: 8px;
         border: 1px solid var(--border, #334155);
@@ -459,6 +460,16 @@
             <textarea id="em-kommentar" rows="2"></textarea>
           </div>
 
+          <div class="em-rad">
+            <span class="em-etikett">Medobservatører</span>
+            <div id="em-medobs-liste" class="gruppe-medobs-liste"></div>
+            <label for="em-medobs-sok">Søk etter en observatør hos AO</label>
+            <div class="gruppe-medobs-sok">
+              <input id="em-medobs-sok" type="text" placeholder="Navn eller AO-alias" autocomplete="off">
+              <button id="em-medobs-legg-til" type="button" class="btn-liten">Legg til</button>
+            </div>
+          </div>
+
           <p class="em-fast" id="em-fast"></p>
         </div>
 
@@ -549,7 +560,7 @@
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.
-      import { t as tr, applyTranslations } from '/js/i18n.js?v=v1.69.7';
+      import { t as tr, applyTranslations } from '/js/i18n.js?v=v1.69.8';
 
       applyTranslations();
       document.title = tr('sendt.title');
@@ -567,10 +578,11 @@
       // (v1.59.7). En cachet gammel kopi ville gitt TypeError i det slideren eller
       // zoomen brukes — eller SyntaxError som stopper hele denne modulen. Se
       // «Versjonering» i CLAUDE.md (v1.53.15).
-      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.69.7';
-      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.69.7';
-      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.69.7';
-      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.69.7';
+      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.69.8';
+      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.69.8';
+      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.69.8';
+      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.69.8';
+      import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
       const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni',
         'juli', 'august', 'september', 'oktober', 'november', 'desember'];
@@ -1148,6 +1160,17 @@
       const emKjonn = document.getElementById('em-kjonn');
       const emKommentar = document.getElementById('em-kommentar');
       const emFast = document.getElementById('em-fast');
+      // Medobservatører: dagens liste forhåndsvelges. Endres den, sendes hele
+      // den nye lista som «erstatt» — det du ser i vinduet er det som lagres.
+      const emMedobs = initCoObserverPicker({
+        container: document.getElementById('em-medobs-liste'),
+        newNameInput: document.getElementById('em-medobs-sok'),
+        addBtn: document.getElementById('em-medobs-legg-til'),
+      });
+      const emMedobsSok = document.getElementById('em-medobs-sok');
+      const aliasNokkel = (liste) => liste
+        .map((p) => (p && typeof p === 'object' ? p.alias : '').trim().toLowerCase())
+        .sort().join('|');
 
       // Statisk vokabular — fylles én gang, ikke per åpning av modalen.
       emAlder.innerHTML = '<option value="">Ikke oppgitt</option>'
@@ -1386,8 +1409,11 @@
           opprinneligArt: f0.taxon_id, opprinneligArtNavn: funn.taxonName,
           opprinneligAlder: f0.age_navn || '', opprinneligKjonn: f0.gender_navn || '',
           opprinneligKommentar: f0.comment || '',
+          opprinneligMedobs: aliasNokkel(res.coobservers || []),
           nyArt: null,
         };
+        emMedobs.setSelected(res.coobservers || []);
+        emMedobsSok.value = '';
         visValgtArt();
 
         emAntall.value = f0.quantity || '';
@@ -1467,6 +1493,20 @@
         // ingen lookup-ambiguitet som for alder/kjønn.
         const kommentar = emKommentar.value.trim();
         if (kommentar !== (emOkt.opprinneligKommentar || '')) endringer.comment = kommentar;
+        if (emMedobsSok.value.trim()) {
+          emSettStatus('Velg et treff i AO-søket eller trykk «Legg til» før du lagrer.', 'feil');
+          emMedobsSok.focus();
+          return;
+        }
+        const medobs = emMedobs.getSelected();
+        if (aliasNokkel(medobs) !== emOkt.opprinneligMedobs) {
+          // Navn alene kan tilhøre flere AO-kontoer. Bare alias sendes.
+          if (medobs.some((p) => typeof p !== 'object' || !p.alias?.trim())) {
+            emSettStatus('Alle medobservatører må ha et AO-alias. Finn dem via AO-søket.', 'feil');
+            return;
+          }
+          endringer.coobservers = { mode: 'replace', aliases: medobs.map((p) => p.alias.trim()) };
+        }
 
         emLagre.disabled = true;
         emAvbryt.disabled = true;
@@ -1532,6 +1572,10 @@
           if (endringer.taxon_id && emOkt.nyArt) deler.push(emOkt.nyArt.navn);
           if (ao.Quantity) deler.push(`${ao.Quantity} individer`);
           if (ao.ActivityName) deler.push(String(ao.ActivityName).toLowerCase());
+          if (endringer.coobservers) {
+            const n = endringer.coobservers.aliases.length;
+            deler.push(n ? `${n} medobservatør${n === 1 ? '' : 'er'}` : 'ingen medobservatører');
+          }
           emBekreftet.className = 'em-bekreftet';
           emBekreftet.textContent = `✅ Artsobservasjoner bekrefter: ${deler.join(', ')}.`;
         } else if (res.bekreftet === false) {

@@ -74,3 +74,33 @@ Utrullet i v1.60.28 (18.11.2026) til staging og produksjon. «Utfør»-knappen f
 medobs-massehandlingen var opprinnelig bare deaktivert mens AO-bekreftelsen lastet
 — den er nå SKJULT til bekreftelsen er klar (`hidden`, ikke bare `disabled`),
 slik at ingen kan trykke gjennom en masseendring som aldri ble kontrollert.
+
+## Lagring av medobservatører (v1.69.8, 03.12.2026)
+
+Lagringen sto sperret i `ao_edit.valider_endringer()` fram til v1.69.8, fordi
+AOs observatørfelt ikke var kartlagt. Kartlagt 03.12.2026 fra AOs rapportskjema
+og dets inline-JS (`createRow()`/`setIndexes()`), uten å åpne noe funn:
+
+- Hver observatør er én rad `SightingViewModel.Observers[N]` med `IsSelected`
+  (checkbox-par `true`/`false`), `IsDiscoverer` (bare skjult `false` når den ikke
+  er avhuket) og `User` (AO-bruker-ID). Rad 0 er rapportøren.
+- AO legger til en person ved å klone malraden `SightingRelationTemplate[0]` og
+  nummerere alle radene fortløpende på nytt. Malraden sendes uendret med.
+
+Endringen har formen `{'coobservers': {'mode': 'add'|'remove'|'replace', 'aliases': [...]}}`.
+Serveren slår opp hvert alias til en AO-bruker-ID (`slaa_opp_alias`, krever eksakt
+og entydig alias) FØR funnet åpnes, og bygger endringen på nytt — klienten kan ikke
+sende egne ID-er. `bygg_save_body()` skriver hele observatørblokken på plassen til
+første observatørfelt, beholder flaggene på rader som blir stående, og fjerner aldri
+rad 0. Ukjent feltnavn, hull i nummereringen eller en rad uten bruker-ID avbryter
+lagringen. `bekreft()` sammenligner observatørene AO viser etterpå med det som ble
+bedt om.
+
+- «Endre funn» viser dagens medobservatører avhuket og sender hele lista som
+  `replace`, men bare når den faktisk er endret.
+- Stedsmenyen har legg til / fjern / erstatt. `add` og `remove` krever minst én person.
+- Det gamle formatet `coobserver_aliases` (bufret side) avvises med «last på nytt».
+
+**Ikke verifisert mot ekte AO ved utrulling til staging:** at redigeringsskjemaet
+for et publisert funn har samme observatørrader som rapportskjemaet. Avviker det,
+stopper lagringen og funnet publiseres tilbake uendret.

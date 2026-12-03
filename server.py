@@ -84,7 +84,7 @@ from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
 from src.ao_projects import hent_prosjekter
 from src import ao_edit
 from src.ao_coobserver import fjern_meg
-from src.ao_observers import observer_setup
+from src.ao_observers import observer_setup, observere_fra_rad, slaa_opp_alias, valider_aliaser
 from src.ao_delete import slett_funn, er_rapportor, gjelder_gruppe
 from src import arbeidsliste_store
 from src.arbeidsliste_auth import hent_ao_konto
@@ -1582,7 +1582,11 @@ class Handler(SimpleHTTPRequestHandler):
                                 status=200)
                 return
 
-            self._send_json({'ok': True, 'funn': ao_edit.funn_fra_rad(rad)}, status=200)
+            rapportor = str(rad.get('ReporterUserAlias') or '').casefold()
+            self._send_json({'ok': True, 'funn': ao_edit.funn_fra_rad(rad),
+                             'coobservers': [o for o in observere_fra_rad(rad)
+                                             if o['alias'].casefold() != rapportor]},
+                            status=200)
         except ao_edit.AoSessionExpired:
             self._send_json({'ok': False, 'needsLogin': True,
                              'error': 'Sesjonen mot Artsobservasjoner er utløpt.'},
@@ -1682,6 +1686,21 @@ class Handler(SimpleHTTPRequestHandler):
                                   'Artsobservasjoner. Publiser dem først — ellers kan '
                                   'redigering her påvirke dem.')}, status=200)
                     return
+
+                if 'coobservers' in endringer:
+                    # Bruker-ID-ene slås opp HER, før funnet åpnes: bygg_save_body()
+                    # gjør ingen nettverkskall. Dicten bygges på nytt, så klienten
+                    # aldri kan sende egne ID-er.
+                    ao_edit.valider_medobs_endring(endringer['coobservers'])
+                    aliaser = valider_aliaser(endringer['coobservers']['aliases'])
+                    rapportor = str(rad.get('ReporterUserAlias') or '').casefold()
+                    treff = [slaa_opp_alias(client, a) for a in aliaser
+                             if a.casefold() != rapportor]
+                    endringer['coobservers'] = {
+                        'mode': endringer['coobservers']['mode'],
+                        'aliases': [t['alias'] for t in treff],
+                        'ids': [t['id'] for t in treff],
+                    }
 
                 res = ao_edit.rediger_atomisk(
                     client, sighting_id, funn, endringer,

@@ -53,6 +53,11 @@ def test_gyldige_tidsgrenser(fra, til):
     {'coobserver_aliases': None}, {'coobserver_aliases': 'alias'},
     {'coobserver_aliases': ['']}, {'coobserver_aliases': [1]},
     {'coobserver_aliases': ['a'] * 11}, {'coobserver_aliases': ['a\nb']},
+    {'coobservers': None}, {'coobservers': {'mode': 'bytt', 'aliases': ['a']}},
+    {'coobservers': {'mode': 'add', 'aliases': []}},
+    {'coobservers': {'mode': 'remove', 'aliases': []}},
+    {'coobservers': {'mode': 'add', 'aliases': ['a'] * 11}},
+    {'coobservers': {'mode': 'add', 'aliases': 'a'}},
 ])
 def test_ugyldige_endringer_avvises_foer_aapning(monkeypatch, endringer):
     aapne = Mock()
@@ -106,6 +111,7 @@ def test_avvik_eller_manglende_ao_tid_er_ikke_bekreftet(rad):
                          hent_rad=lambda _: rad)
     assert res['bekreftet'] is False
 
-def test_medobservatorer_avvises_eksplisitt_uten_verifisert_skriveflyt():
-    with pytest.raises(ao_edit.AoEditError, match='foreløpig gjøres hos Artsobservasjoner'):
+def test_gammelt_medobsformat_fra_bufret_side_avvises():
+    """En gammel side sender `coobserver_aliases`. Den skal ikke få falsk suksess."""
+    with pytest.raises(ao_edit.AoEditError, match='Last den inn på nytt'):
         body({'coobserver_aliases': []})

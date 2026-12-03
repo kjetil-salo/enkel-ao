@@ -234,6 +234,62 @@ test('endre åpner eksisterende skjema og oppdaterer raden uten å endre folding
   await expect(page.locator('.sted-gruppe[open]')).toHaveCount(1);
 });
 
+test('endre viser dagens medobservatører og sender bare en faktisk endring', async ({ page }) => {
+  await aapne(page);
+  await page.route('**/api/ao-sighting-details', route => route.fulfill({
+    json: { ok: true, funn: { quantity: '12', activity_navn: 'Stasjonær', taxon_id: 1 },
+      coobservers: [{ alias: 'kari1', name: 'Kari Nordmann' }] },
+  }));
+  const sendt: object[] = [];
+  await page.route('**/api/ao-sighting-save', async route => {
+    sendt.push(route.request().postDataJSON().endringer);
+    await route.fulfill({ json: { ok: true, bekreftet: true, ao: { Quantity: '12' } } });
+  });
+  await page.locator('#funn-1 [data-endre]').click();
+  const kari = page.locator('#em-medobs-liste label', { hasText: 'Kari Nordmann' }).locator('input');
+  await expect(kari).toBeChecked();
+  // Urørt: ingen medobservatør-endring sendes.
+  await page.locator('#em-antall').fill('13');
+  await page.locator('#em-lagre').click();
+  await expect(page.locator('#em-kvittering')).toBeVisible();
+  expect(sendt[0]).toEqual({ quantity: '13' });
+  // Fjernet: hele den nye lista sendes som «erstatt».
+  await page.locator('#em-avbryt').click();
+  await page.locator('#funn-1 [data-endre]').click();
+  await kari.uncheck();
+  await page.locator('#em-lagre').click();
+  await expect(page.locator('#em-kvittering')).toBeVisible();
+  expect(sendt[1]).toEqual({ coobservers: { mode: 'replace', aliases: [] } });
+});
+
+test('massehandling kan legge til medobservatører uten å røre de andre', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('medobs_list_v1', JSON.stringify([{ name: 'Per Hansen', alias: 'perh', active: false }]));
+  });
+  await aapne(page, blandetGruppe());
+  await page.route('**/api/ao-coobserver-setup', route => route.fulfill({
+    json: { ok: true, selfAlias: 'meg', coobservers: [], observerFields: {} } }));
+  const sendt: object[] = [];
+  await page.route('**/api/ao-sighting-save', async route => {
+    sendt.push(route.request().postDataJSON().endringer);
+    await route.fulfill({ json: { ok: true, bekreftet: true } });
+  });
+  page.on('dialog', d => d.accept());
+  await page.locator('[data-sted-handlinger]').click();
+  await page.locator('#gm-handling').selectOption('medobs');
+  await expect(page.locator('#gm-utfor')).toBeVisible();
+  // Legg til uten noen valgt gir ingenting å gjøre.
+  await expect(page.locator('#gm-utfor')).toBeDisabled();
+  await page.locator('#gm-medobs-liste label', { hasText: 'Per Hansen' }).locator('input').check();
+  await expect(page.locator('#gm-utfor')).toHaveText('Legg til 1 medobservatør på 2 funn');
+  await page.locator('#gm-utfor').click();
+  await expect(page.locator('#gm-status')).toContainText('Ferdig. 2 av 2');
+  expect(sendt).toEqual([
+    { coobservers: { mode: 'add', aliases: ['perh'] } },
+    { coobservers: { mode: 'add', aliases: ['perh'] } },
+  ]);
+});
+
 test('320 px og lange navn gir ingen horisontal scrolling og beholder 44 px trykkflater', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await aapne(page, funn.map(f => ({ ...f,
