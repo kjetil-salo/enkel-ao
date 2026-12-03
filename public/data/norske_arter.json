@@ -4135,12 +4135,12 @@
     "norwegian": "gråvingemåke",
     "latin": "Larus glaucescens",
     "subspecies": [],
-    "nynorsk": "gråvingemåse",
+    "nynorsk": "gråvengemåse",
     "id": 1101027,
     "taxonId": 1101027,
     "antallFunn": 4,
     "nameNob": "gråvingemåke",
-    "nameNno": "gråvingemåse",
+    "nameNno": "gråvengemåse",
     "latinName": "Larus glaucescens"
   },
   {
@@ -6420,12 +6420,12 @@
     "norwegian": "rødøyevireo",
     "latin": "Vireo olivaceus",
     "subspecies": [],
-    "nynorsk": "raudøyevireo",
+    "nynorsk": "raudaugevireo",
     "id": 1100760,
     "taxonId": 1100760,
     "antallFunn": 6,
     "nameNob": "rødøyevireo",
-    "nameNno": "raudøyevireo",
+    "nameNno": "raudaugevireo",
     "latinName": "Vireo olivaceus"
   },
   {
@@ -8231,21 +8231,21 @@
       {
         "norwegian": "nan",
         "latin": "C. c. ssp.",
-        "nynorsk": "mestersongar, underarten ssp",
+        "nynorsk": "meistersongar, underarten ssp",
         "antallFunn": 0,
         "nameNob": "mestersanger, underarten ssp",
-        "nameNno": "mestersongar, underarten ssp",
+        "nameNno": "meistersongar, underarten ssp",
         "latinName": "Curruca crassirostris ssp",
         "parentId": 4490,
         "isSub": true
       }
     ],
-    "nynorsk": "mestersongar",
+    "nynorsk": "meistersongar",
     "id": 4490,
     "taxonId": 4490,
     "antallFunn": 2,
     "nameNob": "mestersanger",
-    "nameNno": "mestersongar",
+    "nameNno": "meistersongar",
     "latinName": "Curruca crassirostris"
   },
   {
