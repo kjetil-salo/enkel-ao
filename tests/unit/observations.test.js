@@ -448,55 +448,32 @@ describe('renderObservations besøk', () => {
     expect(toast.textContent).toBe('Besøk opna att');
   });
 
-  it('viser nynorsk tekst i klokkeslett-modalen (Set klokkeslett, Frå, Til, Set på alle)', () => {
+  it('✏️ i gruppeoverskrifta ber main.js åpne «Rediger gruppe» for akkurat dette besøket', () => {
     saveLanguage('nn');
     const observations = [
       {
         species: { taxonName: 'Heilo' },
         placeName: 'Herdla',
+        visitId: 'visit:name:herdla:1:abc',
         count: 1,
         timestamp: '2026-07-03T08:00:00',
       },
     ];
     const obsListEl = document.createElement('div');
-    const saveState = vi.fn();
-    renderObservations(observations, obsListEl, {}, saveState);
+    renderObservations(observations, obsListEl, {}, vi.fn());
 
-    expect(obsListEl.querySelector('.obs-group-time-btn')).toBeNull();
     const metaEl = obsListEl.querySelector('.obs-group-meta');
     const editBtn = obsListEl.querySelector('.obs-group-edit-btn');
     expect(editBtn).not.toBeNull();
     expect(metaEl.nextElementSibling).toBe(editBtn);
-    expect(editBtn.getAttribute('aria-label')).toBe('Rediger lokalitet, aktivitet eller klokkeslett for alle observasjonar i gruppa');
+    expect(editBtn.getAttribute('aria-label')).toBe('Rediger gruppe: Herdla');
+    expect(editBtn.title).toBe('Rediger lokalitet, aktivitet eller klokkeslett for alle observasjonar i gruppa');
 
+    const lytter = vi.fn();
+    document.addEventListener('obs:rediger-gruppe', lytter);
     editBtn.click();
-    const modal = document.getElementById('group-edit-modal');
-    expect(modal).not.toBeNull();
-    expect(modal.querySelector('h3').textContent).toBe('Rediger gruppe');
-    expect(modal.textContent).toContain('Frå');
-    expect(modal.textContent).toContain('Til');
-    expect(modal.querySelector('#group-edit-place')).not.toBeNull();
-    expect(modal.querySelector('#group-edit-activity')).not.toBeNull();
-    const saveBtn = modal.querySelector('#group-edit-save');
-    expect(saveBtn.textContent).toBe('Lagra');
-    expect(saveBtn.disabled).toBe(true);
-
-    // Endre lokalitet og klokkeslett til gyldig tidspunkt i fortiden
-    const placeInput = modal.querySelector('#group-edit-place');
-    placeInput.value = 'Ny lokalitet';
-    placeInput.dispatchEvent(new Event('input'));
-    const fraInput = modal.querySelector('#group-edit-fra');
-    const tilInput = modal.querySelector('#group-edit-til');
-    fraInput.value = '00:05';
-    fraInput.dispatchEvent(new Event('input'));
-    tilInput.value = '00:15';
-    tilInput.dispatchEvent(new Event('input'));
-    expect(saveBtn.disabled).toBe(false);
-
-    saveBtn.click();
-    expect(document.getElementById('group-edit-modal')).toBeNull();
-    expect(observations[0].placeName).toBe('Ny lokalitet');
-    expect(observations[0].timestamp).toContain('T00:05:00');
-    expect(observations[0].tilKlokkeslett).toContain('T00:15:00');
+    document.removeEventListener('obs:rediger-gruppe', lytter);
+    expect(lytter).toHaveBeenCalledOnce();
+    expect(lytter.mock.calls[0][0].detail).toEqual({ visitKey: 'visit:name:herdla:1:abc' });
   });
 });
