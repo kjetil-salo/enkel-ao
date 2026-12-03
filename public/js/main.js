@@ -243,6 +243,7 @@ function apneGruppeRedigeringForBesok(visitKey, utkast = null) {
     utkast,
     lagre: saveState,
     varsle: showToast,
+    sendingPagar: aoSendingPagar,
     hentPosisjon: () => appState.currentPosition,
     velgFraKart: (nyttUtkast) => {
       lagreVentendeKartvalg(nyttUtkast);
@@ -1017,7 +1018,19 @@ function setupEventListeners() {
 
   document.addEventListener('obs:rediger-gruppe', (e) => {
     const visitKey = e.detail && e.detail.visitKey;
-    if (visitKey) apneGruppeRedigeringForBesok(visitKey);
+    if (!visitKey) return;
+    if (aoSendingPagar()) {
+      showToast(t('observations.group_edit.sending_in_progress'), { raw: true, borderColor: '#f59e0b', duration: 3500 });
+      return;
+    }
+    apneGruppeRedigeringForBesok(visitKey);
+  });
+
+  // Tilbake fra kartet med nettleserens tilbake (sveip, Android-tilbake) kan
+  // gjenopprette siden fra bfcache uten at init() kjører. Da må et utkast fra
+  // 🗺️ i «Rediger gruppe» ryddes her, ellers kaprer det neste kartvalg.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) hentOgFjernVentendeKartvalg();
   });
 
   document.addEventListener('obs:bruk-lokalitet', (e) => {
@@ -1201,14 +1214,21 @@ function setupEventListeners() {
     // Pills (hurtigvalg) lagrer fortsatt umiddelbart
   }
 
+  // Kartvalg for aktiv plass: et eventuelt gammelt utkast fra «Rediger
+  // gruppe» skal ikke få dette valget.
+  const apneKartForAktivPlass = () => {
+    hentOgFjernVentendeKartvalg();
+    handleOpenMapImmediately();
+  };
+
   if (dom.locMapBtn) {
     dom.locMapBtn.style.display = '';
-    dom.locMapBtn.addEventListener('click', handleOpenMapImmediately);
+    dom.locMapBtn.addEventListener('click', apneKartForAktivPlass);
   }
 
   const locPinnedMapBtn = document.getElementById('loc-pinned-map-btn');
   if (locPinnedMapBtn) {
-    locPinnedMapBtn.addEventListener('click', handleOpenMapImmediately);
+    locPinnedMapBtn.addEventListener('click', apneKartForAktivPlass);
   }
 
 // Oppdater stil på kart-ikonet basert på posisjon. Knappen er alltid synlig

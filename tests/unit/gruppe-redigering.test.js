@@ -120,11 +120,21 @@ describe('anvendGruppeEndring', () => {
     expect(res.nyVisitKey).toBe(BESOK);
   });
 
-  it('eldre obser uten visitId får ny besøksnøkkel når lokaliteten endres', () => {
-    const obs = [lagObs({ visitId: undefined, placeId: null })];
+  it('eldre obser uten visitId får eget besøk og flyter ikke sammen med en eldre gruppe på nytt sted', () => {
+    const annen = lagObs({ visitId: undefined, placeName: 'Lista', placeId: 9, species: { taxonName: 'Annen' } });
+    const obs = [lagObs({ visitId: undefined, placeId: null }), annen];
     const res = anvendGruppeEndring(obs, 'legacy:name:herdla', { sted: { navn: 'Lista', id: 9 }, aktivitet: '', tid: null }, NAA);
     expect(res.endret).toBe(1);
-    expect(res.nyVisitKey).toBe('legacy:id:9');
+    expect(res.nyVisitKey).toMatch(/^visit:id:9:/);
+    expect(obs[0].visitId).toBe(res.nyVisitKey);
+    expect(annen.visitId).toBeUndefined();
+  });
+
+  it('eldre obser uten visitId beholder nøkkelen når bare aktiviteten endres', () => {
+    const obs = [lagObs({ visitId: undefined, placeId: null })];
+    const res = anvendGruppeEndring(obs, 'legacy:name:herdla', { sted: null, aktivitet: 'Rastende', tid: null }, NAA);
+    expect(obs[0].visitId).toBeUndefined();
+    expect(res.nyVisitKey).toBe('legacy:name:herdla');
   });
 
   it('angre() setter alt tilbake, også felt som ble fjernet', () => {
@@ -254,6 +264,23 @@ describe('apneGruppeRedigering (modal)', () => {
     expect(document.getElementById('group-edit-modal')).not.toBeNull();
     expect(opts.etterLagring).not.toHaveBeenCalled();
     expect(opts.varsle.mock.calls[0][0]).toMatch(/kunne ikke lagres/);
+  });
+
+  it('lagrer ikke mens en AO-sending pågår', () => {
+    const obs = [lagObs()];
+    const { opts, $ } = apne(obs, { sendingPagar: () => true });
+    $('#group-edit-place').value = 'Lista fyr';
+    $('#group-edit-place').dispatchEvent(new Event('input'));
+    $('#group-edit-save').click();
+    expect(opts.lagre).not.toHaveBeenCalled();
+    expect(obs[0].placeName).toBe('Herdla');
+    expect(opts.varsle.mock.calls[0][0]).toMatch(/sendingen/);
+  });
+
+  it('en ny åpning rydder den forrige modalen', () => {
+    apne([lagObs()]);
+    apne([lagObs()]);
+    expect(document.querySelectorAll('#group-edit-modal')).toHaveLength(1);
   });
 
   it('viser feil ved fremtidstid uten å lagre', () => {

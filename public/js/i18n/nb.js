@@ -205,6 +205,7 @@ export default {
   'observations.group_edit.save': 'Lagre',
   'observations.group_edit.saved': 'Oppdaterte {count} {ord}',
   'observations.group_edit.saved_sent_suffix': ' ({count} allerede sendt ble ikke endret)',
+  'observations.group_edit.sending_in_progress': 'Vent til sendingen til Artsobservasjoner er ferdig.',
   'observations.group_edit.save_failed': 'Endringen kunne ikke lagres — enheten har trolig ikke nok ledig lagringsplass.',
   'observations.empty_list': 'Registrerte observasjoner dukker opp her. Start med å velge lokasjon øverst, deretter art.',
   'observations.species_word_singular': 'art',

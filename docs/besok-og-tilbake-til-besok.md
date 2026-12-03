@@ -97,8 +97,9 @@ besøket på én gang. Erstattet 🕐, som bare satte tid (PR #17).
   `sessionStorage` (`pendingGroupEdit_v1`), og `init()` i `main.js` åpner modalen
   igjen med kartvalget utfylt. Utkastet leses og fjernes ved **hver** innlasting,
   også når kartet ble forlatt med «Tilbake» — ellers ville et senere, vanlig
-  kartvalg blitt kapret av en gammel gruppe. Finnes ikke gruppa lenger, blir
-  kartvalget et vanlig plassvalg.
+  kartvalg blitt kapret av en gammel gruppe. Det samme skjer ved `pageshow` fra
+  bfcache (nettleserens tilbake kjører ikke `init()`) og når ①s kartknapp
+  trykkes. Finnes ikke gruppa lenger, blir kartvalget et vanlig plassvalg.
 - **Klokkeslett settes på hver observasjons egen dato** og valideres per
   observasjon: fremtidig fra/til avvises (AO underkjenner dem), og til-tid før
   fra-tid avvises. Ingenting skrives før alt er validert.
@@ -108,11 +109,18 @@ besøket på én gang. Erstattet 🕐, som bare satte tid (PR #17).
   publiserte funn kan rettes hos AO. Er hele gruppa sendt, er modalen sperret.
   Får de usendte ny lokalitet, får de også et **eget besøk** (ny `visitId`) —
   ellers ville ett besøk hatt to lokaliteter og overskrifta bare vist den ene.
+  Det samme gjelder eldre grupper uten `visitId`, som ellers ville flytt
+  sammen med en annen eldre gruppe på den nye lokaliteten.
+- **Ikke mens en AO-sending pågår** (`aoSendingPagar()`): obsene som sendes,
+  stemples med `sentTs` etterpå, og skal ikke ha blitt endret imens.
 - **Aktiv plass følger med** når gruppa er besøket brukeren står i: enten ↩-
   besøket (`etterregVisitKey`, som også flyttes til eventuell ny nøkkel) eller
   det åpne besøket på gjeldende plass. Uten dette havnet neste art i et nytt
   besøk på den gamle, feilvalgte lokaliteten. Avgjøres FØR endringen, i
-  `apneGruppeRedigeringForBesok()`.
+  `apneGruppeRedigeringForBesok()`. Kjent begrensning: har den nye lokaliteten
+  allerede et åpent besøk, velger `findOpenVisitId()` det første i lista, som
+  kan være det gamle i stedet for gruppa som nettopp ble flyttet. Lås det ene
+  besøket (🔒) for å styre det.
 - **Feiler lagringen** (full kvote), rulles endringen tilbake i minnet og
   modalen blir stående.
 

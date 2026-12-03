@@ -26,6 +26,10 @@ import { createVisitId, getObservationVisitKey, getVisitTimeSpan } from './visit
 
 const VENTENDE_KARTVALG_NOKKEL = 'pendingGroupEdit_v1';
 
+// Opprydding for modalen som står åpen, så en ny åpning ikke etterlater
+// autocomplete-lytteren på document.
+let lukkAapen = null;
+
 const klokke = (iso) => {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
@@ -102,11 +106,13 @@ export function anvendGruppeEndring(observations, visitKey, valg, naa = new Date
     });
   };
 
-  // Blir sendte observasjoner stående igjen på gammel lokalitet, får de endrede
-  // et eget besøk. Ellers ville ett besøk hatt to lokaliteter, og overskrifta
-  // bare vist den ene.
-  const nyttBesok = valg.sted && sendte.length > 0 && redigerbare.length > 0
-    && redigerbare[0].visitId
+  // Eget besøk når lokaliteten endres og
+  // - sendte obser blir stående på den gamle: ellers ville ett besøk hatt to
+  //   lokaliteter, og overskrifta bare vist den ene;
+  // - gruppa er fra før besøk fantes (ingen visitId): nøkkelen er da selve
+  //   lokaliteten, og gruppa ville flytt sammen med en annen eldre gruppe der.
+  const nyttBesok = valg.sted && redigerbare.length > 0
+    && (sendte.length > 0 || !redigerbare[0].visitId)
     ? createVisitId(valg.sted.navn, valg.sted.id, naa)
     : null;
 
@@ -176,11 +182,13 @@ const FEILMELDING = {
  * @param {{sted?: object, aktivitet?: string, fra?: string, til?: string}} [opts.utkast]
  *   forhåndsutfylling, typisk etter et kartvalg
  * @param {(msg: string, opts?: object) => void} opts.varsle
+ * @param {() => boolean} [opts.sendingPagar] - sant mens en AO-sending pågår
  */
 export function apneGruppeRedigering({
   observations, visitKey, lagre, etterLagring, hentPosisjon = null,
-  velgFraKart = null, utkast = null, varsle,
+  velgFraKart = null, utkast = null, varsle, sendingPagar = () => false,
 }) {
+  if (lukkAapen) lukkAapen();
   document.getElementById('group-edit-modal')?.remove();
 
   const { alle, redigerbare, sendte } = finnGruppe(observations, visitKey);
@@ -321,7 +329,9 @@ export function apneGruppeRedigering({
   function lukk() {
     if (lukkAutocomplete) lukkAutocomplete();
     overlay.remove();
+    if (lukkAapen === lukk) lukkAapen = null;
   }
+  lukkAapen = lukk;
 
   function hentStedValg() {
     const navn = placeInput.value.trim();
@@ -341,6 +351,12 @@ export function apneGruppeRedigering({
   cancelBtn.addEventListener('click', lukk);
 
   saveBtn.addEventListener('click', () => {
+    // Obsene som sendes nå, stemples med sentTs etterpå. Endres de imens, viser
+    // lista noe annet enn det AO fikk.
+    if (sendingPagar()) {
+      varsle(t('observations.group_edit.sending_in_progress'), { raw: true, borderColor: '#f59e0b', duration: 3500 });
+      return;
+    }
     const tid = tidEndret() ? { fra: fraInput.value, til: tilInput.value } : null;
     const sted = hentStedValg();
     const res = anvendGruppeEndring(observations, visitKey, {
