@@ -448,31 +448,34 @@ describe('renderObservations besøk', () => {
     expect(toast.textContent).toBe('Besøk opna att');
   });
 
-  it('viser nynorsk tekst i klokkeslett-modalen (Set klokkeslett, Frå, Til, Set på alle)', () => {
+  it('✏️ i gruppeoverskrifta ber main.js åpne «Rediger gruppe» for akkurat dette besøket', () => {
     saveLanguage('nn');
     const observations = [
       {
         species: { taxonName: 'Heilo' },
         placeName: 'Herdla',
+        visitId: 'visit:name:herdla:1:abc',
         count: 1,
         timestamp: '2026-07-03T08:00:00',
       },
     ];
     const obsListEl = document.createElement('div');
-    const saveState = vi.fn();
-    renderObservations(observations, obsListEl, {}, saveState);
+    renderObservations(observations, obsListEl, {}, vi.fn());
 
-    const clockBtn = obsListEl.querySelector('.obs-group-time-btn');
-    expect(clockBtn).not.toBeNull();
-    expect(clockBtn.getAttribute('aria-label')).toBe('Set klokkeslett');
+    const editBtn = obsListEl.querySelector('.obs-group-edit-btn');
+    expect(editBtn).not.toBeNull();
+    // I knapperaden sammen med ↩ og 🔒, ikke ved «N arter» (brøt linja på 375 px)
+    expect(editBtn.parentElement.classList.contains('obs-group-actions')).toBe(true);
+    expect([...editBtn.parentElement.children].map((b) => b.className.split(' ')[0]))
+      .toEqual(['obs-group-place-btn', 'obs-group-lock-btn', 'obs-group-edit-btn']);
+    expect(editBtn.getAttribute('aria-label')).toBe('Rediger gruppe: Herdla');
+    expect(editBtn.title).toBe('Rediger lokalitet, aktivitet eller klokkeslett for alle observasjonar i gruppa');
 
-    clockBtn.click();
-    const modal = document.getElementById('time-modal');
-    expect(modal).not.toBeNull();
-    expect(modal.querySelector('h3').textContent).toBe('🕐 Set klokkeslett');
-    expect(modal.textContent).toContain('Frå');
-    expect(modal.textContent).toContain('Til');
-    expect(modal.querySelector('#time-modal-apply').textContent).toBe('Set på alle');
-    modal.remove();
+    const lytter = vi.fn();
+    document.addEventListener('obs:rediger-gruppe', lytter);
+    editBtn.click();
+    document.removeEventListener('obs:rediger-gruppe', lytter);
+    expect(lytter).toHaveBeenCalledOnce();
+    expect(lytter.mock.calls[0][0].detail).toEqual({ visitKey: 'visit:name:herdla:1:abc' });
   });
 });

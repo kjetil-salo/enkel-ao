@@ -37,14 +37,14 @@ async function injectObs(page: Page, now: Date) {
   }, obs);
 }
 
-async function openClockModal(page: Page) {
-  const clockBtn = page.locator('button[title="Sett klokkeslett for alle observasjoner på dette stedet"]');
-  await expect(clockBtn).toBeVisible({ timeout: 3000 });
-  await clockBtn.click();
-  await expect(page.locator('#time-modal-fra')).toBeVisible({ timeout: 2000 });
+async function openGroupEditModal(page: Page) {
+  const editBtn = page.locator('.obs-group-edit-btn').first();
+  await expect(editBtn).toBeVisible({ timeout: 3000 });
+  await editBtn.click();
+  await expect(page.locator('#group-edit-fra')).toBeVisible({ timeout: 2000 });
 }
 
-test.describe('Tidsvalidering — 🕐-modal', () => {
+test.describe('Tidsvalidering — «Rediger gruppe» (✏️)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(BASE);
     await page.evaluate(() => localStorage.clear());
@@ -55,55 +55,49 @@ test.describe('Tidsvalidering — 🕐-modal', () => {
 
   test('blokkerer fremtidig fra-tid og viser toast', async ({ page }) => {
     const future = new Date(Date.now() + 5 * 60_000);
-    await openClockModal(page);
+    await openGroupEditModal(page);
 
-    await page.fill('#time-modal-fra', toLocalTimeStr(future));
-    await page.click('#time-modal-apply');
+    await page.fill('#group-edit-fra', toLocalTimeStr(future));
+    await page.click('#group-edit-save');
 
     const toast = page.locator('#registered-toast');
     await expect(toast).toBeVisible({ timeout: 3000 });
     await expect(toast).toContainText('frem i tid');
     // Modalen skal fortsatt være åpen
-    await expect(page.locator('#time-modal-fra')).toBeVisible();
+    await expect(page.locator('#group-edit-fra')).toBeVisible();
   });
 
   test('fra-input får rød kant ved fremtidig tid', async ({ page }) => {
     const future = new Date(Date.now() + 5 * 60_000);
-    await openClockModal(page);
+    await openGroupEditModal(page);
 
-    await page.fill('#time-modal-fra', toLocalTimeStr(future));
-    await page.click('#time-modal-apply');
+    await page.fill('#group-edit-fra', toLocalTimeStr(future));
+    await page.click('#group-edit-save');
 
-    const borderColor = await page.locator('#time-modal-fra').evaluate(
-      (el: any) => el.style.borderColor
-    );
-    expect(borderColor).toBe('rgb(239, 68, 68)');
+    await expect(page.locator('#group-edit-fra')).toHaveClass(/is-invalid/);
   });
 
   test('rød kant forsvinner når bruker endrer fra-tid', async ({ page }) => {
     const future = new Date(Date.now() + 5 * 60_000);
     const past = new Date(Date.now() - 30 * 60_000);
-    await openClockModal(page);
+    await openGroupEditModal(page);
 
-    await page.fill('#time-modal-fra', toLocalTimeStr(future));
-    await page.click('#time-modal-apply');
+    await page.fill('#group-edit-fra', toLocalTimeStr(future));
+    await page.click('#group-edit-save');
     // Rød kant settes
-    await page.fill('#time-modal-fra', toLocalTimeStr(past));
+    await page.fill('#group-edit-fra', toLocalTimeStr(past));
     // Input-hendelse skal nullstille kanten
-    const borderColor = await page.locator('#time-modal-fra').evaluate(
-      (el: any) => el.style.borderColor
-    );
-    expect(borderColor).toBe('');
+    await expect(page.locator('#group-edit-fra')).not.toHaveClass(/is-invalid/);
   });
 
   test('blokkerer fremtidig til-tid (gyldig fra-tid)', async ({ page }) => {
     const past = new Date(Date.now() - 30 * 60_000);
     const future = new Date(Date.now() + 5 * 60_000);
-    await openClockModal(page);
+    await openGroupEditModal(page);
 
-    await page.fill('#time-modal-fra', toLocalTimeStr(past));
-    await page.fill('#time-modal-til', toLocalTimeStr(future));
-    await page.click('#time-modal-apply');
+    await page.fill('#group-edit-fra', toLocalTimeStr(past));
+    await page.fill('#group-edit-til', toLocalTimeStr(future));
+    await page.click('#group-edit-save');
 
     const toast = page.locator('#registered-toast');
     await expect(toast).toBeVisible({ timeout: 3000 });
@@ -114,14 +108,29 @@ test.describe('Tidsvalidering — 🕐-modal', () => {
   test('godtar fortids fra- og til-tid og lukker modal', async ({ page }) => {
     const fraTime = new Date(Date.now() - 60 * 60_000);
     const tilTime = new Date(Date.now() - 10 * 60_000);
-    await openClockModal(page);
+    await openGroupEditModal(page);
 
-    await page.fill('#time-modal-fra', toLocalTimeStr(fraTime));
-    await page.fill('#time-modal-til', toLocalTimeStr(tilTime));
-    await page.click('#time-modal-apply');
+    await page.fill('#group-edit-fra', toLocalTimeStr(fraTime));
+    await page.fill('#group-edit-til', toLocalTimeStr(tilTime));
+    await page.click('#group-edit-save');
 
     // Modalen skal lukkes ved gyldig input
-    await expect(page.locator('#time-modal')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('#group-edit-modal')).not.toBeVisible({ timeout: 2000 });
+  });
+
+  test('endrer lokalitet og aktivitet for hele gruppa', async ({ page }) => {
+    await openGroupEditModal(page);
+
+    await page.fill('#group-edit-place', 'Nytt teststed');
+    await page.selectOption('#group-edit-activity', 'Rastende');
+    await page.click('#group-edit-save');
+
+    await expect(page.locator('#group-edit-modal')).not.toBeVisible({ timeout: 2000 });
+    await expect(page.locator('.obs-group-name').first()).toHaveText('Nytt teststed');
+    const lagret = await page.evaluate(() => JSON.parse(localStorage.getItem('fugleobservasjoner_v1') || '{}'));
+    expect(lagret.observations[0].placeName).toBe('Nytt teststed');
+    expect(lagret.observations[0].placeId).toBeNull();
+    expect(lagret.observations[0].activity).toBe('Rastende');
   });
 });
 

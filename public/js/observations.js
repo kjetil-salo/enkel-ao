@@ -10,124 +10,6 @@ import { getObservationVisitKey, setVisitLocked } from './visits.js';
 import { openEditModal } from './edit-modal.js';
 
 /**
- * Vis modal for å sette fra/til-klokkeslett på alle obs i en gruppe
- */
-function showTimeModal(groupItems, defaultFra, defaultTil, groupName, observations, obsListEl, buttons, saveState) {
-  // Fjern evt. eksisterende modal
-  const existing = document.getElementById('time-modal');
-  if (existing) existing.remove();
-
-  const overlay = document.createElement('div');
-  overlay.id = 'time-modal';
-  Object.assign(overlay.style, {
-    position: 'fixed', inset: '0', zIndex: '1000',
-    background: 'rgba(0,0,0,0.5)', display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-  });
-
-  const box = document.createElement('div');
-  Object.assign(box.style, {
-    background: 'var(--card-bg, #1e293b)', borderRadius: '12px', padding: '20px',
-    maxWidth: '340px', width: '90%', boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
-  });
-
-  box.innerHTML = `
-    <h3 style="margin:0 0 4px 0;font-size:1.05em;">🕐 ${t('observations.time_modal.heading')}</h3>
-    <p style="margin:0 0 14px 0;font-size:0.8em;color:var(--muted);line-height:1.3;"></p>
-    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
-      <div style="flex:1;">
-        <label style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">${t('observations.time_modal.from')}</label>
-        <input type="time" id="time-modal-fra" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,0.25));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
-      </div>
-      <div style="flex:1;">
-        <label style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">Til</label>
-        <input type="time" id="time-modal-til" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,0.25));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button type="button" id="time-modal-cancel" style="padding:8px 16px;border:1px solid var(--border,rgba(148,163,184,0.25));border-radius:6px;background:transparent;color:var(--text);cursor:pointer;font-size:0.9em;">Avbryt</button>
-      <button type="button" id="time-modal-apply" style="padding:8px 16px;border:none;border-radius:6px;background:var(--accent,#3b82f6);color:white;cursor:pointer;font-size:0.9em;font-weight:500;">${t('observations.time_modal.apply')}</button>
-    </div>
-  `;
-  const obsOrd = groupItems.length === 1 ? t('observations.word_singular') : t('observations.word_plural');
-  box.querySelector('p').textContent = `${groupName} — ${groupItems.length} ${obsOrd}`;
-
-  overlay.appendChild(box);
-  document.body.appendChild(overlay);
-
-  const fraInput = document.getElementById('time-modal-fra');
-  const tilInput = document.getElementById('time-modal-til');
-  fraInput.value = defaultFra;
-  tilInput.value = defaultTil;
-  const cancelBtn = document.getElementById('time-modal-cancel');
-  const applyBtn = document.getElementById('time-modal-apply');
-
-  function close() { overlay.remove(); }
-  function resetBorder(el) { el.style.borderColor = ''; }
-
-  fraInput.addEventListener('input', () => resetBorder(fraInput));
-  tilInput.addEventListener('input', () => resetBorder(tilInput));
-
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-  cancelBtn.addEventListener('click', close);
-
-  applyBtn.addEventListener('click', () => {
-    const fraVal = fraInput.value;
-    const tilVal = tilInput.value;
-
-    if (!fraVal) { fraInput.focus(); return; }
-
-    const now = new Date();
-    const [fraH, fraM] = fraVal.split(':').map(Number);
-    const [tilH, tilM] = tilVal ? tilVal.split(':').map(Number) : [];
-
-    // Regn ut resultatet for hver obs FØR noe skrives. Gruppen kan spenne over flere
-    // datoer, og da sier første obs ingenting om de andre — tidligere validerte vi bare
-    // mot første obs, mens klokkeslettet ble skrevet på hver obs sin egen dato. En obs
-    // med dagens dato kunne dermed få et tidspunkt frem i tid som AO underkjenner.
-    const beregnet = groupItems.map((obs) => {
-      const baseDate = obs.timestamp ? new Date(obs.timestamp) : new Date();
-      const fraDate = new Date(baseDate);
-      fraDate.setHours(fraH, fraM, 0, 0);
-      let tilDate = null;
-      if (tilVal) {
-        tilDate = new Date(baseDate);
-        tilDate.setHours(tilH, tilM, 0, 0);
-      }
-      return { obs, fraDate, tilDate };
-    });
-
-    if (beregnet.some((b) => b.fraDate > now)) {
-      fraInput.style.borderColor = '#ef4444';
-      showToast(t('observations.time_modal.from_in_future', { tid: fraVal }));
-      fraInput.focus();
-      return;
-    }
-
-    if (beregnet.some((b) => b.tilDate && b.tilDate > now)) {
-      tilInput.style.borderColor = '#ef4444';
-      showToast(t('observations.time_modal.to_in_future', { tid: tilVal }));
-      tilInput.focus();
-      return;
-    }
-
-    beregnet.forEach(({ obs, fraDate, tilDate }) => {
-      obs.timestamp = toLocalISOString(fraDate);
-      if (tilDate) {
-        obs.tilKlokkeslett = toLocalISOString(tilDate);
-      }
-    });
-
-    saveState();
-    renderObservations(observations, obsListEl, buttons, saveState);
-    close();
-    showToast(t('observations.time_modal.applied', { count: groupItems.length }));
-  });
-
-  fraInput.focus();
-}
-
-/**
  * Render observasjoner i tabellvisning
  * @param {Array} observations - Liste med observasjoner
  * @param {HTMLElement} obsListEl - Container-element
@@ -260,8 +142,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     groupActions.className = 'obs-group-actions';
 
     // ↩ «Gå tilbake til dette besøket»: nye arter havner i akkurat dette
-    // besøket, med besøkets starttidspunkt. Ikke blyant — ✏️ betyr allerede
-    // «rediger denne observasjonen» på hver rad rett under, og ikke pluss —
+    // besøket, med besøkets starttidspunkt. Ikke blyant — ✏️ betyr «rediger»
+    // (hele gruppa i overskrifta, én observasjon på radene), og ikke pluss —
     // + er opptatt av antallsknappene. Tilbake-pila sier hva det faktisk er.
     // Selve byttet gjøres i main.js (som eier appState) via CustomEvent.
     const groupPlaceName = (group.items[0] && group.items[0].placeName || '').trim();
@@ -294,7 +176,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     // Egentegnet hengelås i stedet for 🔓/🔒-emoji. De to emojiene skiller seg
     // kun på bøylens vinkel, og i 34 px-knappen var «åpent besøk» i praksis
     // umulig å skille fra «avsluttet» — flere leste den grønne, åpne låsen som
-    // lukket. Samme kur som klokka over fikk.
+    // lukket.
     // Her er forskjellen hele silhuetten: lukket har bøylen symmetrisk over
     // husets midte, åpen har den svingt ut til HØYRE med den frie enden
     // hengende utenfor huset. Forskjellen bæres av form, ikke av detalj, og
@@ -317,25 +199,24 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     });
     groupActions.appendChild(lockBtn);
 
-    // Klokkeikon for å sette tid på alle obs i gruppen
-    const clockBtn = document.createElement('button');
-    clockBtn.type = 'button';
-    // Tydelig SVG-klokke (visere mot 10:10) i stedet for 🕐-emoji, som blir
-    // utydelig og plattformavhengig i småformat.
-    clockBtn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 1.9"/></svg>';
-    clockBtn.setAttribute('aria-label', t('observations.time_modal.heading'));
-    clockBtn.title = t('observations.clock_btn_title');
-    clockBtn.className = 'obs-group-time-btn';
-
-    const defaultFra = earliestMs < Infinity ? fmt(new Date(earliestMs)) : '';
-    const defaultTil = latestMs > -Infinity ? fmt(new Date(latestMs)) : '';
-    const groupItems = group.items;
-
-    clockBtn.addEventListener('click', (e) => {
+    // ✏️ Rediger hele gruppa (lokalitet, aktivitet, tid). Står i knapperaden
+    // der 🕐 sto — ved «N arter» brøt den til egen linje på 375 px. Modalen bor i
+    // gruppe-redigering.js og åpnes av main.js, som eier appState — samme
+    // mønster som ↩ under.
+    const editGroupBtn = document.createElement('button');
+    editGroupBtn.type = 'button';
+    editGroupBtn.className = 'obs-group-edit-btn';
+    editGroupBtn.textContent = '✏️';
+    editGroupBtn.setAttribute('aria-label', t('observations.group_edit.btn_aria', { place: group.key }));
+    editGroupBtn.title = t('observations.group_edit.btn_title');
+    editGroupBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      showTimeModal(groupItems, defaultFra, defaultTil, group.key, observations, obsListEl, buttons, saveState);
+      document.dispatchEvent(new CustomEvent('obs:rediger-gruppe', {
+        detail: { visitKey: group.visitKey },
+      }));
     });
-    groupActions.appendChild(clockBtn);
+    groupActions.appendChild(editGroupBtn);
+
     groupHeader.appendChild(groupActions);
     groupCell.appendChild(groupHeader);
 

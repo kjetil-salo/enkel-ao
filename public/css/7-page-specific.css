@@ -1141,6 +1141,169 @@ body.theme-light #search:disabled::placeholder {
         color: rgba(191, 219, 254, 0.95);
       }
 
+      /* «Rediger gruppe»-modalen (gruppe-redigering.js). Modulen bygger egen
+         DOM, men stilene bor her sammen med resten av ③. Temafargene kommer
+         fra --card-bg/--text/--border, som byttes per tema øverst i fila. */
+      .group-edit-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(0, 0, 0, 0.55);
+        overflow-y: auto;
+      }
+
+      .group-edit-card {
+        width: 100%;
+        max-width: 400px;
+        margin: auto;
+        padding: 20px;
+        box-sizing: border-box;
+        border-radius: 14px;
+        background: var(--card-bg);
+        color: var(--text);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+      }
+
+      .group-edit-heading {
+        margin: 0 0 4px;
+        font-size: 1.15em;
+      }
+
+      .group-edit-sub {
+        margin: 0 0 14px;
+        font-size: 0.82em;
+        line-height: 1.3;
+        color: var(--muted);
+      }
+
+      .group-edit-note {
+        margin: 0 0 14px;
+        padding: 8px 10px;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.12);
+        font-size: 0.85em;
+        line-height: 1.35;
+      }
+
+      .group-edit-field {
+        margin-bottom: 14px;
+      }
+
+      .group-edit-field + .group-edit-field {
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+      }
+
+      /* Setningsetiketter: den globale label-regelen (2-base.css) setter
+         versaler, som passer «ART», ikke «Ny lokalitet for alle …». */
+      .group-edit-card .group-edit-label,
+      .group-edit-card .group-edit-time-label {
+        display: block;
+        text-transform: none;
+        letter-spacing: normal;
+        cursor: default;
+      }
+
+      .group-edit-card .group-edit-label {
+        margin-bottom: 6px;
+        font-size: 0.88em;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .group-edit-place-row,
+      .group-edit-time-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+
+      .group-edit-time-row {
+        gap: 12px;
+      }
+
+      .group-edit-place-wrap,
+      .group-edit-time-row > div {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .group-edit-card .group-edit-time-label {
+        margin-bottom: 4px;
+        font-size: 0.8em;
+        color: var(--muted);
+      }
+
+      /* 16px hindrer iOS i å zoome inn ved fokus. Kortklassen foran gir nok
+         spesifisitet til å slå input[type="text"]/select i 4-components.css. */
+      .group-edit-card .group-edit-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 10px;
+        box-sizing: border-box;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card-bg);
+        color: var(--text);
+        font-size: 16px;
+      }
+
+      .group-edit-card .group-edit-input.is-invalid {
+        border-color: #ef4444;
+      }
+
+      .group-edit-icon-btn {
+        width: 44px;
+        min-width: 44px;
+        height: 44px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--text);
+        font-size: 18px;
+        cursor: pointer;
+      }
+
+      .group-edit-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .group-edit-cancel,
+      .group-edit-save {
+        flex: 1;
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      .group-edit-cancel {
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .group-edit-save {
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+      }
+
+      .group-edit-save:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
       .obs-group-actions {
         display: flex;
         align-items: center;
@@ -1148,8 +1311,8 @@ body.theme-light #search:disabled::placeholder {
       }
 
       .obs-group-lock-btn,
-      .obs-group-time-btn,
-      .obs-group-place-btn {
+      .obs-group-place-btn,
+      .obs-group-edit-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -1184,19 +1347,19 @@ body.theme-light #search:disabled::placeholder {
         box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.20);
       }
 
-      /* Klokka fikk anonym grå kant ved siden av den kraftige lås-badgen.
-         Gi den appens aksentfarge (blå) så den leser som en tydelig,
-         likeverdig handlingsknapp – uten å stjele lås-badgens statusfarger. */
-      .obs-group-time-btn,
-      .obs-group-place-btn {
+      /* ↩ og ✏️ får appens aksentfarge (blå) så de leser som tydelige,
+         likeverdige handlingsknapper ved siden av den kraftige lås-badgen –
+         uten å stjele lås-badgens statusfarger. */
+      .obs-group-place-btn,
+      .obs-group-edit-btn {
         border-color: rgba(59, 130, 246, 0.60);
         background: rgba(59, 130, 246, 0.14);
         color: var(--accent);
         opacity: 1;
       }
 
-      .obs-group-time-btn:hover,
-      .obs-group-place-btn:hover {
+      .obs-group-place-btn:hover,
+      .obs-group-edit-btn:hover {
         opacity: 1;
         border-color: var(--accent);
         background: var(--accent-soft);
@@ -2105,14 +2268,14 @@ body.theme-light .obs-group-meta {
 }
 
 body.theme-light .obs-group-lock-btn,
-body.theme-light .obs-group-time-btn,
-body.theme-light .obs-group-place-btn {
+body.theme-light .obs-group-place-btn,
+body.theme-light .obs-group-edit-btn {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
 }
 
-body.theme-light .obs-group-time-btn,
-body.theme-light .obs-group-place-btn {
+body.theme-light .obs-group-place-btn,
+body.theme-light .obs-group-edit-btn {
   background: rgba(37, 99, 235, 0.10) !important;
   border-color: rgba(37, 99, 235, 0.60) !important;
   color: #1d4ed8 !important;
@@ -2336,8 +2499,8 @@ body.theme-clean .obs-group-meta {
   color: #111111 !important;
 }
 
-body.theme-clean .obs-group-time-btn,
-body.theme-clean .obs-group-place-btn {
+body.theme-clean .obs-group-place-btn,
+body.theme-clean .obs-group-edit-btn {
   background: rgba(0, 0, 0, 0.06) !important;
   border-color: rgba(0, 0, 0, 0.45) !important;
   color: #111111 !important;

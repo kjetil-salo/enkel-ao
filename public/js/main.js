@@ -32,8 +32,9 @@ import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMa
 // timer, uten noen SyntaxError som varsler om det (funksjonene fantes jo
 // allerede - bare med gammel logikk). Se species-search.js/
 // observation-commit.js under for samme fiks, og docs/CLAUDE.md.
-import { renderObservations } from './observations.js?v=v1.69.8';
-import { getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
+import { renderObservations } from './observations.js?v=v1.69.7';
+import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
+import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.69.7';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';
@@ -196,6 +197,76 @@ function saveState() {
   }
   oppdaterOverforingsknapper?.();
   return lagret;
+}
+
+// Brukt både av kartknappene i ① og av 🗺️ i «Rediger gruppe».
+function handleOpenMapImmediately() {
+  const hasCurrentPos = (
+    appState.currentPosition &&
+    typeof appState.currentPosition.lat === 'number' &&
+    typeof appState.currentPosition.lon === 'number' &&
+    !appState.currentPosition.isFallback
+  );
+
+  let userPos;
+  if (hasCurrentPos) {
+    userPos = appState.currentPosition;
+  } else {
+    const lastKnown = loadLastKnownPosition();
+    if (lastKnown && typeof lastKnown.lat === 'number' && typeof lastKnown.lon === 'number') {
+      userPos = { ...lastKnown, isFallback: true, isLastKnown: true };
+    } else {
+      userPos = { ...DEFAULT_MAP_CENTER, isFallback: true };
+    }
+  }
+
+  openMapPage(userPos, appState.currentAoSites || [], appState.currentAoSizeMeters || 1000);
+}
+
+/**
+ * Åpne «Rediger gruppe» for et besøk i ③. `utkast` er det brukeren hadde fylt
+ * inn før en tur innom kartet (se hentOgFjernVentendeKartvalg i init()).
+ */
+function apneGruppeRedigeringForBesok(visitKey, utkast = null) {
+  // Avgjøres FØR endringen: er dette besøket brukeren står i nå? Enten fordi
+  // hen har gått tilbake til det med ↩, eller fordi det er det åpne besøket på
+  // gjeldende plass (feltregistrering). Da må aktiv plass følge med når
+  // gruppa får ny lokalitet — ellers havner neste art i et nytt besøk på den
+  // gamle, feilvalgte lokaliteten.
+  const erEtterreg = appState.etterregVisitKey === visitKey;
+  const erApentBesokHer = !appState.etterregVisitKey && !!(appState.currentPlaceName || '').trim()
+    && findOpenVisitId(appState.observations, appState.currentPlaceName, appState.currentPlaceId) === visitKey;
+
+  apneGruppeRedigering({
+    observations: appState.observations,
+    visitKey,
+    utkast,
+    lagre: saveState,
+    varsle: showToast,
+    sendingPagar: aoSendingPagar,
+    hentPosisjon: () => appState.currentPosition,
+    velgFraKart: (nyttUtkast) => {
+      lagreVentendeKartvalg(nyttUtkast);
+      handleOpenMapImmediately();
+    },
+    etterLagring: ({ nyVisitKey, sted }) => {
+      if (sted && (erEtterreg || erApentBesokHer)) {
+        appState.currentPlaceName = sted.navn;
+        appState.currentPlaceId = sted.id ?? null;
+        saveCurrentPlace(sted.navn, appState.currentPlaceId);
+        if (dom.placeInput) {
+          dom.placeInput.value = sted.navn;
+          dom.placeInput.dataset.autofilled = 'true';
+        }
+        const pinnedName = document.getElementById('loc-pinned-name');
+        if (pinnedName) pinnedName.textContent = sted.navn;
+      }
+      // Et besøk uten visitId (eldre lister) eller som ble delt fordi noen obs
+      // var sendt, har fått ny nøkkel. ↩-modusen skal følge gruppa.
+      if (erEtterreg) appState.etterregVisitKey = nyVisitKey;
+      doRenderObservations();
+    },
+  });
 }
 
 /**
@@ -945,6 +1016,23 @@ function setupEventListeners() {
     e.detail.antall = obs.length;
   });
 
+  document.addEventListener('obs:rediger-gruppe', (e) => {
+    const visitKey = e.detail && e.detail.visitKey;
+    if (!visitKey) return;
+    if (aoSendingPagar()) {
+      showToast(t('observations.group_edit.sending_in_progress'), { raw: true, borderColor: '#f59e0b', duration: 3500 });
+      return;
+    }
+    apneGruppeRedigeringForBesok(visitKey);
+  });
+
+  // Tilbake fra kartet med nettleserens tilbake (sveip, Android-tilbake) kan
+  // gjenopprette siden fra bfcache uten at init() kjører. Da må et utkast fra
+  // 🗺️ i «Rediger gruppe» ryddes her, ellers kaprer det neste kartvalg.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) hentOgFjernVentendeKartvalg();
+  });
+
   document.addEventListener('obs:bruk-lokalitet', (e) => {
     const placeName = (e.detail && e.detail.placeName || '').trim();
     if (!placeName) return;
@@ -1126,37 +1214,21 @@ function setupEventListeners() {
     // Pills (hurtigvalg) lagrer fortsatt umiddelbart
   }
 
-  function handleOpenMapImmediately() {
-    const hasCurrentPos = (
-      appState.currentPosition &&
-      typeof appState.currentPosition.lat === 'number' &&
-      typeof appState.currentPosition.lon === 'number' &&
-      !appState.currentPosition.isFallback
-    );
-
-    let userPos;
-    if (hasCurrentPos) {
-      userPos = appState.currentPosition;
-    } else {
-      const lastKnown = loadLastKnownPosition();
-      if (lastKnown && typeof lastKnown.lat === 'number' && typeof lastKnown.lon === 'number') {
-        userPos = { ...lastKnown, isFallback: true, isLastKnown: true };
-      } else {
-        userPos = { ...DEFAULT_MAP_CENTER, isFallback: true };
-      }
-    }
-
-    openMapPage(userPos, appState.currentAoSites || [], appState.currentAoSizeMeters || 1000);
-  }
+  // Kartvalg for aktiv plass: et eventuelt gammelt utkast fra «Rediger
+  // gruppe» skal ikke få dette valget.
+  const apneKartForAktivPlass = () => {
+    hentOgFjernVentendeKartvalg();
+    handleOpenMapImmediately();
+  };
 
   if (dom.locMapBtn) {
     dom.locMapBtn.style.display = '';
-    dom.locMapBtn.addEventListener('click', handleOpenMapImmediately);
+    dom.locMapBtn.addEventListener('click', apneKartForAktivPlass);
   }
 
   const locPinnedMapBtn = document.getElementById('loc-pinned-map-btn');
   if (locPinnedMapBtn) {
-    locPinnedMapBtn.addEventListener('click', handleOpenMapImmediately);
+    locPinnedMapBtn.addEventListener('click', apneKartForAktivPlass);
   }
 
 // Oppdater stil på kart-ikonet basert på posisjon. Knappen er alltid synlig
@@ -1266,22 +1338,34 @@ async function init() {
     appState.currentPlaceName = '';
   }
 
-  // Sjekk om bruker har valgt lokalitet fra kartet
+  // Sjekk om bruker har valgt lokalitet fra kartet. Kom kartturen fra
+  // «Rediger gruppe», gjelder valget den gruppa og ikke aktiv plass. Utkastet
+  // hentes og fjernes ved HVER innlasting, også uten kartvalg (kartet forlatt
+  // med «Tilbake»), så det aldri kan kapre et senere, vanlig kartvalg. Finnes
+  // ikke gruppa lenger, blir valget et vanlig plassvalg.
+  const ventendeGruppe = hentOgFjernVentendeKartvalg();
   const selectedLocation = localStorage.getItem('selectedLocation');
+  let gruppeKartvalg = null;
   if (selectedLocation) {
-    avsluttEtterregistrering();
-    appState.currentPlaceName = selectedLocation;
     const selectedLocationId = localStorage.getItem('selectedLocationId');
-    appState.currentPlaceId = selectedLocationId ? parseInt(selectedLocationId, 10) || selectedLocationId : null;
-    if (dom.placeInput) {
-      dom.placeInput.value = selectedLocation;
-      dom.placeInput.dataset.autofilled = 'true';
+    const valgtId = selectedLocationId ? parseInt(selectedLocationId, 10) || selectedLocationId : null;
+    if (ventendeGruppe && visitExists(appState.observations, ventendeGruppe.visitKey)) {
+      gruppeKartvalg = { ...ventendeGruppe, sted: { navn: selectedLocation, id: valgtId } };
+    } else {
+      avsluttEtterregistrering();
+      appState.currentPlaceName = selectedLocation;
+      appState.currentPlaceId = valgtId;
+      if (dom.placeInput) {
+        dom.placeInput.value = selectedLocation;
+        dom.placeInput.dataset.autofilled = 'true';
+      }
+      saveCurrentPlace(selectedLocation, appState.currentPlaceId);
     }
     localStorage.removeItem('selectedLocation');
     localStorage.removeItem('selectedLocationId');
-    saveCurrentPlace(selectedLocation, appState.currentPlaceId);
-  } else {
-    // Ingen eksplisitt kartvalg akkurat nå — gjenopprett lokasjonen brukeren
+  }
+  if (!selectedLocation || gruppeKartvalg) {
+    // Ingen eksplisitt kartvalg for aktiv plass — gjenopprett lokasjonen brukeren
     // satt FØR en reload (Mac/PC uten GPS mister ellers valget ved hver
     // Cmd+R, siden loadState() over kun kan gjette den fra siste lagrede
     // OBSERVASJON). Kun fersk innenfor CURRENT_PLACE_TTL (storage.js) —
@@ -1334,8 +1418,8 @@ async function init() {
     collapseLocation();
   }
 
-  // Hvis lokalitet ble valgt fra kart, sett fokus på art-feltet
-  if (selectedLocation) {
+  // Hvis lokalitet ble valgt fra kart for hovedskjemaet, sett fokus på art-feltet
+  if (selectedLocation && !gruppeKartvalg) {
     pulseSearchFieldAndFocus(appState, dom);
     varsleLokalitetValgt();
   }
@@ -1368,6 +1452,10 @@ async function init() {
   );
 
   doRenderObservations();
+
+  if (gruppeKartvalg) {
+    apneGruppeRedigeringForBesok(gruppeKartvalg.visitKey, gruppeKartvalg);
+  }
 
   try {
     const activities = await loadActivities();

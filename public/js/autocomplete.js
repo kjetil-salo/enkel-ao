@@ -436,15 +436,18 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null) {
   });
 
   // Lukk dropdown ved klikk utenfor
-  document.addEventListener('click', (e) => {
+  function lukkVedKlikkUtenfor(e) {
     if (!placeInput.contains(e.target) && !dropdown.contains(e.target)) {
       invalidateResults();
     }
-  });
+  }
+  document.addEventListener('click', lukkVedKlikkUtenfor);
 
-  // Cleanup-funksjon for å deaktivere autocomplete
+  // Cleanup-funksjon for å deaktivere autocomplete. Lytteren på document må
+  // også bort: «Rediger gruppe» lager et nytt felt hver gang modalen åpnes.
   return () => {
     invalidateResults();
+    document.removeEventListener('click', lukkVedKlikkUtenfor);
     if (dropdown && dropdown.parentElement) {
       dropdown.parentElement.removeChild(dropdown);
     }
