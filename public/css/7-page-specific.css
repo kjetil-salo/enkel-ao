@@ -1524,6 +1524,17 @@ body.theme-light #search:disabled::placeholder {
         font-size: 0.7rem;
         color: var(--muted);
         opacity: 0.6;
+        line-height: 1.6;
+      }
+
+      .footer-credit a,
+      .footer-credit #force-update-btn {
+        white-space: nowrap;
+      }
+
+      .footer-credit #force-update-btn {
+        font-size: inherit !important;
+        line-height: inherit;
       }
 
       .news-splash {
