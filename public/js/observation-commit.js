@@ -2,13 +2,13 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.69.8';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.70.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.69.8';
+import { t } from './i18n.js?v=v1.70.0';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.69.8';
+import { lagretProsjekt } from './project-picker.js?v=v1.70.0';
 
 /**
  * Rund et tidspunkt til nærmeste 5 minutter (sekunder nulles). Ville det

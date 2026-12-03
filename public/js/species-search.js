@@ -9,8 +9,8 @@ import {
   getSpeciesMeta,
   findBokmalByNynorskTerm,
   searchSpecies,
-} from './species_offline.js?v=v1.69.8';
-import { speciesDisplayName, loadNynorskArtsnavn } from './storage.js?v=v1.69.8';
+} from './species_offline.js?v=v1.70.0';
+import { speciesDisplayName, loadNynorskArtsnavn } from './storage.js?v=v1.70.0';
 
 export { searchSpecies };
 
