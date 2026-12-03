@@ -52,9 +52,9 @@ gruppeoverskrifta i ③ viser.
 
 **Hvorfor spenn og ikke ett punkt:** man vet at arten ble sett i løpet av
 besøket, ikke nøyaktig når. AO leser fra–til som observasjonsvinduet, så
-spennet er den ærlige påstanden. Formen er dessuten allerede i bruk — 🕐 setter
-nøyaktig fra/til på en hel gruppe, og det er fortsatt verktøyet for å justere
-tidene i etterkant.
+spennet er den ærlige påstanden. Formen er dessuten allerede i bruk — ✏️
+«Rediger gruppe» setter nøyaktig fra/til på en hel gruppe, og det er verktøyet
+for å justere tidene i etterkant (se under).
 
 **Hvorfor ikke «nå»:** hopper man tilbake til Tovo kl. 19:45, ville gruppa blitt
 17:09–19:45. Det påstår at man var på Tovo i to og en halv time. Dårligere data
@@ -79,13 +79,54 @@ To ting følger av det:
    med gul ramme: «↩ Tovo — avsluttet besøk. Nye arter får kl. 17:09, tilbake i
    tid.» Bevisst ikke en `confirm()` — dette skal ikke stå i veien i felt.
 
+## ✏️ Rediger gruppe
+
+✏️ ved siden av artstellingen i gruppeoverskrifta åpner «Rediger gruppe», som
+endrer **lokalitet**, **aktivitet** og **fra/til-tid** for alle observasjonene i
+besøket på én gang. Erstattet 🕐, som bare satte tid (PR #17).
+
+- **Tomt felt = uendret.** Lokalitet og aktivitet står tomme/«Ikke endre» fra
+  start; fra/til er forhåndsutfylt med besøkets tidsspenn (`getVisitTimeSpan()`)
+  og regnes som endret bare hvis brukeren rører dem. Settes tid, betyr en tom
+  til-tid «ingen til-tid» — `tilKlokkeslett` fjernes.
+- **Lokalitetsfeltet er det vanlige lokalitetssøket** (`initAutocomplete()`),
+  med nettverksmodus, lokal offline-database, egne private lokaliteter (⭐) og
+  avstandssortering. ID følger bare et valg fra lista eller kartet; fritekst gir
+  et navn uten ID, akkurat som i ①.
+- **🗺️ går via kartsiden.** Utkastet (besøk, aktivitet, tider) lagres i
+  `sessionStorage` (`pendingGroupEdit_v1`), og `init()` i `main.js` åpner modalen
+  igjen med kartvalget utfylt. Utkastet leses og fjernes ved **hver** innlasting,
+  også når kartet ble forlatt med «Tilbake» — ellers ville et senere, vanlig
+  kartvalg blitt kapret av en gammel gruppe. Finnes ikke gruppa lenger, blir
+  kartvalget et vanlig plassvalg.
+- **Klokkeslett settes på hver observasjons egen dato** og valideres per
+  observasjon: fremtidig fra/til avvises (AO underkjenner dem), og til-tid før
+  fra-tid avvises. Ingenting skrives før alt er validert.
+- **Allerede sendte observasjoner (`sentTs`) endres ikke.** En lokal endring når
+  aldri AO, og lista ville ellers vist noe annet enn det som er publisert.
+  Modalen sier hvor mange som er sendt og henviser til «Tidligere sendt», der
+  publiserte funn kan rettes hos AO. Er hele gruppa sendt, er modalen sperret.
+  Får de usendte ny lokalitet, får de også et **eget besøk** (ny `visitId`) —
+  ellers ville ett besøk hatt to lokaliteter og overskrifta bare vist den ene.
+- **Aktiv plass følger med** når gruppa er besøket brukeren står i: enten ↩-
+  besøket (`etterregVisitKey`, som også flyttes til eventuell ny nøkkel) eller
+  det åpne besøket på gjeldende plass. Uten dette havnet neste art i et nytt
+  besøk på den gamle, feilvalgte lokaliteten. Avgjøres FØR endringen, i
+  `apneGruppeRedigeringForBesok()`.
+- **Feiler lagringen** (full kvote), rulles endringen tilbake i minnet og
+  modalen blir stående.
+
+Reglene ligger i `anvendGruppeEndring()` i `public/js/gruppe-redigering.js`,
+skilt fra DOM-en; selve modalen er `apneGruppeRedigering()` i samme fil.
+
 ## Implementasjon
 
 | Fil | Ansvar |
 |---|---|
 | `public/js/visits.js` | `getVisitTimeSpan()`, `isVisitLocked()`, `visitExists()` |
-| `public/js/observations.js` | ↩-knappen i gruppeoverskrifta; sender `CustomEvent` |
-| `public/js/main.js` | Eier `appState.etterregVisitKey`; merket i lokasjonslinja |
+| `public/js/observations.js` | ↩- og ✏️-knappen i gruppeoverskrifta; sender `CustomEvent` |
+| `public/js/gruppe-redigering.js` | «Rediger gruppe»: regler (`anvendGruppeEndring`) og modal |
+| `public/js/main.js` | Eier `appState.etterregVisitKey`; merket i lokasjonslinja; åpner «Rediger gruppe» |
 | `public/js/observation-commit.js` | Selve tidsregelen ved registrering |
 
 `observations.js` eier ikke `appState`, så knappen sender
@@ -98,7 +139,8 @@ CustomEvent('obs:bruk-lokalitet', {
 
 på `document`. Lytteren i `main.js` setter `currentPlaceName`/`currentPlaceId`
 **og `etterregVisitKey`**, kollapser ①, scroller til toppen og fokuserer
-art-feltet.
+art-feltet. ✏️ følger samme mønster med `CustomEvent('obs:rediger-gruppe',
+{ detail: { visitKey } })`.
 
 Så lenge `etterregVisitKey` er satt, hopper `observation-commit.js` over
 `resolveVisitIdForNewObservation()` og bruker nøkkelen direkte.
@@ -128,9 +170,9 @@ lokasjonslinja viser hvilken tid man får så lenge man er i besøket:
   ↩-registrering i etterregistreringsmodus avvist fordi *skjemaets* klokke sto
   frem i tid — for et tidspunkt som aldri kom til å bli lagret. Rettet i
   v1.45.1. Valider alltid verdiene som faktisk havner på observasjonen.
-- **Ikonet er ikke en blyant.** ✏️ betyr «rediger denne observasjonen» på hver
-  rad rett under, og ➕/➖ er antallsknappene. Tilbake-pila er det eneste tegnet
-  i overskrifta uten en konkurrerende betydning.
+- **Ikonet er ikke en blyant.** ✏️ betyr «rediger» — hele gruppa i overskrifta,
+  én observasjon på hver rad under — og ➕/➖ er antallsknappene. Tilbake-pila
+  er det eneste tegnet uten en konkurrerende betydning.
 - **`obs.position`** blir stående med posisjonen fra da observasjonen ble
   registrert, ikke lokalitetens. Feltet leses ikke noe sted i eksport eller
   deling, så det er harmløst — men ikke begynn å bruke det uten å håndtere
@@ -148,3 +190,8 @@ lokasjonslinja viser hvilken tid man får så lenge man er i besøket:
 
 Artssøket er stubbet med `page.route`, så testene sier noe om tidsregelen og
 ikke om AO er oppe.
+
+«Rediger gruppe»: reglene i `tests/unit/gruppe-redigering.test.js`,
+tidsvalideringen i modalen i `tests/e2e_playwright/tests/time-validation.spec.ts`,
+og kartturen, aktiv plass og sendte obser i
+`tests/e2e_playwright/tests/rediger-gruppe.spec.ts`.
