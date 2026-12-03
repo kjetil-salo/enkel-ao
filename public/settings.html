@@ -315,37 +315,6 @@
       </div>
 
       <div style="margin-top:24px;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);">
-        <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="settings.update.heading">Oppdatering</h3>
-        <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.update.desc">
-          Appen sjekker selv etter ny versjon, men det kan ta litt tid før den slår gjennom –
-          spesielt hvis appen har stått åpen lenge. Trykk her for å tvinge fram nyeste versjon
-          med en gang, i stedet for å lukke og åpne appen på nytt. Nedlastede offline-kartfliser bevares.
-        </p>
-        <button type="button" id="force-update-btn" data-i18n="settings.update.btn"
-          style="padding:10px 16px;border-radius:8px;border:none;background:#3b82f6;color:white;font-size:0.95em;cursor:pointer;">
-          🔄 Hent nyeste versjon
-        </button>
-        <script>
-          (function() {
-            try {
-              var m = (localStorage.getItem('network_mode_v1') || '').trim().toLowerCase();
-              var o = localStorage.getItem('offline_mode_v1') === '1';
-              if (m === 'offline' || o || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-                var btn = document.getElementById('force-update-btn');
-                if (btn) {
-                  btn.setAttribute('aria-disabled', 'true');
-                  btn.style.setProperty('background', '#64748b', 'important');
-                  btn.style.setProperty('opacity', '0.5', 'important');
-                  btn.style.setProperty('cursor', 'not-allowed', 'important');
-                }
-              }
-            } catch(e) {}
-          })();
-        </script>
-        <div id="update-status" style="display:none;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;"></div>
-      </div>
-
-      <div style="margin-top:24px;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);">
         <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="settings.backup.heading">Sikkerhetskopi</h3>
         <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.backup.desc">
           Observasjonene dine lagres bare i denne nettleseren. Last ned en sikkerhetskopi (JSON-fil)
@@ -404,50 +373,6 @@
       </div>
     </div>
 
-    <!-- Modal ved forsøk på å hente nyeste versjon i offline-modus -->
-    <div id="offline-update-modal" role="dialog" aria-modal="true" aria-labelledby="offline-update-title"
-      style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
-      <div style="background:var(--card-bg,#0f172a);color:var(--text,#e5e7eb);border:1px solid rgba(239,68,68,0.45);border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 20px 40px rgba(0,0,0,0.45);text-align:center;">
-        <div style="font-size:2.2em;margin-bottom:10px;">⚠️</div>
-        <h3 id="offline-update-title" style="margin:0 0 10px 0;font-size:1.1em;color:#ef4444;font-weight:700;">
-          Du er offline!
-        </h3>
-        <p id="offline-update-text" style="margin:0 0 20px 0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
-          Du er offline! Kan ikke hente nyeste versjon.
-        </p>
-        <div style="display:flex;gap:10px;justify-content:center;">
-          <button type="button" id="offline-update-close-btn" data-i18n="common.ok"
-            style="padding:10px 24px;border-radius:8px;border:none;background:#3b82f6;color:white;font-weight:600;font-size:0.95em;cursor:pointer;">
-            OK
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Modal som viser fremdrift mens «Hent nyeste versjon» kjører -->
-    <div id="update-progress-modal" role="dialog" aria-modal="true" aria-labelledby="update-progress-title"
-      style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
-      <div style="background:var(--card-bg,#0f172a);color:var(--text,#e5e7eb);border:1px solid rgba(59,130,246,0.45);border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 20px 40px rgba(0,0,0,0.45);text-align:center;">
-        <div id="update-progress-icon" style="font-size:2.2em;margin-bottom:10px;">🔄</div>
-        <h3 id="update-progress-title" style="margin:0 0 10px 0;font-size:1.1em;color:#3b82f6;font-weight:700;">
-          Henter nyeste versjon
-        </h3>
-        <p id="update-progress-text" style="margin:0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
-          Sjekker kontakt med serveren …
-        </p>
-        <div id="update-progress-actions" style="display:none;gap:10px;justify-content:center;margin-top:18px;">
-          <button type="button" id="update-progress-close-btn"
-            style="padding:10px 16px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:var(--text,#e5e7eb);font-size:0.95em;cursor:pointer;">
-            Lukk
-          </button>
-          <button type="button" id="update-progress-retry-btn"
-            style="padding:10px 16px;border-radius:8px;border:none;background:#3b82f6;color:white;font-weight:600;font-size:0.95em;cursor:pointer;">
-            🔄 Prøv igjen
-          </button>
-        </div>
-      </div>
-    </div>
-
     <script type="module">
       import { fjernOverforingssesjon } from './js/arbeidsliste-sesjon.js';
       import { apneInnhentetListe, lagreInnhentetKopi, lesInnhentetListe, lukkInnhentetListe } from './js/arbeidsliste-lokal.js';
@@ -458,7 +383,6 @@
         getOfflineStorageStats,
         syncOfflineAreas,
         clearAllOfflineData,
-        clearAppCachesPreservingMapTiles,
       } from './js/offline-db.js?v=v1.70.0';
       import { t, getLanguage, setLanguage, getAvailableLanguages, applyTranslations } from './js/i18n.js?v=v1.70.0';
 
@@ -616,9 +540,6 @@
           }
         });
       }
-
-      // Eksponer hjelpefunksjonen til den ikkemodulære oppdateringsknappen under
-      window.__clearAppCachesPreservingMapTiles = clearAppCachesPreservingMapTiles;
 
       refreshOfflineStorageStats();
 
@@ -1034,199 +955,6 @@
         if(privateSitesCb.checked) localStorage.setItem(privateSitesKey, '1');
         else localStorage.removeItem(privateSitesKey);
       });
-
-      // Tving fram ny versjon: fjern service worker + cache, hent siden ferskt fra nett
-      const forceUpdateBtn = document.getElementById('force-update-btn');
-      const updateStatus = document.getElementById('update-status');
-      const offlineUpdateModal = document.getElementById('offline-update-modal');
-      const offlineUpdateCloseBtn = document.getElementById('offline-update-close-btn');
-      const updateProgressModal = document.getElementById('update-progress-modal');
-      const updateProgressIcon = document.getElementById('update-progress-icon');
-      const updateProgressTitle = document.getElementById('update-progress-title');
-      const updateProgressText = document.getElementById('update-progress-text');
-      const updateProgressActions = document.getElementById('update-progress-actions');
-      const updateProgressCloseBtn = document.getElementById('update-progress-close-btn');
-      const updateProgressRetryBtn = document.getElementById('update-progress-retry-btn');
-      let updateStallTimer = null;
-
-      function openUpdateProgressModal(text) {
-        if (updateStallTimer) {
-          clearTimeout(updateStallTimer);
-          updateStallTimer = null;
-        }
-        if (updateProgressIcon) updateProgressIcon.textContent = '🔄';
-        if (updateProgressTitle) {
-          updateProgressTitle.textContent = 'Henter nyeste versjon';
-          updateProgressTitle.style.color = '#3b82f6';
-        }
-        if (updateProgressActions) updateProgressActions.style.display = 'none';
-        if (updateProgressText) updateProgressText.textContent = text;
-        if (updateProgressModal) updateProgressModal.style.display = 'flex';
-      }
-
-      function setUpdateProgressText(text) {
-        if (updateProgressText) updateProgressText.textContent = text;
-      }
-
-      function closeUpdateProgressModal() {
-        if (updateStallTimer) {
-          clearTimeout(updateStallTimer);
-          updateStallTimer = null;
-        }
-        if (updateProgressModal) updateProgressModal.style.display = 'none';
-      }
-
-      // Selve reload-navigasjonen (location.href) kan stoppe opp uten varsel ved svak
-      // feltdekning — da ble brukeren tidligere stående med spinneren for alltid, uten
-      // beskjed om noe feilet, og måtte tvangslukke og åpne appen på nytt for å komme videre.
-      function showUpdateStalled() {
-        updateStallTimer = null;
-        if (updateProgressIcon) updateProgressIcon.textContent = '⚠️';
-        if (updateProgressTitle) {
-          updateProgressTitle.textContent = 'Tar uventet lang tid';
-          updateProgressTitle.style.color = '#f59e0b';
-        }
-        setUpdateProgressText(
-          'Mellomlageret er ryddet, men vi fikk ikke bekreftet at siden lastet på nytt – dette skjer typisk ved svak nettforbindelse. Trykk «Prøv igjen», eller lukk og fortsett å bruke appen som normalt.',
-        );
-        if (updateProgressActions) updateProgressActions.style.display = 'flex';
-        forceUpdateBtn.disabled = false;
-        forceUpdateBtn.textContent = '🔄 Hent nyeste versjon';
-        updateForceUpdateBtnState();
-      }
-
-      if (updateProgressCloseBtn) {
-        updateProgressCloseBtn.addEventListener('click', () => {
-          closeUpdateProgressModal();
-          forceUpdateBtn.disabled = false;
-          forceUpdateBtn.textContent = '🔄 Hent nyeste versjon';
-          updateForceUpdateBtnState();
-        });
-      }
-
-      function isAppOffline() {
-        const netMode = (localStorage.getItem('network_mode_v1') || '').trim().toLowerCase();
-        if (netMode === 'offline') return true;
-        if (localStorage.getItem('offline_mode_v1') === '1') return true;
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
-        return false;
-      }
-
-      function openOfflineUpdateModal() {
-        if (!offlineUpdateModal) return;
-        offlineUpdateModal.style.display = 'flex';
-      }
-
-      function closeOfflineUpdateModal() {
-        if (!offlineUpdateModal) return;
-        offlineUpdateModal.style.display = 'none';
-      }
-
-      if (offlineUpdateCloseBtn) {
-        offlineUpdateCloseBtn.addEventListener('click', closeOfflineUpdateModal);
-      }
-      if (offlineUpdateModal) {
-        offlineUpdateModal.addEventListener('click', (e) => {
-          if (e.target === offlineUpdateModal) closeOfflineUpdateModal();
-        });
-      }
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && offlineUpdateModal && offlineUpdateModal.style.display === 'flex') {
-          closeOfflineUpdateModal();
-        }
-      });
-
-      function updateForceUpdateBtnState() {
-        if (!forceUpdateBtn) return;
-        const offline = isAppOffline();
-        if (offline) {
-          forceUpdateBtn.setAttribute('aria-disabled', 'true');
-          forceUpdateBtn.title = 'Du er offline! Kan ikke hente nyeste versjon.';
-          forceUpdateBtn.style.opacity = '0.5';
-          forceUpdateBtn.style.cursor = 'not-allowed';
-          forceUpdateBtn.style.background = '#64748b';
-        } else {
-          forceUpdateBtn.removeAttribute('aria-disabled');
-          forceUpdateBtn.title = '';
-          forceUpdateBtn.style.opacity = '';
-          forceUpdateBtn.style.cursor = 'pointer';
-          forceUpdateBtn.style.background = '#3b82f6';
-        }
-      }
-
-      window.addEventListener('online', updateForceUpdateBtnState);
-      window.addEventListener('offline', updateForceUpdateBtnState);
-      window.addEventListener('storage', updateForceUpdateBtnState);
-      window.addEventListener('network_mode_changed', updateForceUpdateBtnState);
-      window.addEventListener('offline_mode_changed', updateForceUpdateBtnState);
-      updateForceUpdateBtnState();
-
-      async function runForceUpdate(e) {
-        if (isAppOffline()) {
-          if (e) e.preventDefault();
-          openOfflineUpdateModal();
-          return;
-        }
-
-        // Før vi sletter noe som helst: sjekk at vi faktisk har kontakt med serveren!
-        forceUpdateBtn.disabled = true;
-        forceUpdateBtn.textContent = '⏳ Sjekker nettverk...';
-        openUpdateProgressModal('Sjekker kontakt med serveren …');
-        try {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 3500);
-          const ping = await fetch('/health?_t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
-          clearTimeout(tid);
-          if (!ping || !ping.ok) throw new Error('Ingen kontakt med server');
-        } catch (err) {
-          closeUpdateProgressModal();
-          forceUpdateBtn.disabled = false;
-          updateForceUpdateBtnState();
-          openOfflineUpdateModal();
-          return;
-        }
-
-        forceUpdateBtn.textContent = '⏳ Henter ny versjon...';
-        setUpdateProgressText('Rydder mellomlager for appkode … (dine observasjoner, innstillinger og nedlastede kartfliser bevares)');
-        updateStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;
-        updateStatus.textContent = '⏳ Rydder mellomlager og henter fersk versjon...';
-
-        try {
-          if ('serviceWorker' in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map((r) => r.unregister()));
-          }
-          if (typeof window.__clearAppCachesPreservingMapTiles === 'function') {
-            await window.__clearAppCachesPreservingMapTiles();
-          } else if ('caches' in window) {
-            const keys = await caches.keys();
-            await Promise.all(
-              keys
-                .filter((k) => k !== 'enkel-ao-kartverket-tiles-v1')
-                .map((k) => caches.delete(k)),
-            );
-          }
-        } catch (e) {
-          // Fortsett uansett — cache-bustet reload henter fersk versjon selv om oppryddingen delvis feilet
-        }
-
-        setUpdateProgressText('Laster siden på nytt med fersk kode …');
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        // Selve navigasjonen kan stoppe opp uten feilmelding ved svak feltdekning —
-        // denne timeren er det som gir brukeren et varsel og en vei videre i så fall.
-        // Ved vellykket navigasjon rives hele siden (og dermed timeren) ned før den når å utløses.
-        updateStallTimer = setTimeout(showUpdateStalled, 8000);
-
-        const url = new URL(location.href);
-        url.searchParams.set('_fresh', Date.now());
-        location.href = url.toString();
-      }
-
-      forceUpdateBtn.addEventListener('click', runForceUpdate);
-      if (updateProgressRetryBtn) {
-        updateProgressRetryBtn.addEventListener('click', () => runForceUpdate());
-      }
 
       // Sikkerhetskopi (backup/gjenoppretting av observasjoner)
       const OBS_KEY = 'fugleobservasjoner_v1';
