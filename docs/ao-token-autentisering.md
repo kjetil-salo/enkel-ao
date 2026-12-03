@@ -33,11 +33,12 @@ slike kall til ett, så mønsteret betyr to sideinnlastinger: den første ble fo
 svaret med det nye tokenet var på vei, og telefonen fikk det aldri.
 
 **Rettelse:** `_full_relogin()` husker utfallet kort (`_fornyelser` i `src/api_handlers.py`),
-nøklet på sha256 av innkommende token + klient-IP + brukernavn:
+nøklet på sha256 av innkommende token + klient-IP (brukernavn er fjernet fra nøkkelen
+etter at passordfallbacket ble fjernet i korreksjon 9):
 - Vellykket fornyelse gjenbrukes i 60 s (`_FORNYELSE_TTL_SEK`): andre forespørsel får samme
   nye token og cookie uten et nytt AO-kall.
-- Mislykket utfall huskes i 15 s (`_FORNYELSE_FEIL_TTL_SEK`), så forespørsler som ventet ikke
-  prøver AO hver for seg når AO er treg.
+- Eksplisitt avvist fornyelse huskes i 15 s (`_FORNYELSE_FEIL_TTL_SEK`), så forespørsler som
+  ventet ikke prøver AO hver for seg. Tidsavbrudd og nettverksfeil huskes ikke.
 - Én lås per nøkkel: samtidige forespørsler med samme token venter på hverandre.
 - Gjenbruk logges som `[AUTH-RELOGIN-GJENBRUK]`, ikke `[AUTH-RELOGIN-RESULT]`, så
   RESULT/REQUIRED-tellingen fra korreksjon 5–7 er sammenlignbar som før.
@@ -49,7 +50,8 @@ de brukte tokenene, mens det nyeste fortsatt kunne fornyes. Kjeden brytes ikke.
 **Avveining:** et token AO allerede har rotert bort, gir en gyldig sesjon i inntil 60 s til,
 fra samme IP. IP-skillet gjelder trafikk via Cloudflare; tailnet/LAN ser likt ut.
 
-**Ikke dekket:** `/api/ao-refresh` (server.py) gjør sin egen revival utenom denne cachen.
+**Dekker også `/api/ao-refresh`:** fra korreksjon 9 går ruten via `_full_relogin()` og
+deler cachen med resten av appen, også når brukernavn ikke sendes med.
 
 ---
 

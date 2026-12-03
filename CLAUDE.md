@@ -144,6 +144,10 @@ The `Handler` class routes requests:
     `docs/ao-publish-selective-capture.md`
   - Ved 502/503/504 før første importkall kan appen bruke AO3 eller tilby manuell AO3-import.
     Se [AO3 som reserve](docs/ao3-reserve.md) for innlogging, feilhåndtering og verifisering.
+- `/api/ao3-import` (POST) → direkte AO3-reserve med `{username, password, observations}`;
+  krever e-postadresse som brukernavn. `src/ao3_import.py` verifiserer utkastene, publiserer
+  bare ID-ene fra sendingen og kontrollerer kvitteringen. Per-IP-kvote og én aktiv sending
+  per konto; uavklart sending gir `ao3_unconfirmed`. Se `docs/ao3-reserve.md`
 - `/api/ao-my-sightings` (POST) → brukerens EGNE publiserte funn hos AO, nyeste først
   - `src/ao_sightings.py`: henter AOs søkeskjema, overstyrer kun søkekriteriene, poster
     tilbake, og leser resultatet som JSON fra `/ViewSighting/BindSightingsGrid`
@@ -330,6 +334,9 @@ The `Handler` class routes requests:
 - `/api/fellestur` (POST) → oppretter en ny fellestur (delt, skrivbar loggbok for en gruppe i felt),
   returnerer `{kode, expiresTs}`. 5-sifret kode (`_KODE_LENGTH`/`_KODE_ALPHABET` i `fellestur_store.py`)
 - `/api/fellestur?kode=X` (GET) → henter turnavn, medobservatører og alle oppføringer (polling)
+- `/api/fellestur-bli-med` (POST) → bli med via `{kode}` (5 siffer), returnerer `{ok, ...tur}`.
+  Ukjent eller ubekreftet ekstern tur gir 409 til brukeren uttrykkelig sender
+  `godtaUbekreftet: true`; en ukjent kode oppretter da en lokal ekstern tur. Per-IP-kvote
 - `/api/fellestur-oppdater` (POST) → endrer turnavn/medobservatører/`avsluttetAv` — alle med koden kan gjøre dette.
   `avsluttetAv` er et rent varselflagg (ikke en lås) satt når noen henter loggen inn i sin egen
   lokale liste og forlater — se `docs/fellestur-avslutning-og-innsending.md`
