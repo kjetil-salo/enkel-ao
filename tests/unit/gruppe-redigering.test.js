@@ -240,7 +240,7 @@ describe('apneGruppeRedigering (modal)', () => {
     expect(document.getElementById('group-edit-modal')).toBeNull();
     expect(obs[0]).toMatchObject({ placeName: 'Lista fyr', placeId: null, activity: 'Rastende', timestamp: '2026-08-26T07:05:00' });
     expect(opts.etterLagring).toHaveBeenCalledWith({ gammelVisitKey: BESOK, nyVisitKey: BESOK, sted: { navn: 'Lista fyr', id: null } });
-    expect(opts.varsle).toHaveBeenCalledWith('Oppdaterte 1 observasjoner', { raw: true });
+    expect(opts.varsle).toHaveBeenCalledWith('Oppdaterte 1 observasjon', { raw: true });
   });
 
   it('ruller tilbake og blir stående når lagringen feiler', () => {
@@ -283,7 +283,7 @@ describe('apneGruppeRedigering (modal)', () => {
     $('#group-edit-place').value = 'Ny';
     $('#group-edit-place').dispatchEvent(new Event('input'));
     $('#group-edit-save').click();
-    expect(opts.varsle.mock.calls[0][0]).toBe('Oppdaterte 1 observasjoner (1 allerede sendt ble ikke endret)');
+    expect(opts.varsle.mock.calls[0][0]).toBe('Oppdaterte 1 observasjon (1 allerede sendt ble ikke endret)');
   });
 
   it('kartknappen gir utkastet videre, og et utkast fra kartet forhåndsutfyller modalen', async () => {

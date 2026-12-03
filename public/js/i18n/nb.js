@@ -203,7 +203,7 @@ export default {
   'observations.group_edit.sent_partly': '{sendt} av {total} er allerede sendt til Artsobservasjoner og endres ikke her. Rett dem under «Tidligere sendt».',
   'observations.group_edit.sent_all': 'Alle observasjonene i gruppen er allerede sendt til Artsobservasjoner. Rett dem under «Tidligere sendt».',
   'observations.group_edit.save': 'Lagre',
-  'observations.group_edit.saved': 'Oppdaterte {count} observasjoner',
+  'observations.group_edit.saved': 'Oppdaterte {count} {ord}',
   'observations.group_edit.saved_sent_suffix': ' ({count} allerede sendt ble ikke endret)',
   'observations.group_edit.save_failed': 'Endringen kunne ikke lagres — enheten har trolig ikke nok ledig lagringsplass.',
   'observations.empty_list': 'Registrerte observasjoner dukker opp her. Start med å velge lokasjon øverst, deretter art.',

@@ -202,7 +202,7 @@ export default {
   'observations.group_edit.sent_partly': '{sendt} av {total} er alt sende til Artsobservasjonar og vert ikkje endra her. Rett dei under «Tidlegare sendt».',
   'observations.group_edit.sent_all': 'Alle observasjonane i gruppa er alt sende til Artsobservasjonar. Rett dei under «Tidlegare sendt».',
   'observations.group_edit.save': 'Lagra',
-  'observations.group_edit.saved': 'Oppdaterte {count} observasjonar',
+  'observations.group_edit.saved': 'Oppdaterte {count} {ord}',
   'observations.group_edit.saved_sent_suffix': ' ({count} alt sende vart ikkje endra)',
   'observations.group_edit.save_failed': 'Endringa kunne ikkje lagrast — eininga har truleg ikkje nok ledig lagringsplass.',
   'observations.empty_list': 'Registrerte observasjonar dukkar opp her. Start med å velja lokalitet øvst, deretter art.',

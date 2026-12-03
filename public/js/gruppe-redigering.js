@@ -365,7 +365,8 @@ export function apneGruppeRedigering({
 
     lukk();
     etterLagring({ gammelVisitKey: visitKey, nyVisitKey: res.nyVisitKey, sted });
-    const melding = t('observations.group_edit.saved', { count: res.endret })
+    const ord = res.endret === 1 ? t('observations.word_singular') : t('observations.word_plural');
+    const melding = t('observations.group_edit.saved', { count: res.endret, ord })
       + (res.hoppetOver ? t('observations.group_edit.saved_sent_suffix', { count: res.hoppetOver }) : '');
     varsle(melding, res.hoppetOver ? { raw: true, borderColor: '#f59e0b', duration: 3500 } : { raw: true });
   });
