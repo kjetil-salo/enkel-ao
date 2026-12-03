@@ -143,3 +143,44 @@ urimelig antall, aktivitet vs. lokalitetsnøyaktighet).
    ID-matching i fase B. Bør leses med `BindReviewSightingsGrid` og vises for brukeren.
 3. **Fase C er teknisk mulig**, men prisen er bekreftet: 149 felt må round-trippes.
    Vurderingen i `rediger-sendte-obs-plan.md` står — bygg fase A/B først.
+
+## 6. Våre endepunkter: les og lagre (v1.69.8)
+
+Å åpne `EditPublishedSightings` gjør funnet upublisert hos AO. Appen skiller derfor
+lesing fra lagring, og lagringen skjer i ett serverkall (`server.py`,
+`_handle_ao_sighting_details_post` / `_handle_ao_sighting_save_post`).
+
+**`POST /api/ao-sighting-details`** `{loginToken, authCookie, sightingId}` — rent
+lesende, leser funnets rad fra AOs søk (`fetch_raw_row`), åpner aldri skjemaet.
+Svarer `{ok: true, funn, coobservers}`. `coobservers` er `[{alias, name}]` fra radens
+`Observers`-HTML (`ao_observers.observere_fra_rad`), **uten rapportøren**
+(`ReporterUserAlias`, sammenlignet uten store/små bokstaver).
+
+**`POST /api/ao-sighting-save`** `{loginToken, authCookie, sightingId, endringer,
+expectedGroup?}` — henter raden friskt, krever positiv rapportørrolle og samme
+dato/sted som `expectedGroup`, og avbryter med `queueNotEmpty` hvis gjennomgangskøen
+ikke er tom. Deretter åpne+lagre+publiser i `ao_edit.rediger_atomisk()`.
+
+Medobservatører sendes som `endringer.coobservers = {mode, aliases}`:
+
+| `mode` | Virkning (rad 0, rapportøren, beholdes alltid) |
+|--------|-------------------------------------------------|
+| `add` | Legg til `aliases` som mangler; eksisterende rader står |
+| `remove` | Fjern radene med disse aliasene |
+| `replace` | Behold bare `aliases`, legg til de som mangler. Tom liste = fjern alle medobservatører |
+
+- Validering i to lag: `ao_edit.valider_medobs_endring` (ukjent `mode` avvises; `add` og
+  `remove` krever minst ett alias) og `ao_observers.valider_aliaser` (liste, maks 10,
+  ikke-tomme strenger uten kontrolltegn, maks 200 tegn, dubletter fjernes uten hensyn
+  til store/små bokstaver)
+- **Klienten kan aldri sende ID-er.** Serveren slår opp hvert alias med
+  `ao_observers.slaa_opp_alias` (AOs `/User/FindUsersByName`, krever ett eksakt
+  aliastreff) FØR funnet åpnes, hopper over rapportøren, og bygger dicten på nytt som
+  `{mode, aliases, ids}`. `bygg_save_body()` krever deretter ID-ene
+  (`krev_ider=True`) og gjør ingen nettverkskall selv
+- `bekreft()` sammenligner observatørene AO viser etter lagring med det som ble bedt om
+  (`_medobs_avvik`)
+- Det gamle formatet `coobserver_aliases` (bufret side) avvises med «last på nytt»
+
+Feltkartleggingen av `SightingViewModel.Observers[N]` og UI-et står i
+`docs/sendt-kompakt-design.md` («Lagring av medobservatører»).

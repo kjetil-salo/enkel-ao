@@ -113,6 +113,21 @@ The `Handler` class routes requests:
     Virker ikke med offline-artslista (mangler AOs `taxonId` helt)
   - Full analyse: `docs/sjeldenhetsvarsel.md`
 - `/api/ao-login` (POST) → logger inn på AO med brukernavn/passord, returnerer `loginToken` + `authCookie`
+- `/api/ao-refresh` (POST) → fornyer sesjonen fra `loginToken` (+ valgfri `userId`) via
+  `_full_relogin`, så den deler gjenbruks-cachen med resten av appen. Gir
+  `refreshedAuthCookie`/`refreshedLoginToken`, ellers `error`. Brukt av `ao-direct.html`.
+  Se `docs/ao-token-autentisering.md` (korreksjon 8)
+- **«Ny her?»** (`#ny-ao-bruker` på `profil.html`) vises når enheten ikke har lagret AO-innlogging.
+  Alle registreringslenker skal gå til `https://login.artsobservasjoner.no/account/register`
+  i ny fane — ikke det gamle `/UserAccount`. Vokter: `tests/unit/registreringslenker.test.js`.
+  Se `docs/ny-ao-bruker.md`
+- `/api/ao-create-site` (POST) → oppretter en privat AO-lokalitet fra `{name, lat, lon, accuracy}`
+  (`src/ao_create_site.py`), kalt fra `createAoSite()` i `api.js`. Se `docs/opprett-lokasjon.md`
+- `/api/ao-areas?search=X` (GET) → proxy for AOs åpne områdesøk (politiske grenser), brukt av
+  `ao-direct.html`. Under 2 tegn eller feil → `[]`
+- `/api/ao-search-observers` (POST) → proxy for AOs `/User/FindUsersByName` (medobservatørsøk,
+  `ao-observer-autocomplete.js`). Minst 3 tegn, per-IP-kvote (100/10 min). Gir `alias` per treff:
+  AO-aliaset er unikt, visningsnavnet er det ikke
 - `/api/ao-import` (POST) → direkte publisering av observasjoner til AO (CSV-import + publish). Enkelt JSON-svar.
   - **Scoped publisering** (v1.53.32): lå det funn i AOs gjennomgangskø FØR importen, publiseres
     kun vår egen batch (`POST /PublishSighting/Publish` med `SightingsToPublishIds` utfylt med
@@ -174,6 +189,22 @@ The `Handler` class routes requests:
     publisert funn. Måling, risiko og rekkefølgen for å gjøre det trygt står i
     `docs/ao-mine-funn-api.md` punkt 3b. **Mål alltid fra ren tilstand**: `/Edit/<id>`
     svarer med et kort 6-felts skjema hvis funnet allerede ligger i gjennomgangskøen
+- **Redigering av sendte funn** («Tidligere sendt», enkeltfunn og ✏️ for en hel gruppe)
+  - `/api/ao-sighting-details` (POST) → rent lesende, åpner ALDRI AOs skjema. Svarer
+    `{ok, funn, coobservers}` — `coobservers` er observatørene uten rapportøren
+  - `/api/ao-sighting-save` (POST) → åpne+lagre+publiser i ÉTT kall (`ao_edit.rediger_atomisk()`):
+    å åpne skjemaet gjør funnet upublisert hos AO, så det skal aldri skje mens en bruker venter.
+    Krever rapportørrolle og tom gjennomgangskø. Medobservatører sendes som
+    `endringer.coobservers = {mode, aliases}`; serveren slår opp AO-ID-ene selv, klienten
+    kan aldri sende ID-er. `bekreftet` er `true`/`false`/`null` (vet ikke)
+  - `/api/ao-delete-sighting` (POST) → slett eget funn (`src/ao_delete.py`), `verified` kun når
+    funnsiden etterpå gir AOs 404. `/api/ao-remove-me` (POST) → fjern deg selv som
+    medobservatør på andres funn (`src/ao_coobserver.py`). `/api/ao-coobserver-setup` (POST)
+    → leser observatørene og AOs observatørfelt uten å åpne funnet, før massehandlingen vises
+  - Massehandlinger sender `expectedGroup: {date, siteId}` — mutasjonen avbrytes hvis funnet
+    er flyttet siden utvalget ble gjort
+  - Detaljer: `docs/ao-rediger-api.md` (avsnitt 6), `docs/sendt-kompakt-design.md`,
+    `docs/ao-mine-funn-api.md`
 - `/api/ao-queue-count` (POST) → hvor mange funn som allerede ligger til gjennomgang
   («Kontroller funn») hos AO. Rent opplysende: brukes av `oppdaterAoKoHint()` i
   `export-operations.js` til å varsle FØR sending om at køen ikke er tom, slik at scoped
@@ -196,6 +227,14 @@ The `Handler` class routes requests:
     `profil.html`, se `docs/ao-meldinger.md`) og en liste over brukerens egne private
     lokaliteter (fra `getCachedPrivateSites()`/`ensureAoPrivateSites()` i `api.js` —
     ingen nye AO-kall). `#ao-mail-link`-ikonet i header peker nå dit, ikke til `profil.html`
+- `/api/ao-my-species-list` (POST) → brukerens fuglearter hos AO, alle år eller ett år (`aar`),
+  for `/arter.html` (`hent_mine_arter` i `src/ao_species_stats.py`). `{arter: null}` = vet ikke
+- **AO-meldinger** (`docs/ao-meldinger.md`), alle POST med `loginToken`/`authCookie`, aldri 500:
+  - `/api/ao-messages` → `{nyeMeldinger, nyeVarsler}`, samme tall AOs sideskall viser. Trygt i bakgrunnen
+  - `/api/ao-messages-preview` (innboks: emne/avsender/dato), `/api/ao-conversation-latest`
+    (siste innlegg i én tråd, `samtaleId` må være et positivt heltall — serveren bygger URL-en
+    selv, SSRF) og `/api/ao-notifications-preview` (driftsmeldinger) → KUN ved eksplisitt
+    brukerhandling: de er ekte sidevisninger hos AO, og driftsmelding-siden markerer varslene lest
 - `/api/ao-projects` (POST) → AO-prosjekter for prosjektvelgeren (`src/ao_projects.py`),
   `{loginToken, authCookie, search}` → `{projects: [{id, name, mine}], needsLogin}`. Tomt søk gir
   brukerens egne. AO svarer 200 + tom liste for utløpt sesjon, så `/Project` sjekkes når egne
@@ -223,6 +262,9 @@ The `Handler` class routes requests:
   aldri om tillatelse selv. VAPID-nøkler auto-genereres i `/data` (`src/push_varsel.py`), endepunkt
   kun mot kjente push-tjenester (SSRF). Ny varseltype = `KJENTE_EMNER` + `VARSELTYPER` i
   `public/js/push-varsel.js`. Full beskrivelse: `docs/push-varsler.md`
+- `/api/ao-meldingsvakt-paa` / `/api/ao-meldingsvakt-av` / `/api/ao-meldingsvakt-status` (POST) → push ved nye AO-meldinger per enhet
+  (`endpoint`), beta (`src/ao_meldingsvakt.py`). Påslag krever brukernavn+passord: vakten får en
+  egen innlogging, passordet lagres ikke. Avslått uten `AO_MELDINGSVAKT=1`. Se `docs/push-varsler.md`
 - `/api/medobs-load` / `/api/medobs-save` (POST) → backup av medobservatør-lista
   hos AO-brukernavnet (fra `localStorage.ao_username`), slik at en reinstallering
   av appen ikke mister lista brukeren har bygget opp
