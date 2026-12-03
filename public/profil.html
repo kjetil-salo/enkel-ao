@@ -45,6 +45,23 @@
 
       <div>
         <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="settings.ao_login.heading">AO-innlogging</h3>
+        <!-- «Ny her?» vises bare når enheten ikke har noen AO-innlogging. Lenken MÅ ha
+             target=_blank: arbeidslista ligger i localStorage og overlever uansett, men en
+             navigering i samme vindu ville tatt brukeren ut av appen (også i standalone-PWA).
+             Voktes av tests/unit/registreringslenker.test.js og profil-ny-bruker.spec.ts. -->
+        <section id="ny-ao-bruker" class="ny-ao-bruker" hidden>
+          <h4 class="ny-ao-bruker-tittel" data-i18n="profile.new_user.heading">👋 Ny her?</h4>
+          <p class="ny-ao-bruker-intro" data-i18n="profile.new_user.intro">For å publisere funn rett fra appen trenger du en konto hos Artsobservasjoner. Slik gjør du:</p>
+          <ol class="ny-ao-bruker-steg">
+            <li data-i18n="profile.new_user.step1">Opprett kontoen hos Artsdatabanken, som driver Artsobservasjoner. Det er gratis, og siden åpnes i en ny fane.</li>
+            <li data-i18n="profile.new_user.step2">Du får en e-post som må bekreftes. Finner du den ikke, sjekk søppelpost.</li>
+            <li data-i18n="profile.new_user.step3">Kom tilbake hit og logg inn med e-postadressen og passordet du valgte.</li>
+            <li data-i18n="profile.new_user.step4">Observasjonene dine blir liggende i appen så lenge.</li>
+          </ol>
+          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
+            class="btn btn-primary-action ny-ao-bruker-knapp" id="ny-ao-bruker-knapp"
+            data-i18n="profile.new_user.button">Opprett gratis konto hos Artsobservasjoner ↗</a>
+        </section>
         <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.ao_login.desc1">
           Logg inn med Artsobservasjoner-kontoen din for å publisere funn direkte fra appen.
           Brukernavn og passord sendes kun videre til Artsobservasjoner.no — de lagres <strong>aldri</strong> på serveren,
@@ -52,16 +69,16 @@
           Du velger selv: lagre passordet for direkte publisering, eller la det stå tomt og bruk «Kopier &amp; åpne AO-import» i stedet.
           Du kan tømme feltene når som helst.
         </p>
-        <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.ao_login.desc2">
+        <p id="ao-login-desc2" style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.ao_login.desc2">
           Har du ikke AO-bruker?
-          <a href="https://www.artsobservasjoner.no/UserAccount" target="_blank" rel="noopener"
+          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
             style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>
         </p>
         <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
           Bruk e-postadressen til AO-kontoen din hvis du vil bruke AO3 når AO2 er nede.
         </p>
         <div style="margin-bottom:12px;">
-          <label for="ao-username" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.username_label">Brukernavn</label>
+          <label for="ao-username" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.username_label">E-post eller brukernavn</label>
           <input type="text" id="ao-username" autocomplete="username" placeholder="ditt_brukernavn" data-i18n-attr="placeholder:settings.ao_login.username_placeholder"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:var(--text,#e5e7eb);font-size:16px;box-sizing:border-box;" />
         </div>
@@ -182,6 +199,7 @@
               localStorage.setItem('ao_password', password);
             }
             localStorage.removeItem('ao_private_sites');
+            oppdaterNyAoBruker();
             loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:${_sc('success')};`;
             if (result.via === 'ao3') {
               localStorage.removeItem('ao_tokens');
@@ -225,6 +243,17 @@
         clearLoginBtn.style.display = hasStoredLogin() ? 'block' : 'none';
       }
 
+      // «Ny her?» vurderes kun ved sidelast, etter vellykket innlogging og ved «Fjern
+      // innlogging» — IKKE ved hvert tastetrykk. Feltene lagres i localStorage mens man
+      // skriver, så blokken ville ellers forsvunnet under fingrene på en ny bruker.
+      const nyAoBruker = document.getElementById('ny-ao-bruker');
+      const aoLoginDesc2 = document.getElementById('ao-login-desc2');
+      function oppdaterNyAoBruker() {
+        const vis = !hasStoredLogin();
+        nyAoBruker.hidden = !vis;
+        aoLoginDesc2.hidden = vis;
+      }
+
       clearLoginBtn.addEventListener('click', () => {
         fjernOverforingssesjon();
         localStorage.removeItem('ao_username');
@@ -237,9 +266,11 @@
         loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;
         loginStatus.textContent = t('settings.ao_login.cleared');
         updateClearLoginVisibility();
+        oppdaterNyAoBruker();
       });
 
       updateClearLoginVisibility();
+      oppdaterNyAoBruker();
     </script>
   </body>
 </html>

@@ -2756,3 +2756,46 @@ body.theme-clean .loc-pinned {
   object-fit: contain;
   margin-block: var(--space-sm);
 }
+
+/* ===== Profil: «Ny her?» for brukere uten AO-konto =====
+   Vises over innloggingsfeltene når enheten ikke har noen AO-innlogging
+   (styres med hidden-attributtet i profil.html — sett derfor aldri display
+   på selve seksjonen her, det ville overstyrt hidden). */
+.ny-ao-bruker {
+  margin: var(--space-sm) 0 var(--space-md) 0;
+  padding: var(--space-md);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-size: var(--font-base);
+}
+
+.ny-ao-bruker-tittel {
+  margin: 0 0 var(--space-xs) 0;
+  font-size: var(--font-md);
+}
+
+.ny-ao-bruker-intro {
+  margin: 0 0 var(--space-sm) 0;
+}
+
+.ny-ao-bruker-steg {
+  margin: 0 0 var(--space-md) 0;
+  padding-inline-start: var(--space-lg);
+}
+
+.ny-ao-bruker-steg li {
+  margin-block: var(--space-xs);
+}
+
+/* .btn har nowrap; den lange knappeteksten må kunne brytes på smal mobil. */
+.btn.ny-ao-bruker-knapp {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+}
