@@ -56,7 +56,7 @@ logging.getLogger('httpx').setLevel(logging.WARNING)
 logging.getLogger('httpcore').setLevel(logging.WARNING)
 logger = logging.getLogger('fugleobs')
 
-from src.api_handlers import handle_species_search, handle_reverse_geocoding, handle_ao_sites_search, login_to_ao, mask_token
+from src.api_handlers import handle_species_search, handle_reverse_geocoding, handle_stedsnavn_naer, handle_ao_sites_search, login_to_ao, mask_token
 from src.html_templates import (generate_stats_page, generate_error_page,
                                 generate_feedback_admin_page, generate_share_page,
                                 generate_share_missing_page)
@@ -2268,6 +2268,8 @@ class Handler(SimpleHTTPRequestHandler):
                 self._handle_pattedyr_former(parsed)
             elif parsed.path == '/api/reverse':
                 self._handle_reverse_api(parsed)
+            elif parsed.path == '/api/stedsnavn':
+                self._handle_stedsnavn_api(parsed)
             elif parsed.path == '/api/ao-sites':
                 self._handle_ao_sites_api(parsed)
             elif parsed.path == '/api/ao-private-sites':
@@ -2537,6 +2539,21 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json({'error': str(e)}, status=400)
         except Exception as e:
             self._send_json({'error': 'Feil ved henting av stedsnavn.'}, status=500)
+
+    def _handle_stedsnavn_api(self, parsed):
+        """Nærmeste stedsnavn fra Kartverket (navneforslag til ny lokalitet)."""
+        params = parse_qs(parsed.query)
+        lat = params.get('lat', [''])[0].strip()
+        lon = params.get('lon', [''])[0].strip()
+        try:
+            navn = handle_stedsnavn_naer(lat, lon)
+        except ValueError as e:
+            self._send_json({'error': str(e)}, status=400)
+            return
+        except Exception as e:
+            logger.error(f'Feil ved stedsnavn-oppslag: {e}')
+            navn = []
+        self._send_json({'navn': navn})
     
     def _handle_ao_sites_api(self, parsed):
         """Håndter AO-lokaliteter API."""

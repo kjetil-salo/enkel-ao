@@ -49,6 +49,7 @@ const STATIC_ASSETS = [
 '/js/ui.js',
 '/js/storage.js',
 '/js/location.js',
+'/js/stedsnavn.js',
 '/js/observations.js',
 '/js/gruppe-redigering.js',
 '/js/form-state.js',

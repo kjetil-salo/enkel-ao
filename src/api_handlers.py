@@ -713,6 +713,133 @@ def handle_reverse_geocoding(lat, lon, nominatim_base_url):
         raise
 
 
+# --- Stedsnavn fra Kartverket (navneforslag til nye lokaliteter) -------------
+# Kilde: Geonorges stedsnavn-API (Sentralt stedsnavnregister, CC BY 4.0).
+# API-et har ingen bbox-søk, bare /punkt med radius (maks 5000 m) og
+# treffPerSide (maks 500). Treffene kommer IKKE sortert på avstand, så vi
+# sorterer selv. Se docs/stedsnavn-forslag.md.
+_STEDSNAVN_HEADERS = {
+    'User-Agent': 'Fugleobservasjoner/0.1 (hobbyprosjekt)',
+    'Accept': 'application/json',
+}
+_STEDSNAVN_FILTRER = (
+    'metadata,navn.meterFraPunkt,navn.navneobjekttype,navn.representasjonspunkt,'
+    'navn.stedsnummer,navn.stedstatus,navn.stedsnavn.skrivemåte,'
+    'navn.stedsnavn.skrivemåtestatus'
+)
+# Gatenavn er sjelden et godt lokalitetsnavn og ville ellers toppet lista i
+# bebygde strøk (målt ved Revtangen: «Nordsjøvegen» nærmest). Administrative
+# navn (fylke, kommune) får avstand til nærmeste grense, så de havner øverst i
+# en by uten å si noe om stedet (målt i Bergen sentrum 04.12.2026: «Bergen
+# kommune» 181 m, «Vestland fylke» 202 m). Tunneler er aldri et fuglested.
+_STEDSNAVN_UTELATT_TYPER = {
+    'Adressenavn', 'Kommune', 'Fylke', 'Land', 'Annen administrativ inndeling', 'Tunnel',
+}
+_STEDSNAVN_MAKS_PER_SIDE = 500
+_STEDSNAVN_MAKS_RADIUS_M = 5000
+
+
+def _stedsnavn_base_url():
+    return os.environ.get('STEDSNAVN_URL', 'https://ws.geonorge.no/stedsnavn/v1').rstrip('/')
+
+
+def _gyldig_koordinat(lat, lon):
+    """Parse og valider lat/lon. Kaster ValueError ved ugyldige verdier."""
+    try:
+        lat_f = float(lat)
+        lon_f = float(lon)
+    except (TypeError, ValueError):
+        raise ValueError('Ugyldig lat/lon')
+    if not (math.isfinite(lat_f) and math.isfinite(lon_f)) or not (-90 <= lat_f <= 90) or not (-180 <= lon_f <= 180):
+        raise ValueError('Ugyldig lat/lon')
+    return lat_f, lon_f
+
+
+def _normaliser_stedsnavn(item):
+    """Gjør ett navn-objekt fra Kartverket om til {id, navn, type, lat, lon[, avstand]}.
+
+    Returnerer None for navn som ikke egner seg som forslag (ikke aktive,
+    adressenavn, uten koordinat eller uten skrivemåte).
+    """
+    if not isinstance(item, dict):
+        return None
+    if item.get('stedstatus') not in (None, 'aktiv'):
+        return None
+    type_ = item.get('navneobjekttype') or ''
+    if type_ in _STEDSNAVN_UTELATT_TYPER:
+        return None
+    punkt = item.get('representasjonspunkt') or {}
+    try:
+        lat = round(float(punkt.get('nord')), 5)
+        lon = round(float(punkt.get('øst')), 5)
+    except (TypeError, ValueError):
+        return None
+    skrivemater = [s for s in (item.get('stedsnavn') or []) if isinstance(s, dict) and s.get('skrivemåte')]
+    # Historiske skrivemåter er ikke et forslag vi vil gi
+    gjeldende = [s for s in skrivemater if s.get('skrivemåtestatus') != 'historisk']
+    valgt = (gjeldende or [None])[0]
+    if not valgt:
+        return None
+    ut = {
+        'id': item.get('stedsnummer'),
+        'navn': str(valgt['skrivemåte']).strip(),
+        'type': type_,
+        'lat': lat,
+        'lon': lon,
+    }
+    if isinstance(item.get('meterFraPunkt'), (int, float)):
+        ut['avstand'] = int(item['meterFraPunkt'])
+    return ut
+
+
+def _hent_stedsnavn_punkt(client, lat, lon, radius, side=1):
+    """Ett kall mot /punkt. Returnerer (navn-liste, totaltAntallTreff)."""
+    params = {
+        'nord': lat, 'ost': lon, 'koordsys': 4258, 'utkoordsys': 4258,
+        'radius': int(max(1, min(_STEDSNAVN_MAKS_RADIUS_M, radius))),
+        'treffPerSide': _STEDSNAVN_MAKS_PER_SIDE, 'side': side,
+        'filtrer': _STEDSNAVN_FILTRER,
+    }
+    resp = client.get(f'{_stedsnavn_base_url()}/punkt?{urlencode(params)}', headers=_STEDSNAVN_HEADERS, timeout=10)
+    resp.raise_for_status()
+    data = resp.json() or {}
+    navn = data.get('navn') or []
+    total = (data.get('metadata') or {}).get('totaltAntallTreff') or len(navn)
+    return navn, int(total)
+
+
+def handle_stedsnavn_naer(lat, lon, maks=10):
+    """Nærmeste stedsnavn rundt et punkt, sortert på avstand.
+
+    Kaster ValueError ved ugyldig lat/lon. Feil hos Kartverket gir tom liste
+    (ekstern-API-konvensjonen: aldri 500 for en ekstern feil).
+    """
+    lat_f, lon_f = _gyldig_koordinat(lat, lon)
+    try:
+        with httpx.Client() as client:
+            navn, total = _hent_stedsnavn_punkt(client, lat_f, lon_f, 3000)
+            if total > _STEDSNAVN_MAKS_PER_SIDE:
+                # Tett område: sida over er et tilfeldig utvalg (ikke sortert),
+                # så nærmeste navn kan mangle. Mindre radius får alt med.
+                navn, _ = _hent_stedsnavn_punkt(client, lat_f, lon_f, 750)
+    except Exception as e:
+        logger.warning(f'Feil ved henting av stedsnavn fra Kartverket: {e}')
+        return []
+
+    resultat = [n for n in (_normaliser_stedsnavn(x) for x in navn) if n]
+    resultat.sort(key=lambda n: n.get('avstand', 10 ** 9))
+    sett, unike = set(), []
+    for n in resultat:
+        if n['navn'] in sett:
+            continue
+        sett.add(n['navn'])
+        unike.append(n)
+        if len(unike) >= maks:
+            break
+    return unike
+
+
+
 def _epsg3857_to_wgs84(x, y):
     """Konverter Web Mercator (EPSG:3857) til WGS84 (lat, lon)."""
     R = 6378137.0

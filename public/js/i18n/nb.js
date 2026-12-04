@@ -85,6 +85,9 @@ export default {
   'map.pin_drop_hint': 'Trykk på kartet for å plassere lokasjon',
   'map.new_site_name_label': 'Navn',
   'map.new_site_name_placeholder': 'Navn på lokalitet',
+  'stedsnavn.forslag_label': 'Navneforslag i nærheten:',
+  'stedsnavn.bruk_navn': 'Bruk «{navn}» som navn',
+  'stedsnavn.kilde': 'Stedsnavn © Kartverket',
 
   'delinger.title': 'Mine delinger',
   'delinger.heading': '🔗 Mine delinger',
