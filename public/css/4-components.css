@@ -647,7 +647,8 @@ body.theme-light input[type="text"].species-selected {
   position: relative;
 }
 
-#results:not(:empty) {
+#results:not(:empty),
+#em-species-results:not([hidden]):not(:empty) {
   position: absolute;
   top: 4px;
   left: 0;
@@ -660,6 +661,78 @@ body.theme-light input[type="text"].species-selected {
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
   pointer-events: auto;
+}
+
+.em-species-field {
+  position: relative;
+}
+
+.em-species-input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.em-species-input.em-species-invalid {
+  border-color: #ef4444 !important;
+}
+
+.em-species-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.em-subtaxa-label {
+  font-size: 0.75em;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  user-select: none;
+  margin: 0;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.em-subtaxa-label input[type="checkbox"] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.em-species-status {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+#em-species-results:not([hidden]):not(:empty) {
+  z-index: 30;
+  max-height: 220px;
+}
+
+.em-species-results .result-item {
+  min-height: 44px;
+  justify-content: center;
+}
+
+.em-species-error {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.85em;
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
 }
 
 .result-item {

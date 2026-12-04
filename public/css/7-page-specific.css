@@ -2388,6 +2388,18 @@ body.theme-light .result-item[aria-selected="true"] {
   background: rgba(37, 99, 235, 0.06) !important;
 }
 
+body.theme-light #em-species-results {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+body.theme-light .em-species-error {
+  color: #b91c1c !important;
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+}
+
 body.theme-light .ao-sites-dropdown-list {
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
@@ -2643,6 +2655,12 @@ body.theme-clean .activity-pill.last-used {
 body.theme-clean input[type="text"].species-selected {
   color: #111111 !important;
   background: rgba(0, 0, 0, 0.04) !important;
+}
+
+body.theme-clean .em-species-error {
+  color: #991b1b !important;
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
 }
 
 /* --- Modus-pill: behold funksjonell forskjell, men i gråtone --- */

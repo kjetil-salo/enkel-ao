@@ -25,6 +25,41 @@ export function updateSubtaxaCheckboxState() {
   }
 }
 
+export function buildSpeciesResultItem(item, isSelected, onSelect) {
+  const div = document.createElement('div');
+  div.className = 'result-item';
+  div.setAttribute('role', 'option');
+  div.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+  const row = document.createElement('div');
+  row.className = 'result-name-row';
+
+  const nameSpan = document.createElement('span');
+  nameSpan.className = 'result-name';
+  nameSpan.textContent = speciesDisplayName(item) || item.norwegian || '(ukjent navn)';
+  row.appendChild(nameSpan);
+
+  if (item.scientificName || item.latin) {
+    const sciSpan = document.createElement('span');
+    sciSpan.className = 'result-sci';
+    sciSpan.textContent = item.scientificName || item.latin;
+    row.appendChild(sciSpan);
+  }
+
+  div.appendChild(row);
+
+  div.tabIndex = 0;
+  div.addEventListener('click', onSelect);
+  div.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect();
+    }
+  });
+
+  return div;
+}
+
 export function renderResults(state, dom) {
   dom.resultsEl.innerHTML = '';
 
@@ -34,40 +69,9 @@ export function renderResults(state, dom) {
   }
 
   state.currentResults.forEach((item, index) => {
-    const div = document.createElement('div');
-    div.className = 'result-item';
-    div.setAttribute('role', 'option');
-    if (index === state.activeIndex) {
-      div.setAttribute('aria-selected', 'true');
-    }
-
-    const row = document.createElement('div');
-    row.className = 'result-name-row';
-
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'result-name';
-    nameSpan.textContent = speciesDisplayName(item) || item.norwegian || '(ukjent navn)';
-    row.appendChild(nameSpan);
-
-    if (item.scientificName || item.latin) {
-      const sciSpan = document.createElement('span');
-      sciSpan.className = 'result-sci';
-      sciSpan.textContent = item.scientificName || item.latin;
-      row.appendChild(sciSpan);
-    }
-
-    div.appendChild(row);
-
-    div.tabIndex = 0;
-    div.addEventListener('click', () => {
+    const div = buildSpeciesResultItem(item, index === state.activeIndex, () => {
       chooseItem(index, state, dom, state._callbacks);
     });
-    div.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        chooseItem(index, state, dom, state._callbacks);
-      }
-    });
-
     dom.resultsEl.appendChild(div);
   });
 
@@ -245,87 +249,78 @@ export async function enrichAoSpeciesResults(data) {
   );
 }
 
-export async function fetchResults(term, state, dom, callbacks) {
-  updateSubtaxaCheckboxState();
-  const q = term.trim();
+function mapOfflineResults(offline) {
+  return offline.map((s) => ({
+    ...s,
+    taxonName: s.taxonName,
+    nynorsk: s.nynorsk,
+    nameNno: s.nameNno ?? s.nynorsk,
+    nameNob: s.nameNob ?? s.taxonName,
+    scientificName: s.scientificName,
+    antallFunn: s.antallFunn,
+    source: 'offline',
+  }));
+}
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+  ]);
+}
+
+/**
+ * Felles artssøk-motor for både vanlig rapportering og redigeringsmodaler:
+ * søker lokal artsliste først, faller tilbake til Artsobservasjoner ved behov,
+ * oversetter nynorske søketermer og beriker/rangerer resultatene likt.
+ *
+ * @param {string} term
+ * @param {object} [options]
+ * @param {boolean} [options.includeSubtaxa=false]
+ * @param {boolean} [options.forceOffline]
+ * @param {'nb'|'nn'} [options.userLanguage]
+ * @param {() => void} [options.onAoStart]
+ * @param {(item: object) => boolean} [options.offlineFilter]
+ * @returns {Promise<{results: Array<object>, source: 'short'|'offline'|'offline_empty'|'ao'|'offline_fallback', error?: Error}>}
+ */
+export async function sokArter(term, options = {}) {
+  const q = (term || '').trim();
   if (q.length < 2) {
-    state.currentResults = [];
-    state.activeIndex = -1;
-    renderResults(state, dom);
-    dom.emptyMsgEl.style.display = q.length ? 'block' : 'none';
-    if (!q.length) dom.emptyMsgEl.textContent = 'Ingen treff ennå. Skriv minst 2 tegn.';
-    else dom.emptyMsgEl.textContent = 'Skriv litt mer for å få treff.';
-    return;
+    return { results: [], source: 'short' };
   }
 
-  dom.emptyMsgEl.style.display = 'none';
+  const includeSubtaxa = Boolean(options.includeSubtaxa);
+  const forceOffline =
+    options.forceOffline !== undefined
+      ? Boolean(options.forceOffline)
+      : localStorage.getItem('forceOfflineSpecies') === '1';
+  const userLanguage = options.userLanguage || (loadNynorskArtsnavn() ? 'nn' : 'nb');
+  const offlineFilter = typeof options.offlineFilter === 'function' ? options.offlineFilter : null;
 
-  const forceOffline = localStorage.getItem('forceOfflineSpecies') === '1';
-  const includeSubtaxa = Boolean(document.getElementById('include-subtaxa')?.checked);
-  const userLanguage = loadNynorskArtsnavn() ? 'nn' : 'nb';
+  const filterOffline = (rawList) => {
+    const mapped = mapOfflineResults(rawList);
+    return offlineFilter ? mapped.filter(offlineFilter) : mapped;
+  };
 
-  function visOfflineTreff(offline, tomMelding) {
-    state.currentResults = offline.map((s) => ({
-      ...s,
-      taxonName: s.taxonName,
-      nynorsk: s.nynorsk,
-      nameNno: s.nameNno ?? s.nynorsk,
-      nameNob: s.nameNob ?? s.taxonName,
-      scientificName: s.scientificName,
-      antallFunn: s.antallFunn,
-      source: 'offline',
-    }));
-    state.activeIndex = state.currentResults.length ? 0 : -1;
-    renderResults(state, dom);
-    dom.emptyMsgEl.style.display = state.currentResults.length ? 'none' : 'block';
-    if (!state.currentResults.length) dom.emptyMsgEl.textContent = tomMelding;
-    callbacks.updateStatus('idle', 'Klar for søk');
-  }
-
-  // Den lokale artslista er primærkilden. Den ligger allerede på enheten
-  // (precachet av service workeren, ~16 KB over nett), dekker alle norske
-  // fuglearter med funntall og taxonId, og svarer på under ett millisekund.
-  // Et kall til AO for hvert tastetrykk ga nettverkslatens for å søke i data
-  // brukeren alt hadde - og det skalerte med antall brukere, mot et API vi er
-  // gjest hos. Tallene oppdateres av tools/sync_species.py og følger med i
-  // imaget. Dette er motsatt av lokalitetssøket, der LocationDB er 78 MB og
-  // må ligge serverside.
-  const lokale = await searchOfflineSpecies(q, includeSubtaxa, userLanguage);
+  // Den lokale artslista er primærkilden (rask og dekker norske fuglearter).
+  const lokale = filterOffline(await searchOfflineSpecies(q, includeSubtaxa, userLanguage));
   if (lokale.length) {
-    visOfflineTreff(lokale, '');
-    return;
+    return { results: lokale, source: 'offline' };
   }
 
-  // Ingen treff lokalt: da er det enten en helt ny art, en underart lista ikke
-  // har, eller en skrivemåte AO kjenner og vi ikke. Først da spør vi AO.
-  //
-  // NB ved endringer her: denne fila importeres med ?v= fra main.js, og
-  // Cloudflare holder på en gitt URL i fire timer. Deployer du to ganger med
-  // SAMME versjon, serveres den første varianten videre - verifisert i
-  // staging 30.10.2026, der lokalsøket så ut til å ikke virke fordi edge
-  // fortsatt leverte forrige bygg av akkurat denne fila. Bump versjonen.
   if (forceOffline) {
-    visOfflineTreff([], 'Ingen treff i offline-listen.');
-    return;
+    return { results: [], source: 'offline_empty' };
   }
 
-  callbacks.updateStatus('loading', 'Søker i Artsobservasjoner …');
-
-  function withTimeout(promise, ms) {
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
-    ]);
+  if (typeof options.onAoStart === 'function') {
+    options.onAoStart();
   }
 
   try {
-    let data = await withTimeout(fetchAoSpecies(q, includeSubtaxa), 10000);
+    const data = await withTimeout(fetchAoSpecies(q, includeSubtaxa), 10000);
 
-    // AO sitt eget søk har ikke nynorsk-synonymer på underarter (f.eks. gir søk på
-    // "raudveng" bare hovedarten rødvingetrost fra AO, uten underartene coburni og
-    // iliacus). Vi oversetter derfor nynorske søketermer til bokmål og henter også
-    // når includeSubtaxa er aktivert og søketermen ikke er del av bokmålsnavnet.
+    // AO sitt eget søk har ikke nynorsk-synonymer på underarter; oversett derfor
+    // nynorske søketermer til bokmål og hent også ved behov.
     try {
       const nynorskMatches = await findBokmalByNynorskTerm(q);
       const existingNames = new Set(data.map((d) => (d.taxonName || '').toLowerCase()));
@@ -353,54 +348,90 @@ export async function fetchResults(term, state, dom, callbacks) {
     }
 
     const enriched = await enrichAoSpeciesResults(data);
+    const ranked = searchSpecies(q, enriched, userLanguage);
+    return { results: ranked, source: 'ao' };
+  } catch (err) {
+    const offline = filterOffline(await searchOfflineSpecies(q, includeSubtaxa, userLanguage));
+    return { results: offline, source: 'offline_fallback', error: err };
+  }
+}
 
-    state.currentResults = searchSpecies(q, enriched, userLanguage);
-    state.activeIndex = state.currentResults.length ? 0 : -1;
+export async function fetchResults(term, state, dom, callbacks) {
+  updateSubtaxaCheckboxState();
+  const q = term.trim();
+
+  if (q.length < 2) {
+    state.currentResults = [];
+    state.activeIndex = -1;
     renderResults(state, dom);
+    dom.emptyMsgEl.style.display = q.length ? 'block' : 'none';
+    if (!q.length) dom.emptyMsgEl.textContent = 'Ingen treff ennå. Skriv minst 2 tegn.';
+    else dom.emptyMsgEl.textContent = 'Skriv litt mer for å få treff.';
+    return;
+  }
 
+  dom.emptyMsgEl.style.display = 'none';
+
+  const includeSubtaxa = Boolean(document.getElementById('include-subtaxa')?.checked);
+  const res = await sokArter(q, {
+    includeSubtaxa,
+    onAoStart: () => {
+      callbacks.updateStatus('loading', 'Søker i Artsobservasjoner …');
+    },
+  });
+
+  state.currentResults = res.results;
+  state.activeIndex = state.currentResults.length ? 0 : -1;
+  renderResults(state, dom);
+
+  if (res.source === 'offline') {
+    dom.emptyMsgEl.style.display = state.currentResults.length ? 'none' : 'block';
+    callbacks.updateStatus('idle', 'Klar for søk');
+    return;
+  }
+
+  if (res.source === 'offline_empty') {
+    dom.emptyMsgEl.style.display = 'block';
+    dom.emptyMsgEl.textContent = 'Ingen treff i offline-listen.';
+    callbacks.updateStatus('idle', 'Klar for søk');
+    return;
+  }
+
+  if (res.source === 'ao') {
     if (!state.currentResults.length) {
       dom.emptyMsgEl.style.display = 'block';
       dom.emptyMsgEl.textContent = 'Ingen treff fra Artsobservasjoner.';
     }
-
     callbacks.updateStatus('idle', 'Klar for søk');
-  } catch (err) {
-    const serverNede = err instanceof TypeError;
-    console.warn(
-      serverNede
-        ? 'Server utilgjengelig, bruker offline fallback:'
-        : 'AO-søk feilet, prøver offline fallback:',
-      err
-    );
-    const offline = await searchOfflineSpecies(q, includeSubtaxa, userLanguage);
-    state.currentResults = offline.map((s) => ({
-      ...s,
-      taxonName: s.taxonName,
-      nynorsk: s.nynorsk,
-      nameNno: s.nameNno ?? s.nynorsk,
-      nameNob: s.nameNob ?? s.taxonName,
-      scientificName: s.scientificName,
-      source: 'offline',
-    }));
-    state.activeIndex = state.currentResults.length ? 0 : -1;
-    renderResults(state, dom);
+    return;
+  }
 
-    const settingsLenke =
-      '<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ Innstillinger</a>';
-    let årsak;
-    if (serverNede) {
-      årsak = 'Ingen kontakt med server';
-    } else if (!navigator.onLine) {
-      årsak = 'Du er offline';
-    } else {
-      årsak = 'AO svarer ikke';
-    }
-    const statusHtml = årsak + ' — bruker lokal artsliste — ' + settingsLenke;
-    callbacks.updateStatus('error', årsak, statusHtml);
-    if (!state.currentResults.length) {
-      dom.emptyMsgEl.style.display = 'block';
-      dom.emptyMsgEl.textContent = 'Ingen treff i lokal artsliste.';
-    }
+  // offline_fallback
+  const err = res.error;
+  const serverNede = err instanceof TypeError;
+  console.warn(
+    serverNede
+      ? 'Server utilgjengelig, bruker offline fallback:'
+      : 'AO-søk feilet, prøver offline fallback:',
+    err
+  );
+
+  const settingsLenke =
+    '<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ Innstillinger</a>';
+  let årsak;
+  if (serverNede) {
+    årsak = 'Ingen kontakt med server';
+  } else if (!navigator.onLine) {
+    årsak = 'Du er offline';
+  } else {
+    årsak = 'AO svarer ikke';
+  }
+  const statusHtml = årsak + ' — bruker lokal artsliste — ' + settingsLenke;
+  callbacks.updateStatus('error', årsak, statusHtml);
+  if (!state.currentResults.length) {
+    dom.emptyMsgEl.style.display = 'block';
+    dom.emptyMsgEl.textContent = 'Ingen treff i lokal artsliste.';
   }
 }
+
 

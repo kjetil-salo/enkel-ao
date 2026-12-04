@@ -552,3 +552,44 @@ test('et eldre hentesvar overskriver ikke aktivitet som ble bekreftet mens henti
   await page.locator('#gm-avbryt').click();
   await expect(page.locator('#funn-1 .funn-meta')).toContainText('Stasjonær');
 });
+
+test('endre krever artsvalg fra liste ved artsbytte og sender ny taxon_id ved lagring', async ({ page }) => {
+  await aapne(page);
+  await page.route('**/api/ao-sighting-details', route => route.fulfill({
+    json: { ok: true, funn: { quantity: '12', activity_navn: 'Stasjonær', taxon_id: 1 } },
+  }));
+  let saveKall = 0;
+  let sendtEndringer: Record<string, unknown> | null = null;
+  await page.route('**/api/ao-sighting-save', async route => {
+    saveKall++;
+    sendtEndringer = route.request().postDataJSON().endringer;
+    await route.fulfill({ json: { ok: true, bekreftet: true, ao: { Quantity: '12', ActivityName: 'Stasjonær' } } });
+  });
+
+  await page.locator('#funn-1 [data-endre]').click();
+  await page.locator('#em-art-bytt').click();
+  await expect(page.locator('#em-art')).toBeVisible();
+
+  await page.locator('#em-art').fill('Fritekstfugl');
+  await page.locator('#em-lagre').click();
+  await expect(page.locator('#em-status')).toContainText('Velg en art fra trefflisten før du lagrer');
+  expect(saveKall).toBe(0);
+
+  await page.locator('#em-art').fill('kjøttmeis');
+  const treff = page.locator('#em-art-treff button[data-i]').first();
+  await expect(treff).toBeVisible();
+  await expect(treff).toContainText(/kjøttmeis/i);
+  await treff.click();
+
+  await expect(page.locator('#em-art')).toBeHidden();
+  await expect(page.locator('#em-art-navn')).toContainText(/kjøttmeis/i);
+
+  await page.locator('#em-lagre').click();
+  await expect(page.locator('#em-kvittering')).toBeVisible();
+  expect(saveKall).toBe(1);
+  expect(Number(sendtEndringer?.taxon_id)).toBeGreaterThan(0);
+
+  await page.locator('#em-avbryt').click();
+  await expect(page.locator('#funn-1 .funn-art')).toContainText(/kjøttmeis/i);
+});
+
