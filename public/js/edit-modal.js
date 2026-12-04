@@ -16,7 +16,7 @@ import { initPhotoPicker } from './photo-picker.js?v=v1.71.1';
 import { initCoObserverPicker } from './coobserver-picker.js';
 import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.71.1';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
-import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.71.1';
+import { sokArter, buildSpeciesResultItem } from './species-search.js';
 import { t } from './i18n.js';
 
 let els = null;
@@ -412,7 +412,8 @@ function handleSubmit(e) {
   if (!obs) return;
 
   if (!selectedSpecies || !selectedSpecies.taxonName) {
-    showSpeciesError(t('index.em.species_required'));
+    const msg = t('index.em.species_required');
+    showSpeciesError(msg === 'index.em.species_required' ? 'Du må velge art fra artslisten.' : msg);
     els.species.focus();
     if (els.species.value.trim().length >= 2 && (!els.speciesResults || els.speciesResults.hidden)) {
       clearTimeout(speciesDebounceTimer);
