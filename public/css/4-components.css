@@ -667,6 +667,49 @@ body.theme-light input[type="text"].species-selected {
   position: relative;
 }
 
+.em-species-selected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.em-species-selected-row[hidden],
+#em-species-search-wrap[hidden] {
+  display: none;
+}
+
+.em-species-display {
+  font-size: 0.95rem;
+  color: var(--text);
+  min-width: 0;
+  word-break: break-word;
+}
+
+.em-species-new {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.em-species-prev {
+  color: var(--muted);
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.em-species-change-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  font-size: 0.85rem;
+}
+
 .em-species-input {
   width: 100%;
   margin-top: 4px;

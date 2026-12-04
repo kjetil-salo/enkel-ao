@@ -108,11 +108,17 @@ function buildEditModalDom() {
     <div id="observation-edit-modal" style="display:none">
       <form id="em-form">
         <div class="em-species-field">
-          <input id="em-species" type="text" required class="em-species-input" />
-          <input id="em-include-subtaxa" type="checkbox" />
-          <span id="em-species-status"></span>
-          <div class="results em-species-results" id="em-species-results" role="listbox" hidden></div>
-          <div id="em-species-empty" style="display:none"></div>
+          <div class="em-species-selected-row" id="em-species-selected-row">
+            <span id="em-species-display" class="em-species-display"></span>
+            <button type="button" id="em-species-change-btn" class="btn-ghost em-species-change-btn">Bytt art</button>
+          </div>
+          <div id="em-species-search-wrap" hidden>
+            <input id="em-species" type="text" class="em-species-input" />
+            <input id="em-include-subtaxa" type="checkbox" />
+            <span id="em-species-status"></span>
+            <div class="results em-species-results" id="em-species-results" role="listbox" hidden></div>
+            <div id="em-species-empty" style="display:none"></div>
+          </div>
           <div id="em-species-error" class="em-species-error" role="alert" hidden></div>
         </div>
         <input id="em-count" type="number" />
@@ -180,16 +186,16 @@ afterEach(() => {
 });
 
 describe('edit-modal artssøk og validering', () => {
-  it('bevarer eksisterende art urørt når andre felt redigeres og lagres', () => {
+  it('viser valgt art med Bytt art-knapp og bevarer eksisterende art urørt når andre felt lagres', () => {
     const obs = makeObs({ comment: 'Gammel' });
     const list = [obs];
     const onSaved = vi.fn();
 
     openEditModal(list, 0, onSaved);
 
-    const speciesInput = document.getElementById('em-species');
-    expect(speciesInput.value).toBe('blåmeis');
-    expect(speciesInput.classList.contains('species-selected')).toBe(true);
+    expect(document.getElementById('em-species-selected-row').hidden).toBe(false);
+    expect(document.getElementById('em-species-display').textContent).toBe('blåmeis');
+    expect(document.getElementById('em-species-search-wrap').hidden).toBe(true);
 
     document.getElementById('em-comment').value = 'Oppdatert kommentar';
     document.getElementById('em-form').dispatchEvent(new Event('submit', { cancelable: true }));
@@ -200,19 +206,21 @@ describe('edit-modal artssøk og validering', () => {
     expect(list[0].comment).toBe('Oppdatert kommentar');
   });
 
-  it('nekter å lagre fri tekst i artsfeltet uten valg fra artslisten', async () => {
+  it('nekter å lagre fri tekst i artsfeltet uten valg fra artslisten etter trykk på Bytt art', async () => {
     vi.useFakeTimers();
     const obs = makeObs();
     const list = [obs];
     const onSaved = vi.fn();
 
     openEditModal(list, 0, onSaved);
+    document.getElementById('em-species-change-btn').click();
+
+    expect(document.getElementById('em-species-selected-row').hidden).toBe(true);
+    expect(document.getElementById('em-species-search-wrap').hidden).toBe(false);
 
     const speciesInput = document.getElementById('em-species');
     speciesInput.value = 'Fritekstfugl';
     speciesInput.dispatchEvent(new Event('input', { bubbles: true }));
-
-    expect(speciesInput.classList.contains('species-selected')).toBe(false);
 
     document.getElementById('em-form').dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.runAllTimersAsync();
@@ -221,19 +229,20 @@ describe('edit-modal artssøk og validering', () => {
     expect(document.getElementById('observation-edit-modal').style.display).toBe('flex');
     const errorEl = document.getElementById('em-species-error');
     expect(errorEl.hidden).toBe(false);
-    expect(errorEl.textContent).toContain('artslisten');
+    expect(errorEl.textContent).toContain('trefflisten');
     expect(speciesInput.classList.contains('em-species-invalid')).toBe(true);
     expect(list[0].species.taxonName).toBe('blåmeis');
     expect(store.fugleobservasjoner_v1).toBeUndefined();
   });
 
-  it('viser artsliste ved søk, støtter tastaturvalg og lagrer hele artsobjektet + nullstiller rarityWarning', async () => {
+  it('viser artsliste etter Bytt art, støtter tastaturvalg, viser (var ...) og nullstiller rarityWarning', async () => {
     vi.useFakeTimers();
     const obs = makeObs({ rarityWarning: { header: 'Sjeldent funn', body: 'Varsel' } });
     const list = [obs];
     const onSaved = vi.fn();
 
     openEditModal(list, 0, onSaved);
+    document.getElementById('em-species-change-btn').click();
 
     const speciesInput = document.getElementById('em-species');
     speciesInput.value = 'kjøtt';
@@ -250,8 +259,10 @@ describe('edit-modal artssøk og validering', () => {
     // Velg med Enter fra søkefeltet
     speciesInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 
-    expect(speciesInput.value).toBe('kjøttmeis');
-    expect(speciesInput.classList.contains('species-selected')).toBe(true);
+    expect(document.getElementById('em-species-selected-row').hidden).toBe(false);
+    expect(document.getElementById('em-species-search-wrap').hidden).toBe(true);
+    expect(document.getElementById('em-species-display').textContent).toContain('kjøttmeis');
+    expect(document.getElementById('em-species-display').textContent).toContain('(var blåmeis)');
     expect(resultsEl.hidden).toBe(true);
 
     document.getElementById('em-form').dispatchEvent(new Event('submit', { cancelable: true }));
@@ -272,9 +283,10 @@ describe('edit-modal artssøk og validering', () => {
     const list = [obs];
 
     openEditModal(list, 0, vi.fn());
-    const speciesInput = document.getElementById('em-species');
-    expect(speciesInput.value).toBe('blåmeis');
+    expect(document.getElementById('em-species-display').textContent).toBe('blåmeis');
 
+    document.getElementById('em-species-change-btn').click();
+    const speciesInput = document.getElementById('em-species');
     speciesInput.value = 'raudveng';
     speciesInput.dispatchEvent(new Event('input', { bubbles: true }));
     await vi.advanceTimersByTimeAsync(260);
@@ -283,7 +295,7 @@ describe('edit-modal artssøk og validering', () => {
     expect(firstItem.textContent).toContain('raudvengtrast');
     firstItem.click();
 
-    expect(speciesInput.value).toBe('raudvengtrast');
+    expect(document.getElementById('em-species-display').textContent).toContain('raudvengtrast');
     document.getElementById('em-form').dispatchEvent(new Event('submit', { cancelable: true }));
 
     expect(list[0].species.taxonName).toBe('rødvingetrost');
@@ -296,6 +308,7 @@ describe('edit-modal artssøk og validering', () => {
     const list = [obs];
 
     openEditModal(list, 0, vi.fn());
+    document.getElementById('em-species-change-btn').click();
     const subtaxaCb = document.getElementById('em-include-subtaxa');
     const speciesInput = document.getElementById('em-species');
 
@@ -323,6 +336,7 @@ describe('edit-modal artssøk og validering', () => {
     const onSaved = vi.fn();
 
     openEditModal(list, 0, onSaved);
+    document.getElementById('em-species-change-btn').click();
     const speciesInput = document.getElementById('em-species');
     speciesInput.value = 'Sibir';
     speciesInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -340,10 +354,11 @@ describe('edit-modal artssøk og validering', () => {
     expect(list[0].species.taxonName).toBe('Sibirspurv');
   });
 
-  it('lukker bare artslista på første Escape og selve modalen på andre Escape', async () => {
+  it('lukker treffliste, avbryter artsbytte og lukker modalen trinnvis med Escape', async () => {
     vi.useFakeTimers();
     const obs = makeObs();
     openEditModal([obs], 0, vi.fn());
+    document.getElementById('em-species-change-btn').click();
 
     const speciesInput = document.getElementById('em-species');
     speciesInput.value = 'kjøtt';
@@ -352,13 +367,26 @@ describe('edit-modal artssøk og validering', () => {
 
     const modalEl = document.getElementById('observation-edit-modal');
     const resultsEl = document.getElementById('em-species-results');
+    const searchWrap = document.getElementById('em-species-search-wrap');
+    const selectedRow = document.getElementById('em-species-selected-row');
     expect(resultsEl.hidden).toBe(false);
+    expect(searchWrap.hidden).toBe(false);
     expect(modalEl.style.display).toBe('flex');
 
+    // Første Escape lukker bare trefflisten
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(resultsEl.hidden).toBe(true);
+    expect(searchWrap.hidden).toBe(false);
     expect(modalEl.style.display).toBe('flex');
 
+    // Andre Escape avbryter artsbyttet og gjenoppretter valgt art
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(searchWrap.hidden).toBe(true);
+    expect(selectedRow.hidden).toBe(false);
+    expect(document.getElementById('em-species-display').textContent).toBe('blåmeis');
+    expect(modalEl.style.display).toBe('flex');
+
+    // Tredje Escape lukker selve modalen
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(modalEl.style.display).toBe('none');
   });

@@ -49,23 +49,28 @@ test.describe('Rediger funn: strengt artsvalg fra artsliste', () => {
     });
   });
 
-  test('blokkerer lagring av fri tekst og krever valg fra artsliste', async ({ page }) => {
+  test('blokkerer lagring av fri tekst og krever valg fra artsliste etter Bytt art', async ({ page }) => {
     await page.goto(BASE);
     await seed(page, [obs()]);
     await page.goto(BASE);
 
     await page.locator('.edit-obs-btn').first().click();
     await expect(page.locator('#observation-edit-modal')).toBeVisible();
-    await expect(page.locator('#em-species')).toHaveValue('Blåmeis');
-    await expect(page.locator('#em-species')).toHaveClass(/species-selected/);
+    await expect(page.locator('#em-species-selected-row')).toBeVisible();
+    await expect(page.locator('#em-species-display')).toHaveText('Blåmeis');
+    await expect(page.locator('#em-species-change-btn')).toBeVisible();
+    await expect(page.locator('#em-species-search-wrap')).toBeHidden();
+
+    await page.locator('#em-species-change-btn').click();
+    await expect(page.locator('#em-species-selected-row')).toBeHidden();
+    await expect(page.locator('#em-species-search-wrap')).toBeVisible();
 
     await page.locator('#em-species').fill('Fritekstfugl');
-    await expect(page.locator('#em-species')).not.toHaveClass(/species-selected/);
     await page.locator('#em-form button[type="submit"]').click();
 
     await expect(page.locator('#observation-edit-modal')).toBeVisible();
     await expect(page.locator('#em-species-error')).toBeVisible();
-    await expect(page.locator('#em-species-error')).toContainText('artslisten');
+    await expect(page.locator('#em-species-error')).toContainText('trefflisten');
 
     const rawBefore = await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY);
     expect(JSON.parse(rawBefore as string).observations[0].species.taxonName).toBe('Blåmeis');
@@ -76,7 +81,10 @@ test.describe('Rediger funn: strengt artsvalg fra artsliste', () => {
     await expect(results.first()).toContainText(/kjøttmeis/i);
     await results.first().click();
 
-    await expect(page.locator('#em-species')).toHaveClass(/species-selected/);
+    await expect(page.locator('#em-species-selected-row')).toBeVisible();
+    await expect(page.locator('#em-species-search-wrap')).toBeHidden();
+    await expect(page.locator('#em-species-display')).toContainText(/kjøttmeis/i);
+    await expect(page.locator('#em-species-display')).toContainText('(var Blåmeis)');
     await expect(page.locator('#em-species-error')).toBeHidden();
     await page.locator('#em-form button[type="submit"]').click();
 
@@ -90,13 +98,14 @@ test.describe('Rediger funn: strengt artsvalg fra artsliste', () => {
     expect(savedSpecies.scientificName).toBe('Parus major');
   });
 
-  test('støtter «Vis underarter» ved redigering av art', async ({ page }) => {
+  test('støtter «Vis underarter» ved redigering av art via Bytt art', async ({ page }) => {
     await page.goto(BASE);
     await seed(page, [obs()]);
     await page.goto(BASE);
 
     await page.locator('.edit-obs-btn').first().click();
     await expect(page.locator('#observation-edit-modal')).toBeVisible();
+    await page.locator('#em-species-change-btn').click();
 
     await page.locator('#em-species').fill('coburni');
     await expect(page.locator('#em-species-empty')).toBeVisible();

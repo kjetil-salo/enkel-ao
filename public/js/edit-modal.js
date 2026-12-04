@@ -29,9 +29,11 @@ let currentObservations = null;
 let currentIdx = null;
 let currentOnSaved = null;
 
-// Tilstand for artssøk i modalen — krever eksplisitt valg fra artslista
-// (eller uendret eksisterende art) slik at brukeren ikke kan lagre fri tekst.
+// Tilstand for artssøk i modalen — eksisterende art vises med «Bytt art»-knapp
+// tilsvarende sendt.html, og artssøket krever eksplisitt valg fra artslista.
+let originalSpecies = null;
 let selectedSpecies = null;
+let previousSelectedSpecies = null;
 let speciesResults = [];
 let speciesActiveIndex = -1;
 let speciesDebounceTimer = null;
@@ -45,6 +47,10 @@ function queryEls() {
   return {
     modal: document.getElementById('observation-edit-modal'),
     form: document.getElementById('em-form'),
+    speciesSelectedRow: document.getElementById('em-species-selected-row'),
+    speciesDisplay: document.getElementById('em-species-display'),
+    speciesChangeBtn: document.getElementById('em-species-change-btn'),
+    speciesSearchWrap: document.getElementById('em-species-search-wrap'),
     species: document.getElementById('em-species'),
     includeSubtaxa: document.getElementById('em-include-subtaxa'),
     speciesResults: document.getElementById('em-species-results'),
@@ -111,22 +117,77 @@ function showSpeciesError(message) {
   els.species?.classList.add('em-species-invalid');
 }
 
+function speciesLabel(sp) {
+  return sp ? (speciesDisplayName(sp) || sp.taxonName || '') : '';
+}
+
+function sameSpecies(a, b) {
+  if (!a || !b) return false;
+  const aId = a.taxonId ?? a.id ?? '';
+  const bId = b.taxonId ?? b.id ?? '';
+  return a.taxonName === b.taxonName && String(aId) === String(bId);
+}
+
+function showSelectedSpeciesView() {
+  if (!els) return;
+  clearTimeout(speciesDebounceTimer);
+  speciesDebounceTimer = null;
+  speciesSearchSeq++;
+  hideSpeciesResults();
+  clearSpeciesError();
+  if (els.speciesStatus) els.speciesStatus.textContent = '';
+  if (els.speciesEmpty) els.speciesEmpty.style.display = 'none';
+  els.species.value = '';
+  els.species.classList.remove('species-selected');
+
+  if (els.speciesDisplay) {
+    els.speciesDisplay.textContent = '';
+    const currentText = speciesLabel(selectedSpecies);
+    if (selectedSpecies && originalSpecies && !sameSpecies(selectedSpecies, originalSpecies)) {
+      const newSpan = document.createElement('span');
+      newSpan.className = 'em-species-new';
+      newSpan.textContent = currentText;
+      const prevSpan = document.createElement('span');
+      prevSpan.className = 'em-species-prev';
+      prevSpan.textContent = ` (var ${speciesLabel(originalSpecies)})`;
+      els.speciesDisplay.appendChild(newSpan);
+      els.speciesDisplay.appendChild(prevSpan);
+    } else {
+      els.speciesDisplay.textContent = currentText;
+    }
+  }
+  if (els.speciesSelectedRow) els.speciesSelectedRow.hidden = false;
+  if (els.speciesSearchWrap) els.speciesSearchWrap.hidden = true;
+}
+
+function startSpeciesChange() {
+  if (!els) return;
+  clearTimeout(speciesDebounceTimer);
+  speciesDebounceTimer = null;
+  speciesSearchSeq++;
+  previousSelectedSpecies = selectedSpecies ? { ...selectedSpecies } : null;
+  selectedSpecies = null;
+  hideSpeciesResults();
+  clearSpeciesError();
+  if (els.speciesStatus) els.speciesStatus.textContent = '';
+  if (els.speciesEmpty) els.speciesEmpty.style.display = 'none';
+  if (els.speciesSelectedRow) els.speciesSelectedRow.hidden = true;
+  if (els.speciesSearchWrap) els.speciesSearchWrap.hidden = false;
+  els.species.value = '';
+  els.species.classList.remove('species-selected');
+  if (isOpen()) els.species.focus();
+}
+
 function chooseSpeciesItem(index) {
   const item = speciesResults[index];
   if (!item || !els) return;
 
-  clearTimeout(speciesDebounceTimer);
-  speciesDebounceTimer = null;
-  speciesSearchSeq++;
-
   selectedSpecies = { ...item };
-  els.species.value = speciesDisplayName(selectedSpecies) || selectedSpecies.taxonName || '';
-  els.species.classList.add('species-selected');
-  clearSpeciesError();
-
-  if (els.speciesStatus) els.speciesStatus.textContent = '';
-  if (els.speciesEmpty) els.speciesEmpty.style.display = 'none';
-  hideSpeciesResults();
+  previousSelectedSpecies = { ...item };
+  showSelectedSpeciesView();
+  if (els.speciesChangeBtn && typeof els.speciesChangeBtn.focus === 'function') {
+    els.speciesChangeBtn.focus();
+  }
 }
 
 function renderSpeciesResults() {
@@ -206,13 +267,18 @@ function closeModal() {
   clearTimeout(speciesDebounceTimer);
   speciesDebounceTimer = null;
   speciesSearchSeq++;
+  originalSpecies = null;
   selectedSpecies = null;
+  previousSelectedSpecies = null;
   hideSpeciesResults();
   clearSpeciesError();
   if (els) {
     if (els.speciesStatus) els.speciesStatus.textContent = '';
     if (els.speciesEmpty) els.speciesEmpty.style.display = 'none';
+    els.species.value = '';
     els.species?.classList.remove('species-selected');
+    if (els.speciesSelectedRow) els.speciesSelectedRow.hidden = false;
+    if (els.speciesSearchWrap) els.speciesSearchWrap.hidden = true;
   }
   els.modal.style.display = 'none';
   currentObservations = null;
@@ -247,6 +313,10 @@ function ensureInit() {
     onChange: () => { prosjektEndret = true; },
   });
 
+  if (els.speciesChangeBtn) {
+    els.speciesChangeBtn.addEventListener('click', startSpeciesChange);
+  }
+
   els.species.addEventListener('input', () => {
     selectedSpecies = null;
     els.species.classList.remove('species-selected');
@@ -255,12 +325,6 @@ function ensureInit() {
     speciesDebounceTimer = setTimeout(() => {
       runSpeciesSearch(els.species.value);
     }, 250);
-  });
-
-  els.species.addEventListener('focus', () => {
-    if (selectedSpecies && typeof els.species.select === 'function') {
-      els.species.select();
-    }
   });
 
   els.species.addEventListener('keydown', (e) => {
@@ -305,6 +369,14 @@ function ensureInit() {
     if (e.key === 'Escape' && isOpen()) {
       if (els.speciesResults && !els.speciesResults.hidden) {
         hideSpeciesResults();
+        return;
+      }
+      if (els.speciesSearchWrap && !els.speciesSearchWrap.hidden && previousSelectedSpecies) {
+        selectedSpecies = { ...previousSelectedSpecies };
+        showSelectedSpeciesView();
+        if (els.speciesChangeBtn && typeof els.speciesChangeBtn.focus === 'function') {
+          els.speciesChangeBtn.focus();
+        }
         return;
       }
       closeModal();
@@ -367,13 +439,16 @@ export function openEditModal(observations, index, onSaved) {
   if (els.speciesStatus) els.speciesStatus.textContent = '';
   if (els.speciesEmpty) els.speciesEmpty.style.display = 'none';
 
-  selectedSpecies = (obs.species && obs.species.taxonName) ? { ...obs.species } : null;
-  els.species.value = selectedSpecies
-    ? (speciesDisplayName(selectedSpecies) || selectedSpecies.taxonName || '')
-    : '';
-  els.species.classList.toggle('species-selected', Boolean(selectedSpecies));
+  originalSpecies = (obs.species && obs.species.taxonName) ? { ...obs.species } : null;
+  selectedSpecies = originalSpecies ? { ...originalSpecies } : null;
+  previousSelectedSpecies = selectedSpecies ? { ...selectedSpecies } : null;
   if (els.includeSubtaxa) {
     els.includeSubtaxa.checked = Boolean(selectedSpecies && selectedSpecies.isSub);
+  }
+  if (selectedSpecies) {
+    showSelectedSpeciesView();
+  } else {
+    startSpeciesChange();
   }
 
   els.count.value = obs.count != null ? obs.count : '';
@@ -411,9 +486,14 @@ function handleSubmit(e) {
   const obs = currentObservations && currentObservations[currentIdx];
   if (!obs) return;
 
-  if (!selectedSpecies || !selectedSpecies.taxonName) {
-    const msg = t('index.em.species_required');
-    showSpeciesError(msg === 'index.em.species_required' ? 'Du må velge art fra artslisten.' : msg);
+  if ((els.speciesSearchWrap && !els.speciesSearchWrap.hidden) || !selectedSpecies || !selectedSpecies.taxonName) {
+    const usePickMsg = Boolean(els.speciesSearchWrap && !els.speciesSearchWrap.hidden && previousSelectedSpecies);
+    const key = usePickMsg ? 'sendt.pick_species_from_list' : 'index.em.species_required';
+    const fallback = usePickMsg
+      ? 'Velg en art fra trefflisten før du lagrer, eller trykk Escape for å beholde opprinnelig art.'
+      : 'Du må velge art fra artslisten.';
+    const msg = t(key);
+    showSpeciesError(msg === key ? fallback : msg);
     els.species.focus();
     if (els.species.value.trim().length >= 2 && (!els.speciesResults || els.speciesResults.hidden)) {
       clearTimeout(speciesDebounceTimer);

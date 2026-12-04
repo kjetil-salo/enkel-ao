@@ -2394,6 +2394,15 @@ body.theme-light #em-species-results {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
 }
 
+body.theme-light .em-species-selected-row {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-light .em-species-new {
+  color: #b45309 !important;
+}
+
 body.theme-light .em-species-error {
   color: #b91c1c !important;
   background: #fef2f2 !important;
@@ -2655,6 +2664,10 @@ body.theme-clean .activity-pill.last-used {
 body.theme-clean input[type="text"].species-selected {
   color: #111111 !important;
   background: rgba(0, 0, 0, 0.04) !important;
+}
+
+body.theme-clean .em-species-new {
+  color: #111111 !important;
 }
 
 body.theme-clean .em-species-error {

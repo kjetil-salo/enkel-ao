@@ -1288,29 +1288,34 @@
         <form id="em-form">
           <div class="em-species-field" style="margin:8px 0 0 0;">
             <label for="em-species" style="display:block;color:var(--muted);font-size:0.85em;margin:0;">Art</label>
-            <input
-              id="em-species"
-              type="text"
-              required
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              placeholder="Skriv artsnavn her …"
-              data-i18n-attr="placeholder:index.search_placeholder"
-              class="em-species-input"
-            />
-            <div class="em-species-meta-row">
-              <label class="em-subtaxa-label">
-                <input type="checkbox" id="em-include-subtaxa" />
-                <span data-i18n="index.show_subtaxa">Vis underarter</span>
-              </label>
-              <span id="em-species-status" class="em-species-status" aria-live="polite"></span>
+            <div class="em-species-selected-row" id="em-species-selected-row">
+              <span id="em-species-display" class="em-species-display"></span>
+              <button type="button" class="btn-ghost em-species-change-btn" id="em-species-change-btn" data-i18n="sendt.change_species">Bytt art</button>
             </div>
-            <div class="results-anchor">
-              <div class="results em-species-results" id="em-species-results" role="listbox" aria-label="Arter" data-i18n-attr="aria-label:index.results_aria" hidden></div>
+            <div id="em-species-search-wrap" hidden>
+              <input
+                id="em-species"
+                type="text"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="Skriv artsnavn her …"
+                data-i18n-attr="placeholder:index.search_placeholder"
+                class="em-species-input"
+              />
+              <div class="em-species-meta-row">
+                <label class="em-subtaxa-label">
+                  <input type="checkbox" id="em-include-subtaxa" />
+                  <span data-i18n="index.show_subtaxa">Vis underarter</span>
+                </label>
+                <span id="em-species-status" class="em-species-status" aria-live="polite"></span>
+              </div>
+              <div class="results-anchor">
+                <div class="results em-species-results" id="em-species-results" role="listbox" aria-label="Arter" data-i18n-attr="aria-label:index.results_aria" hidden></div>
+              </div>
+              <div class="result-empty" id="em-species-empty" style="display:none;"></div>
             </div>
-            <div class="result-empty" id="em-species-empty" style="display:none;"></div>
             <div id="em-species-error" class="em-species-error" role="alert" hidden></div>
           </div>
           <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.em.count_label">Antall</span>
