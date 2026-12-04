@@ -2409,6 +2409,12 @@ body.theme-light .em-species-error {
   border-color: #fca5a5 !important;
 }
 
+body.theme-light .em-place-icon-btn {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
 body.theme-light .ao-sites-dropdown-list {
   background: #ffffff !important;
   border-color: #e2e8f0 !important;

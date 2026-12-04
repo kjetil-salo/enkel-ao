@@ -35,6 +35,7 @@ import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMa
 import { renderObservations } from './observations.js?v=v1.71.1';
 import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
 import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.71.1';
+import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';
@@ -1036,7 +1037,10 @@ function setupEventListeners() {
   // gjenopprette siden fra bfcache uten at init() kjører. Da må et utkast fra
   // 🗺️ i «Rediger gruppe» ryddes her, ellers kaprer det neste kartvalg.
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) hentOgFjernVentendeKartvalg();
+    if (e.persisted) {
+      hentOgFjernVentendeKartvalg();
+      hentOgFjernVentendeEditKartvalg();
+    }
   });
 
   document.addEventListener('obs:bruk-lokalitet', (e) => {
@@ -1225,6 +1229,7 @@ function setupEventListeners() {
   // gruppe» skal ikke få dette valget.
   const apneKartForAktivPlass = () => {
     hentOgFjernVentendeKartvalg();
+    hentOgFjernVentendeEditKartvalg();
     handleOpenMapImmediately();
   };
 
@@ -1351,12 +1356,16 @@ async function init() {
   // med «Tilbake»), så det aldri kan kapre et senere, vanlig kartvalg. Finnes
   // ikke gruppa lenger, blir valget et vanlig plassvalg.
   const ventendeGruppe = hentOgFjernVentendeKartvalg();
+  const ventendeEdit = hentOgFjernVentendeEditKartvalg();
   const selectedLocation = localStorage.getItem('selectedLocation');
   let gruppeKartvalg = null;
+  let editKartvalg = null;
   if (selectedLocation) {
     const selectedLocationId = localStorage.getItem('selectedLocationId');
     const valgtId = selectedLocationId ? parseInt(selectedLocationId, 10) || selectedLocationId : null;
-    if (ventendeGruppe && visitExists(appState.observations, ventendeGruppe.visitKey)) {
+    if (ventendeEdit && appState.observations[ventendeEdit.index]) {
+      editKartvalg = { ...ventendeEdit, placeName: selectedLocation, placeId: valgtId };
+    } else if (ventendeGruppe && visitExists(appState.observations, ventendeGruppe.visitKey)) {
       gruppeKartvalg = { ...ventendeGruppe, sted: { navn: selectedLocation, id: valgtId } };
     } else {
       avsluttEtterregistrering();
@@ -1370,8 +1379,10 @@ async function init() {
     }
     localStorage.removeItem('selectedLocation');
     localStorage.removeItem('selectedLocationId');
+  } else if (ventendeEdit && appState.observations[ventendeEdit.index]) {
+    editKartvalg = ventendeEdit;
   }
-  if (!selectedLocation || gruppeKartvalg) {
+  if (!selectedLocation || gruppeKartvalg || editKartvalg) {
     // Ingen eksplisitt kartvalg for aktiv plass — gjenopprett lokasjonen brukeren
     // satt FØR en reload (Mac/PC uten GPS mister ellers valget ved hver
     // Cmd+R, siden loadState() over kun kan gjette den fra siste lagrede
@@ -1426,7 +1437,7 @@ async function init() {
   }
 
   // Hvis lokalitet ble valgt fra kart for hovedskjemaet, sett fokus på art-feltet
-  if (selectedLocation && !gruppeKartvalg) {
+  if (selectedLocation && !gruppeKartvalg && !editKartvalg) {
     pulseSearchFieldAndFocus(appState, dom);
     varsleLokalitetValgt();
   }
@@ -1462,6 +1473,11 @@ async function init() {
 
   if (gruppeKartvalg) {
     apneGruppeRedigeringForBesok(gruppeKartvalg.visitKey, gruppeKartvalg);
+  } else if (editKartvalg) {
+    openEditModal(appState.observations, editKartvalg.index, () => {
+      doRenderObservations();
+      saveState();
+    }, editKartvalg);
   }
 
   try {

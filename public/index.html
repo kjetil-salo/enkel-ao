@@ -1350,9 +1350,40 @@
               </select>
             </label>
           </div>
-          <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.em.place_label">Sted</span>
-            <input id="em-place" type="text" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
-          </label>
+          <div class="em-place-field" style="margin:8px 0 0 0;">
+            <label for="em-place" style="display:block;color:var(--muted);font-size:0.85em;margin:0;" data-i18n="index.em.place_label">Sted</label>
+            <div class="em-place-row">
+              <div class="em-place-input-wrap">
+                <input
+                  id="em-place"
+                  type="text"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  class="em-place-input"
+                />
+              </div>
+              <button
+                type="button"
+                id="em-place-gps-btn"
+                class="em-place-icon-btn"
+                title="Hent nærliggende lokaliteter fra GPS"
+                aria-label="Hent nærliggende lokaliteter fra GPS"
+                data-i18n-attr="title:index.em.gps_title,aria-label:index.em.gps_title"
+              >📍</button>
+              <button
+                type="button"
+                id="em-place-map-btn"
+                class="em-place-icon-btn"
+                title="Velg lokalitet fra kart"
+                aria-label="Velg lokalitet fra kart"
+                data-i18n-attr="title:observations.group_edit.map_title,aria-label:observations.group_edit.map_title"
+              >🗺️</button>
+            </div>
+            <div id="em-place-status" class="em-place-status" style="display:none;" aria-live="polite"></div>
+            <div id="em-place-gps-dropdown" class="ao-sites-dropdown-list em-place-gps-dropdown" style="display:none;"></div>
+          </div>
           <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Dato
             <input id="em-date" type="date" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
           </label>

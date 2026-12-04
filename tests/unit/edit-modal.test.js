@@ -125,7 +125,17 @@ function buildEditModalDom() {
         <select id="em-activity"></select>
         <select id="em-age"><option value="">Ikke oppgitt</option></select>
         <select id="em-gender"><option value="">Ikke oppgitt</option></select>
-        <input id="em-place" type="text" />
+        <div class="em-place-field">
+          <div class="em-place-row">
+            <div class="em-place-input-wrap">
+              <input id="em-place" type="text" />
+            </div>
+            <button type="button" id="em-place-gps-btn">📍</button>
+            <button type="button" id="em-place-map-btn">🗺️</button>
+          </div>
+          <div id="em-place-status" style="display:none"></div>
+          <div id="em-place-gps-dropdown" style="display:none"></div>
+        </div>
         <input id="em-date" type="date" />
         <input id="em-time-from" type="time" />
         <input id="em-time-to" type="time" />
@@ -389,5 +399,93 @@ describe('edit-modal artssøk og validering', () => {
     // Tredje Escape lukker selve modalen
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(modalEl.style.display).toBe('none');
+  });
+
+  it('GPS-nål viser kun offisielle og egne private lokaliteter (aldri andres private) og lagrer placeId', async () => {
+    store.showPrivateSitesOnMap = '1';
+    fetchMock.mockImplementation(async (url) => {
+      const s = String(url);
+      if (s.includes('activities.json')) {
+        return { ok: true, json: async () => [{ value: '23', label: 'Stasjonær' }] };
+      }
+      if (s.includes('norske_arter.json')) {
+        return { ok: true, json: async () => testSpecies };
+      }
+      if (s.includes('/api/ao-sites')) {
+        return {
+          ok: true,
+          json: async () => ({
+            sites: [
+              { id: 101, name: 'Offentlig vik', lat: 59.8, lon: 5.1, isPrivate: false, isMine: false },
+              { id: 102, name: 'Min private hage', lat: 59.801, lon: 5.101, isPrivate: true, isMine: true },
+              { id: 103, name: 'Naboens private hage', lat: 59.802, lon: 5.102, isPrivate: true, isMine: false },
+            ],
+          }),
+        };
+      }
+      return { ok: true, json: async () => [] };
+    });
+
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: vi.fn((success) => {
+          success({ coords: { latitude: 59.8, longitude: 5.1, accuracy: 10 } });
+        }),
+      },
+    });
+
+    const obs = makeObs({ placeName: 'Gammelt sted', placeId: 55 });
+    const list = [obs];
+    const onSaved = vi.fn();
+    openEditModal(list, 0, onSaved);
+
+    document.getElementById('em-place-gps-btn').click();
+    await vi.waitFor(() => {
+      const items = document.querySelectorAll('#em-place-gps-dropdown .ao-site-suggestion');
+      expect(items.length).toBeGreaterThan(1);
+    });
+
+    const dropdownText = document.getElementById('em-place-gps-dropdown').textContent;
+    expect(dropdownText).toContain('Offentlig vik');
+    expect(dropdownText).toContain('Min private hage');
+    expect(dropdownText).not.toContain('Naboens private hage');
+
+    const mineItem = Array.from(document.querySelectorAll('#em-place-gps-dropdown .ao-site-text'))
+      .find((el) => el.textContent.includes('Min private hage'));
+    expect(mineItem).toBeTruthy();
+    mineItem.click();
+
+    expect(document.getElementById('em-place').value).toBe('Min private hage');
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[0].placeName).toBe('Min private hage');
+    expect(list[0].placeId).toBe(102);
+  });
+
+  it('kartknapp lagrer utkast i sessionStorage, skjuler andres private i mapData og gjenoppretter utkast', () => {
+    const obs = makeObs({ placeName: 'Gammelt sted', placeId: 55, comment: 'Opprinnelig' });
+    openEditModal([obs], 0, vi.fn());
+
+    document.getElementById('em-comment').value = 'Ulagret endring';
+    document.getElementById('em-place-map-btn').click();
+
+    const rawDraft = sessionStorage.getItem('editModalPendingMap_v1');
+    expect(rawDraft).toBeTruthy();
+    const parsedDraft = JSON.parse(rawDraft);
+    expect(parsedDraft.index).toBe(0);
+    expect(parsedDraft.comment).toBe('Ulagret endring');
+
+    const mapData = JSON.parse(store.mapData);
+    expect(mapData.hideOthersPrivate).toBe(true);
+
+    // Simuler retur fra kart med ny valgt lokasjon
+    openEditModal([obs], 0, vi.fn(), {
+      ...parsedDraft,
+      placeName: 'Nytt kartsted',
+      placeId: 999,
+    });
+    expect(document.getElementById('em-place').value).toBe('Nytt kartsted');
+    expect(document.getElementById('em-comment').value).toBe('Ulagret endring');
   });
 });

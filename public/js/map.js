@@ -105,8 +105,14 @@ if (isUserPositionAvailable) {
 }
 
 const sizeMeters = (typeof data.sizeMeters === 'number' && data.sizeMeters > 0) ? data.sizeMeters : 1000;
+const hideOthersPrivateInMap = Boolean(data.hideOthersPrivate);
 const startLokaliteter = Array.isArray(data.sites) ? data.sites : [];
-const sites = mergeAoSitesWithPrivateCache(startLokaliteter, userPosition, sizeMeters);
+const sites = mergeAoSitesWithPrivateCache(
+  startLokaliteter,
+  userPosition,
+  sizeMeters,
+  hideOthersPrivateInMap ? { includeOthersPrivate: false } : {},
+);
 
 const missingLocationBanner = document.getElementById('missing-location-banner');
 if (missingLocationBanner) {
@@ -1065,7 +1071,7 @@ function renderSites(sitesToRender, { fitToBounds = false } = {}) {
       if (site.id != null && manuallyPlacedSiteIds.has(String(site.id))) return;
 
       const isPrivate = isPrivateSite(site);
-      const showPrivateSites = shouldShowOthersPrivateSites();
+      const showPrivateSites = !hideOthersPrivateInMap && shouldShowOthersPrivateSites();
       const isMine = hasActiveAoLogin() && Boolean(site.isMine);
       
       if (isPrivate && !isMine && !showPrivateSites) return;
@@ -1248,7 +1254,10 @@ async function hentOgTegnLokaliteter(center, seq) {
     if (seq !== fetchSeq || (!bboxSites.length && !egneLokaliteter().length)) return;
 
     const merged = mergeAoSitesWithPrivateCache(
-      mergeCachedSites(egneLokaliteter(), bboxSites), { lat: center.lat, lon: center.lng }, sizeMeters,
+      mergeCachedSites(egneLokaliteter(), bboxSites),
+      { lat: center.lat, lon: center.lng },
+      sizeMeters,
+      hideOthersPrivateInMap ? { includeOthersPrivate: false } : {},
     );
     renderSites(merged, { fitToBounds: false });
   } finally {

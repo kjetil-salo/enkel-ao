@@ -83,8 +83,13 @@ export function sortLocationAutocompleteResults(results) {
  * @param {HTMLInputElement} placeInput - Stedsnavn input-felt
  * @param {Function} onSelect - Callback når bruker velger lokalitet (name, id)
  */
-export function initAutocomplete(placeInput, onSelect, getPosition = null) {
+export function initAutocomplete(placeInput, onSelect, getPosition = null, options = {}) {
   if (!placeInput) return;
+
+  const filterAllowed = (list) => {
+    if (!options.hideOthersPrivate) return list;
+    return (list || []).filter(r => isMineResult(r) || r.isPrivate !== true);
+  };
 
   let debounceTimer = null;
   let currentResults = [];
@@ -146,7 +151,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null) {
 
     // 1. Streng Offline-modus: Søk utelukkende i lokalt mellomlager (IndexedDB), ingen nettverkskall
     if (mode === 'offline') {
-      const localResults = await searchOfflineAutocomplete(term, pos);
+      const localResults = filterAllowed(await searchOfflineAutocomplete(term, pos));
       if (!isCurrent()) return;
       currentResults = localResults;
       renderResults(localResults);
@@ -154,7 +159,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null) {
     }
 
     // Vis lokale treff straks, men suppler dem: et tekstsøk kan ha flere treff på nettet.
-    let localResults = await searchOfflineAutocomplete(term, pos, mode === 'hybrid');
+    let localResults = filterAllowed(await searchOfflineAutocomplete(term, pos, mode === 'hybrid'));
     if (!isCurrent()) return;
     if (localResults.length > 0) {
       currentResults = localResults;
@@ -222,7 +227,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null) {
         if (merged.get(nøkkel)?.isMine && !resultat.isMine) continue;
         merged.set(nøkkel, resultat);
       }
-      const results = sortLocationAutocompleteResults(Array.from(merged.values())).slice(0, 30);
+      const results = sortLocationAutocompleteResults(filterAllowed(Array.from(merged.values()))).slice(0, 30);
       currentResults = results;
 
       // Vis resultater (kan være fra lokal DB selv uten innlogging)

@@ -778,6 +778,68 @@ body.theme-light input[type="text"].species-selected {
   border: 1px solid rgba(239, 68, 68, 0.45);
 }
 
+.em-place-field {
+  position: relative;
+}
+
+.em-place-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.em-place-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.em-place-input {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.em-place-icon-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: var(--accent-soft, rgba(59, 130, 246, 0.12));
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.em-place-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.em-place-status {
+  margin-top: 4px;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+.em-place-gps-dropdown {
+  margin-top: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
 .result-item {
   padding: var(--space-sm) 10px;
   border-radius: var(--radius-sm);

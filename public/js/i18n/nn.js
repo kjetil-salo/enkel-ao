@@ -415,6 +415,7 @@ export default {
   'index.em.species_required': 'Du må velja art frå artslista.',
   'index.em.count_label': 'Antal',
   'index.em.place_label': 'Stad',
+  'index.em.gps_title': 'Hent nærliggjande lokalitetar frå GPS',
   'index.em.photo_hint': 'Biletet blir lasta opp til Artsobservasjoner når observasjonen er sendt – ikkje før.',
   'index.em.medobs_label': 'Medobservatørar',
   'index.medobs.name_placeholder_add': 'Legg til namn…',

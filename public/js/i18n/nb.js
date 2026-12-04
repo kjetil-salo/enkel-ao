@@ -416,6 +416,7 @@ export default {
   'index.em.species_required': 'Du må velge art fra artslisten.',
   'index.em.count_label': 'Antall',
   'index.em.place_label': 'Sted',
+  'index.em.gps_title': 'Hent nærliggende lokaliteter fra GPS',
   'index.em.photo_hint': 'Bildet lastes opp til Artsobservasjoner når observasjonen er sendt — ikke før.',
   'index.em.medobs_label': 'Medobservatører',
   'index.medobs.name_placeholder_add': 'Legg til navn…',
