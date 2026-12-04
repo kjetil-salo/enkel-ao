@@ -3,11 +3,11 @@
  */
 
 // Versjonert import
-import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js?v=v1.71.2';
-import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.71.2';
-import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.71.2';
+import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js?v=v1.72.1';
+import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.72.1';
+import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.72.1';
 import { haversine } from './utils.js';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.71.2';
+import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.72.1';
 
 applyTranslations(); // statisk data-i18n-markup i map.html (back-lenke, FAB, opprett-panel)
 // Versjonert import: HARD avhengighet til navngitte eksporter i en modul som
@@ -20,7 +20,7 @@ import {
   tilLagretVerdi,
   visLokaliteter,
   visNavn,
-} from './kart-visning.js?v=v1.71.2';
+} from './kart-visning.js?v=v1.72.1';
 import {
   DEFAULT_OFFLINE_AREA_SIDE_M,
   KARTVERKET_TOPO_URL_TEMPLATE,
@@ -42,7 +42,7 @@ import {
   getBoundsDimensionsMeters,
   moveBoundsToCenter,
   resizeBoundsFromCorner,
-} from './offline-area.js?v=v1.71.2';
+} from './offline-area.js?v=v1.72.1';
 import {
   getNetworkMode,
   setNetworkMode,
@@ -59,7 +59,8 @@ import {
   syncOfflineAreas,
   clearAllOfflineData,
   syncNetworkModeToServiceWorker,
-} from './offline-db.js?v=v1.71.2';
+} from './offline-db.js?v=v1.72.1';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.72.1';
 
 // Hent data fra localStorage — fall tilbake til Svortland, Bømlo dersom mapData mangler
 let data = {};
@@ -1332,6 +1333,8 @@ const accuracySelect = document.getElementById('new-site-accuracy');
 const createBtn = document.getElementById('panel-create-btn');
 const panelCancelBtn = document.getElementById('panel-cancel-btn');
 const panelStatus = document.getElementById('panel-status');
+// Navneforslag fra Kartverket under navnefeltet. Fyller aldri feltet uten et trykk.
+const stedsnavnForslag = initStedsnavnForslag({ container: document.getElementById('new-site-name-forslag'), input: nameInput });
 
 function hasAoCredentials() { return !!(localStorage.getItem('ao_username') && localStorage.getItem('ao_password')); }
 if (hasAoCredentials() && fab) fab.style.display = '';
@@ -1360,9 +1363,11 @@ function enterPinDropMode() {
     dropMarker = L.marker(e.latlng, { icon: L.icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }), draggable: true }).addTo(map);
     updateAccuracyCircle(e.latlng);
     dropMarker.on('drag', (ev) => updateAccuracyCircle(ev.target.getLatLng()));
+    dropMarker.on('dragend', (ev) => { const p = ev.target.getLatLng(); stedsnavnForslag.oppdater(p.lat, p.lng); });
     hint.style.display = 'none'; cancelPinBtn.style.display = 'none';
     map.off('click', mapClickHandler);
     openCreatePanel();
+    stedsnavnForslag.oppdater(e.latlng.lat, e.latlng.lng);
   };
   map.on('click', mapClickHandler);
 }
@@ -1374,6 +1379,7 @@ function exitPinDropMode() {
   if (mapClickHandler) { map.off('click', mapClickHandler); mapClickHandler = null; }
   if (dropMarker) { map.removeLayer(dropMarker); dropMarker = null; }
   removeAccuracyCircle();
+  stedsnavnForslag.tom();
   if (hasAoCredentials() && fab) fab.style.display = '';
 }
 
@@ -1416,6 +1422,7 @@ if (createBtn) createBtn.addEventListener('click', async () => {
       showPanelStatus(result.message || t('map.create_site.created'), false);
       if (dropMarker) { map.removeLayer(dropMarker); dropMarker = null; }
       removeAccuracyCircle();
+      stedsnavnForslag.tom();
       addNewSiteMarker(name, latlng.lat, latlng.lng, result.siteId);
       saveOpportunisticOfflineLocations([{ id: result.siteId > 0 ? result.siteId : undefined, name, lat: latlng.lat, lon: latlng.lng, isMine: true, isPrivate: true }]).catch(() => {});
       setTimeout(() => selectLocation(name, result.siteId > 0 ? result.siteId : null), 1500);

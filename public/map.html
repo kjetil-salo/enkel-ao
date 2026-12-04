@@ -980,6 +980,7 @@
     <h3 data-i18n="map.create_site_heading">Opprett ny lokasjon</h3>
     <label for="new-site-name" data-i18n="map.new_site_name_label">Navn</label>
     <input type="text" id="new-site-name" placeholder="Navn på lokalitet" data-i18n-attr="placeholder:map.new_site_name_placeholder" />
+    <div id="new-site-name-forslag" hidden style="margin:-4px 0 12px;"></div>
     <label for="new-site-accuracy" data-i18n="index.create_site.accuracy_label">Nøyaktighet</label>
     <select id="new-site-accuracy">
       <option value="0">Punktobservasjon</option>
@@ -1018,6 +1019,6 @@
        egen HTTP-cache holde fast på en utdatert map.js i opptil 4 timer etter deploy,
        selv om siden lastes på nytt — helt til noe endrer selve URL-en. Samme mønster
        som main.js i index.html. -->
-  <script type="module" src="/js/map.js?v=v1.71.2"></script>
+  <script type="module" src="/js/map.js?v=v1.72.1"></script>
 </body>
 </html>

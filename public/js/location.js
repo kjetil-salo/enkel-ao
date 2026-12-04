@@ -3,11 +3,12 @@
  */
 
 
-import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.71.2';
+import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.72.1';
 import { setLocationStatus, haversine } from './ui.js';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js';
-import { t } from './i18n.js?v=v1.71.2';
+import { t } from './i18n.js?v=v1.72.1';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.72.1';
 
 /**
  * Standard kartsenter (Svortland, Bømlo) som brukes når brukerens GPS-posisjon
@@ -759,6 +760,13 @@ export function initCreateSite(getPosition, getPlaceName, onSiteCreated) {
 
   if (!btn || !modal) return;
 
+  // Navneforslag fra Kartverket for posisjonen. Fyller aldri feltet uten et trykk.
+  const stedsnavnForslag = initStedsnavnForslag({
+    container: document.getElementById('create-site-name-forslag'),
+    input: nameInput,
+    debounceMs: 0,
+  });
+
   function openModal() {
     nameInput.value = getPlaceName() || '';
     statusEl.style.display = 'none';
@@ -774,11 +782,14 @@ export function initCreateSite(getPosition, getPlaceName, onSiteCreated) {
       mapImg.src = `https://tile.openstreetmap.org/${z}/${tileX}/${tileY}.png`;
     }
 
+    if (pos) stedsnavnForslag.oppdater(pos.lat, pos.lon);
+    else stedsnavnForslag.tom();
     modal.style.display = 'flex';
   }
 
   function closeModal() {
     modal.style.display = 'none';
+    stedsnavnForslag.tom();
   }
 
   function showStatus(msg, isError) {
