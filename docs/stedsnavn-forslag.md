@@ -1,7 +1,7 @@
 # Navneforslag fra Kartverkets stedsnavn (TODO 48)
 
-Status 04.12.2026: **PoC for nett-delen** på grenen `feature/stedsnavn-poc`. Offline-delen
-er analysert, ikke bygget. Ikke deployet.
+Status 04.12.2026: **nett-delen er i prod fra v1.72.1.** Offline-delen er analysert, ikke
+bygget.
 
 ## Behov
 
@@ -49,6 +49,17 @@ og støler.
 tunneler øverst. Kartverket gir administrative navn avstand til nærmeste grense, så de ligger
 «nær» alle punkt. `Kommune`, `Fylke`, `Land`, `Annen administrativ inndeling` og `Tunnel`
 filtreres nå bort sammen med `Adressenavn`.
+
+### Retning bare når den peker riktig (v1.72.1)
+
+Kartverkets avstand gjelder nærmeste del av geometrien, mens retningen bare kan regnes mot
+representasjonspunktet (`/punkt` gir ikke geometrien). Bukkafjellet i Samnanger er to
+punkter og ble vist som «440 m NV», der NV pekte mot det andre punktet. Spriker avstanden
+til punktet mer enn 100 m eller 25 % fra Kartverkets avstand, vises bare avstanden
+(`retningErTroverdig()` i `stedsnavn.js`).
+
+Kartet er OpenStreetMap som standard, og der kan en topp hete noe annet enn hos Kartverket
+(samme topp: «Bukkafjellet 1129» i OSM, «Småbrekkebukken» hos Kartverket).
 
 ## Offline: plan for steg 2
 

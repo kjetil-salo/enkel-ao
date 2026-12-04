@@ -104,7 +104,7 @@ Changelog og nyheter nevner bare fart, aldri at skjulte/private lokaliteter er b
 - [ ] Kartfilteret uten `KART_FRA_LOKAL_DB` (AO3-svar filtrert mot basen) brukes ikke lenger
       i prod; vurder å fjerne det når lokal base har vist seg stabil
 
-## 48. HØYESTE PRIORITET: navneforslag fra Kartverkets stedsnavn ved ny privat lokalitet, også offline (Kjetil, 2026-11-23)
+## 48. HØYESTE PRIORITET: navneforslag fra Kartverkets stedsnavn ved ny privat lokalitet, også offline (Kjetil, 2026-11-23) — nett-delen utført i v1.72.1
 
 Behov: på tur i ødemarka (feltmelding: Vossafjellene) uten AO-lokaliteter i nærheten
 vil man i det minste ha et hint om hva en ny privat lokalitet kan hete. AO-lokaliteter
@@ -119,12 +119,9 @@ CC BY 4.0), med alle offisielle navn som vann, topper, myrer og støler.
   så forslaget virker uten nett
 - Forslaget skal aldri fylles inn stille. Brukeren velger det selv
 - Påbegynt 2026-11-23 av subagent (gren `feature/stedsnavn-forslag`, `~/git/enkel-ao-stedsnavn`,
-  basert på v1.65.0, aldri committet eller testet). **Status 04.12.2026:** nett-delen er
-  flyttet over på dagens main som PoC på grenen `feature/stedsnavn-poc`
-  (`~/git/enkel-ao-stedsnavn-poc`, pushet, ikke deployet). Forslag i både ➕-dialogen og ved
-  nål på kartet, målt mot ekte data. Analyse, målinger, offline-plan og åpne spørsmål:
-  `docs/stedsnavn-forslag.md` på den grenen. Offline (steg 2) gjenstår, og krever
-  IndexedDB-versjon 2. Den gamle grenen er nå bare kilde for offline-delen
+  basert på v1.65.0, aldri committet eller testet). **Status 04.12.2026:** nett-delen er i prod i v1.72.1 (forslag i ➕-dialogen og ved nål på
+  kartet). Analyse, målinger og offline-plan: `docs/stedsnavn-forslag.md`. Offline (steg 2)
+  gjenstår, og krever IndexedDB-versjon 2. Den gamle grenen er nå bare kilde for offline-delen
 
 ## ~~47. Felt/Etterreg-pillen, nettverkspillen og KJ-sirkelen tar for mye vertikal plass i toppraden (Kjetil, 2026-11-20)~~ ✅
 

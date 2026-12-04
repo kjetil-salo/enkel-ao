@@ -92,6 +92,10 @@ The `Handler` class routes requests:
 - `/` → `public/index.html`
 - `/api/species?search=X` → proxies to artsobservasjoner.no (HTML scraping + JSON extraction)
 - `/api/reverse?lat=X&lon=Y` → proxies to Nominatim for reverse geocoding
+- `/api/stedsnavn?lat=X&lon=Y` → navneforslag til ny lokalitet fra Kartverkets stedsnavn (v1.72.1),
+  vist som knapper under navnefeltet i ➕-dialogen og ved nål på kartet (`public/js/stedsnavn.js`).
+  Fyller aldri feltet uten trykk. Administrative navn, gatenavn og tunneler filtreres bort.
+  Kartverket-feil → `{navn: []}`/200. Offline ikke bygget ennå. Se `docs/stedsnavn-forslag.md`
 - `/api/ao-sites?lat=X&lon=Y&size=M` → fetches nearby observation locations from Artsobservasjoner
   - **Backend returnerer både private og offentlige** (maxSites=1000)
   - **Frontend (map.js)**: Kun offentlige vises på kart (sparer CPU/minne, brukeren vet hvor egne er)
