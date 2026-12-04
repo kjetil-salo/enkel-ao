@@ -10,8 +10,8 @@
  */
 
 import { haversine } from './utils.js';
-import { getNetworkMode } from './offline-db.js?v=v1.72.0';
-import { t } from './i18n.js?v=v1.72.0';
+import { getNetworkMode } from './offline-db.js?v=v1.72.1';
+import { t } from './i18n.js?v=v1.72.1';
 
 // PoC: lagring av stedsnavn i offline-områder er ikke med ennå (krever ny
 // IndexedDB-versjon, se docs/stedsnavn-forslag.md). Uten nett gir dette ingen
@@ -23,6 +23,16 @@ export const MAKS_FORSLAG = 3;
 export const MAKS_FORSLAG_AVSTAND_M = 5000;
 /** Nærmere enn dette er retningen bare støy. */
 const MIN_AVSTAND_FOR_RETNING_M = 150;
+/**
+ * Kartverkets avstand gjelder nærmeste del av navnets geometri, men retningen
+ * kan vi bare regne mot ETT punkt (representasjonspunktet). For navn med flere
+ * punkter eller en flate kan de to ligge langt fra hverandre: Bukkafjellet i
+ * Samnanger er to punkter, avstanden var 440 m til det ene og «NV» pekte mot
+ * det andre (feltmelding 04.12.2026). Spriker de mer enn dette, vises bare
+ * avstanden.
+ */
+const MAKS_SPRIK_FOR_RETNING_M = 100;
+const MAKS_SPRIK_FOR_RETNING_ANDEL = 0.25;
 
 const RETNINGER = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'];
 
@@ -68,15 +78,16 @@ export function velgStedsnavnForslag(navn, lat, lon, maks = MAKS_FORSLAG) {
   const kandidater = [];
   for (const n of navn) {
     if (!n || typeof n.navn !== 'string' || !n.navn.trim()) continue;
+    const tilPunktet = haversine(Number(lat), Number(lon), Number(n.lat), Number(n.lon));
     const avstand = Number.isFinite(Number(n.avstand)) && n.avstand !== null
       ? Number(n.avstand)
-      : haversine(Number(lat), Number(lon), Number(n.lat), Number(n.lon));
+      : tilPunktet;
     if (avstand == null || !Number.isFinite(avstand) || avstand > MAKS_FORSLAG_AVSTAND_M) continue;
     kandidater.push({
       navn: n.navn.trim(),
       type: n.type ? String(n.type) : '',
       avstand,
-      retning: avstand >= MIN_AVSTAND_FOR_RETNING_M ? kompassretning(lat, lon, n.lat, n.lon) : null,
+      retning: retningErTroverdig(avstand, tilPunktet) ? kompassretning(lat, lon, n.lat, n.lon) : null,
     });
   }
   kandidater.sort((a, b) => a.avstand - b.avstand);
@@ -90,6 +101,17 @@ export function velgStedsnavnForslag(navn, lat, lon, maks = MAKS_FORSLAG) {
     if (ut.length >= maks) break;
   }
   return ut;
+}
+
+/**
+ * Peker retningen mot det samme stedet som avstanden gjelder?
+ * @param {number} avstand - vist avstand (Kartverkets, til nærmeste geometri)
+ * @param {number} tilPunktet - luftlinje til representasjonspunktet
+ */
+export function retningErTroverdig(avstand, tilPunktet) {
+  if (!(avstand >= MIN_AVSTAND_FOR_RETNING_M) || !Number.isFinite(tilPunktet)) return false;
+  const sprik = Math.abs(tilPunktet - avstand);
+  return sprik <= Math.max(MAKS_SPRIK_FOR_RETNING_M, MAKS_SPRIK_FOR_RETNING_ANDEL * avstand);
 }
 
 /**

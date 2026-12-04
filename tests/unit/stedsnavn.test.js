@@ -6,6 +6,7 @@ import {
   forslagEtikett,
   hentStedsnavnForslag,
   initStedsnavnForslag,
+  retningErTroverdig,
 } from '../../public/js/stedsnavn.js';
 
 const PIN = { lat: 60.75, lon: 6.6 };
@@ -38,7 +39,7 @@ describe('velgStedsnavnForslag', () => {
   it('sorterer på avstand, fjerner dubletter og tar maks tre', () => {
     const navn = [
       { navn: 'Langt', type: 'Fjell', lat: 60.78, lon: 6.6, avstand: 3300 },
-      { navn: 'Kvitanosi', type: 'Topp', lat: 60.76, lon: 6.62, avstand: 1200 },
+      { navn: 'Kvitanosi', type: 'Topp', lat: 60.76, lon: 6.62, avstand: 1550 },
       { navn: 'Sauatjørnane', type: 'Gruppe av tjern', lat: 60.7505, lon: 6.6011, avstand: 85 },
       { navn: 'kvitanosi', type: 'Fjell', lat: 60.77, lon: 6.63, avstand: 2000 },
       { navn: 'Nasabrekkena', type: 'Bakke', lat: 60.7548, lon: 6.6083, avstand: 703 },
@@ -157,5 +158,24 @@ describe('initStedsnavnForslag (UI)', () => {
     ui.oppdater(60.75, 6.6);
     await new Promise((r) => setTimeout(r, 5));
     expect(container.hidden).toBe(true);
+  });
+});
+
+describe('retning bare når den peker mot samme sted som avstanden', () => {
+  it('Bukkafjellet: Kartverket sier 361 m, hovedpunktet ligger ~640 m unna → ingen retning', () => {
+    const pin = { lat: 60.5157, lon: 5.9625 };
+    const [f] = velgStedsnavnForslag(
+      [{ navn: 'Bukkafjellet', type: 'Fjell', lat: 60.52034, lon: 5.95566, avstand: 361 }],
+      pin.lat, pin.lon,
+    );
+    expect(f.avstand).toBe(361);
+    expect(f.retning).toBeNull();
+    expect(forslagEtikett(f)).toBe('Bukkafjellet · fjell · 360 m');
+  });
+
+  it('beholder retningen når avstandene stemmer', () => {
+    expect(retningErTroverdig(750, 760)).toBe(true);
+    expect(retningErTroverdig(750, 1100)).toBe(false);
+    expect(retningErTroverdig(100, 100)).toBe(false); // for nært til at retning betyr noe
   });
 });
