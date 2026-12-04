@@ -281,7 +281,7 @@
       .em-treff button { display: block; width: 100%; text-align: left; border: 0;
                          background: none; color: inherit; padding: 9px 11px;
                          font-size: 0.9rem; cursor: pointer; }
-      .em-treff button:hover, .em-treff button:focus { background: rgba(59,130,246,0.18); outline: none; }
+      .em-treff button:hover, .em-treff button:focus, .em-treff button[aria-selected="true"] { background: rgba(59,130,246,0.18); outline: none; }
       .em-treff .vit { color: var(--muted, #9ca3af); font-size: 0.8rem; font-style: italic; }
       .em-treff .tom { padding: 9px 11px; color: var(--muted, #9ca3af); font-size: 0.85rem; }
 
@@ -428,8 +428,9 @@
               <button type="button" class="btn-liten" id="em-art-bytt" data-i18n="sendt.change_species">Bytt art</button>
             </div>
             <input type="text" id="em-art" placeholder="Søk etter art …"
-                   autocomplete="off" hidden />
-            <div class="em-treff" id="em-art-treff" hidden></div>
+                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                   aria-autocomplete="list" aria-controls="em-art-treff" hidden />
+            <div class="em-treff" id="em-art-treff" role="listbox" hidden></div>
           </div>
 
           <div class="em-sjelden" id="em-sjelden" hidden role="alert"></div>
@@ -555,7 +556,7 @@
     </div>
 
     <script type="module">
-      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, activityBokmalName } from '/js/storage.js';
+      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, activityBokmalName, speciesDisplayName } from '/js/storage.js';
       import { openShareDialog } from '/js/share.js';
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
@@ -581,6 +582,7 @@
       import { initPhotoPicker } from '/js/photo-picker.js?v=v1.72.1';
       import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.72.1';
       import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.72.1';
+      import { sokArter } from '/js/species-search.js';
       import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.72.1';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
@@ -1200,12 +1202,13 @@
 
       let artSok = null;        // debounce-timer
       let artSeq = 0;           // race-vakt: bare siste søk får tegne
+      let artAktivIdx = -1;     // tastaturnavigasjon i artslista
       let sjeldenSeq = 0;       // samme for sjeldenhetssjekken
 
       function visValgtArt() {
         const ny = emOkt && emOkt.nyArt;
         emArtNavn.innerHTML = ny
-          ? `<span class="em-art-ny">${tekst(ny.navn)}</span>
+          ? `<span class="em-art-ny">${tekst(ny.visningsnavn || ny.navn)}</span>
              <span class="vit">(var ${tekst(emOkt.opprinneligArtNavn)})</span>`
           : tekst(emOkt ? emOkt.opprinneligArtNavn : '');
         emArtValgt.hidden = false;
@@ -1214,10 +1217,15 @@
       }
 
       function startArtsbytte() {
+        clearTimeout(artSok);
+        artSeq++;
+        artAktivIdx = -1;
         emArtValgt.hidden = true;
         emArt.hidden = false;
         emArt.value = '';
         emArt.focus();
+        emArtTreff.innerHTML = '';
+        emArtTreff._liste = [];
         emArtTreff.hidden = true;
       }
 
@@ -1265,48 +1273,90 @@
       }
 
       function velgArt(treff) {
-        emOkt.nyArt = { id: treff.taxonId, navn: treff.taxonName };
+        emOkt.nyArt = {
+          id: treff.taxonId,
+          navn: treff.taxonName,
+          visningsnavn: speciesDisplayName(treff) || treff.taxonName,
+        };
         visValgtArt();
         sjekkSjeldenhet(treff.taxonId);
       }
 
       // Appen rapporterer fugler, og `bygg_save_body()` setter artsgruppe 8 fast.
       // Et treff fra en annen gruppe ville blitt sendt med feil gruppe-ID, så de
-      // filtreres bort her framfor å feile hos AO.
+      // filtreres bort her framfor å feile hos AO. I tillegg krever AO-lagring en
+      // ekte numerisk taxon_id — innslag i lokal liste uten ID hoppes over her
+      // slik at søket faller tilbake til AO ved behov.
       const FUGLER_GRUPPE = '8';
+      const harGyldigTaxonId = (a) => a && a.taxonId != null
+        && /^\d+$/.test(String(a.taxonId)) && Number(a.taxonId) > 0;
+
+      function oppdaterAktivtTreff() {
+        const knapper = emArtTreff.querySelectorAll('button[data-i]');
+        knapper.forEach((btn, idx) => {
+          btn.setAttribute('aria-selected', idx === artAktivIdx ? 'true' : 'false');
+        });
+        const aktiv = knapper[artAktivIdx];
+        if (aktiv && typeof aktiv.scrollIntoView === 'function') {
+          aktiv.scrollIntoView({ block: 'nearest' });
+        }
+      }
 
       function tegnArtstreff(raaListe) {
-        const liste = raaListe.filter((a) => String(a.speciesGroupId) === FUGLER_GRUPPE);
-        const filtrertBort = raaListe.length - liste.length;
+        const liste = raaListe.filter((a) =>
+          harGyldigTaxonId(a)
+          && (a.source === 'offline' || a.speciesGroupId === undefined || String(a.speciesGroupId) === FUGLER_GRUPPE)
+        );
+        const filtrertBortAndreGrupper = raaListe.filter(
+          (a) => a && a.speciesGroupId !== undefined && String(a.speciesGroupId) !== FUGLER_GRUPPE
+        ).length;
         if (!liste.length) {
-          emArtTreff.innerHTML = filtrertBort
+          artAktivIdx = -1;
+          emArtTreff._liste = [];
+          emArtTreff.innerHTML = filtrertBortAndreGrupper
             ? '<div class="tom">Bare fuglearter kan velges her.</div>'
             : '<div class="tom">Ingen treff</div>';
           emArtTreff.hidden = false;
           return;
         }
-        emArtTreff.innerHTML = liste.slice(0, 12).map((a, i) =>
-          `<button type="button" data-i="${i}">${tekst(a.taxonName)}
-             <span class="vit">${a.scientificNameHtml || ''}</span></button>`).join('');
+        const viste = liste.slice(0, 12);
+        artAktivIdx = 0;
+        emArtTreff.innerHTML = viste.map((a, i) => {
+          const visning = speciesDisplayName(a) || a.taxonName;
+          const vit = a.scientificNameHtml || (a.scientificName ? tekst(a.scientificName) : '');
+          return `<button type="button" role="option" data-i="${i}" aria-selected="${i === 0 ? 'true' : 'false'}">${tekst(visning)}
+             <span class="vit">${vit}</span></button>`;
+        }).join('');
         emArtTreff.hidden = false;
-        emArtTreff._liste = liste;
+        emArtTreff._liste = viste;
+      }
+
+      async function kjorArtSok(q) {
+        const minSeq = ++artSeq;
+        try {
+          const res = await sokArter(q, {
+            includeSubtaxa: false,
+            offlineFilter: harGyldigTaxonId,
+          });
+          if (minSeq !== artSeq) return;   // et nyere søk har gått ut
+          tegnArtstreff(res.results || []);
+        } catch (e) {
+          if (minSeq === artSeq) emArtTreff.hidden = true;
+        }
       }
 
       emArt.addEventListener('input', () => {
         const q = emArt.value.trim();
         clearTimeout(artSok);
-        if (q.length < 2) { emArtTreff.hidden = true; return; }
-        const minSeq = ++artSeq;
-        artSok = setTimeout(async () => {
-          try {
-            const r = await fetch(`/api/species?search=${encodeURIComponent(q)}`
-              + `&dontIncludeSubSpecies=true`).then((x) => x.json());
-            if (minSeq !== artSeq) return;   // et nyere søk har gått ut
-            tegnArtstreff(Array.isArray(r) ? r : []);
-          } catch (e) {
-            if (minSeq === artSeq) emArtTreff.hidden = true;
-          }
-        }, 250);
+        if (q.length < 2) {
+          artSeq++;
+          artAktivIdx = -1;
+          emArtTreff.hidden = true;
+          emArtTreff.innerHTML = '';
+          emArtTreff._liste = [];
+          return;
+        }
+        artSok = setTimeout(() => kjorArtSok(q), 250);
       });
 
       emArtTreff.addEventListener('click', (e) => {
@@ -1316,11 +1366,31 @@
       });
 
       emArt.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { emArtTreff.hidden = true; visValgtArt(); }
-        if (e.key === 'Enter') {
+        const knapper = emArtTreff.querySelectorAll('button[data-i]');
+        if (e.key === 'ArrowDown' && knapper.length) {
           e.preventDefault();
-          const forste = emArtTreff.querySelector('button[data-i]');
-          if (forste) forste.click();
+          artAktivIdx = (artAktivIdx + 1) % knapper.length;
+          oppdaterAktivtTreff();
+        } else if (e.key === 'ArrowUp' && knapper.length) {
+          e.preventDefault();
+          artAktivIdx = (artAktivIdx - 1 + knapper.length) % knapper.length;
+          oppdaterAktivtTreff();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          clearTimeout(artSok);
+          artSeq++;
+          emArtTreff.hidden = true;
+          visValgtArt();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const valgt = knapper[artAktivIdx] || knapper[0];
+          if (valgt) {
+            valgt.click();
+          } else if (emArt.value.trim().length >= 2) {
+            clearTimeout(artSok);
+            kjorArtSok(emArt.value.trim());
+          }
         }
       });
 
@@ -1337,6 +1407,13 @@
       }
 
       function emLukkUi() {
+        clearTimeout(artSok);
+        artSeq++;
+        artAktivIdx = -1;
+        emArt.value = '';
+        emArtTreff.innerHTML = '';
+        emArtTreff._liste = [];
+        emArtTreff.hidden = true;
         emModal.hidden = true;
         document.body.style.overflow = '';
         emOkt = null;
@@ -1362,6 +1439,12 @@
         emSkjema.hidden = true;
         emKvittering.hidden = true;
         emSjelden.hidden = true;
+        clearTimeout(artSok);
+        artSeq++;
+        artAktivIdx = -1;
+        emArt.value = '';
+        emArtTreff.innerHTML = '';
+        emArtTreff._liste = [];
         emArtTreff.hidden = true;
         emLagre.hidden = false;
         emLagre.disabled = true;
@@ -1462,6 +1545,17 @@
 
       async function emLagreEndring() {
         if (!emOkt) return;
+        if (!emArt.hidden) {
+          const msg = tr('sendt.pick_species_from_list');
+          emSettStatus(
+            msg === 'sendt.pick_species_from_list'
+              ? 'Velg en art fra trefflisten før du lagrer, eller trykk Escape for å beholde opprinnelig art.'
+              : msg,
+            'feil',
+          );
+          emArt.focus();
+          return;
+        }
         const antall = String(emAntall.value || '').trim();
         if (!antall || Number(antall) < 1) {
           emSettStatus(tr('sendt.count_min_1'), 'feil');
@@ -1573,7 +1667,7 @@
 
         if (res.bekreftet === true) {
           const deler = [];
-          if (endringer.taxon_id && emOkt.nyArt) deler.push(emOkt.nyArt.navn);
+          if (endringer.taxon_id && emOkt.nyArt) deler.push(emOkt.nyArt.visningsnavn || emOkt.nyArt.navn);
           if (ao.Quantity) deler.push(`${ao.Quantity} individer`);
           if (ao.ActivityName) deler.push(String(ao.ActivityName).toLowerCase());
           if (endringer.coobservers) {
