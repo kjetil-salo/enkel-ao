@@ -275,6 +275,25 @@ body.theme-light .offline-toggle-pill.is-offline {
   scroll-behavior: auto;
 }
 
+/* Rullehint (TODO 51): kanten tones ut der det finnes flere pills utenfor
+   skjermen. Attributtene settes av js/pill-rullehint.js, og bare når raden
+   faktisk flyter over. En maske — ikke et farget overlegg — så det virker likt
+   i lyst og mørkt tema, og pillen under kan fortsatt trykkes. */
+.activity-pills[data-mer-hoyre] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+}
+
+.activity-pills[data-mer-venstre] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent);
+}
+
+.activity-pills[data-mer-venstre][data-mer-hoyre] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent);
+}
+
 .activity-pills::-webkit-scrollbar {
   height: 5px;
 }

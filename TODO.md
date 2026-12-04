@@ -1,5 +1,68 @@
 # TODO
 
+## 51. HØYESTE PRIORITET: vis at aktivitetspillene kan dras sidelengs (Kjetil, 2026-12-04) — utført i v1.71.2
+
+Brukeren må kunne SE at det finnes flere aktivitetsknapper utenfor skjermen, og at
+raden kan dras horisontalt. I dag er eneste hint en tynn rullestripe
+(`scrollbar-width: thin` på `.activity-pills`, `css/4-components.css` og
+`css/7-page-specific.css`), og den skjuler iOS når man ikke ruller. Prioriteres foran
+punkt 48 og 52.
+
+**Løst i v1.71.2** med uttoning i kanten (`public/js/pill-rullehint.js`, maske i
+`css/4-components.css`, `tests/unit/pill-rullehint.test.js`). Gjenstår: sjekk på ekte
+telefon at uttoningen er tydelig nok, særlig mens pillene er grå før art er valgt.
+Hvis ikke: legg til halvt synlig siste pill eller ›-pil.
+
+- [x] Velg virkemiddel. Kandidater, enkleste først: uttoning i kanten der det finnes mer
+      (fade-maske, styrt av `scrollLeft`/`scrollWidth`, forsvinner i enden); en halvt
+      synlig siste pill som «stikker ut»; en liten ›-pil i kanten; en kort engangs-
+      «nudge»-animasjon første gang. Ikke ekstra trykk, ikke mer tekst
+- [x] Hintet vises bare når raden faktisk flyter over. Med få pills eller bred skjerm
+      (breddelogikken fra PR #19) skal ingenting vises
+- [x] Må virke i lyst og mørkt tema, og respektere `prefers-reduced-motion` (maske, ingen animasjon)
+- [ ] Testes på ekte iPhone og Android via staging (320/360/390 px). Dekket av vitest
+      (beregning og attributter); E2E ikke laget
+
+## 52. UX-vurdering av restforslagene etter v1.71.0 (Claude, 2026-12-04)
+
+Vurdert mot koden, ikke testet på enhet. Tas stegvis, ikke som én stor omlegging.
+Premiss: felt, kulde, færrest mulig trykk; nykommere skal få veiledning uten at
+den raske flyten blir tregere; alder/kjønn synlige; behold breddelogikken.
+
+**Rekkefølge:** 1) stedsvalg → 2) hengelås-toast (kan følge med 1) → 3) usendt-teller.
+Tema 3 og 5 legges bort inntil videre.
+
+- [ ] **Stedsvalg (først).** Problemet er statustekstene, ikke knappenavnene:
+  - Før valg står «Trykk «Hent lokasjoner» før registrering.» (`location.idle_hint`) —
+    misvisende, man kan også søke på navn eller velge på kart. Forslag: «Finn steder
+    nær deg, søk på navn eller velg på kart.»
+  - Etter henting står bare «Lokaliteter innenfor 1 km» (`main.sites_within_radius`) —
+    sier ikke at man må velge. Forslag: «Velg lokalitet i lista (innenfor 1 km)»
+  - Etiketten «Stedsnavn» → «Søk etter sted» (`index.loc.place_label`, egen linje, trygt)
+  - Knappen eventuelt «📍 Nær meg», som er KORTERE enn i dag. «Finn steder nær meg» og
+    «Velg på kart» får trolig ikke plass: `#gps-controls-row` er `nowrap` under 420 px
+    og krymper alt teksten. «Kart» beholdes (etterregistrering har alt «Velg fra kart»)
+  - Ordbruken spriker: lokasjon/lokalitet/sted/plass. Rydd når tekstene uansett endres
+  - Husk nynorsk (`js/i18n/nn.js`). Sjekk på 320/360/390 px på staging
+- [ ] **Hengelåsen i besøksoverskriften** (jf. punkt 23). ↩/🔒/✏️ forklares bare i
+      `title`, som aldri vises på mobil. ↩ forklarer seg i etterkant (festet linje viser
+      «↩ 17:09–17:18»), hengelåsen gjør ikke. Minste endring: toasten
+      (`observations.visit.lock_toast_locked`, i dag «Besøk avsluttet») får konsekvensen
+      fra tittelen: «Besøk avsluttet – nye funn her starter et nytt besøk». Ingen ekstra
+      trykk. Engangsveiledning først hvis dette ikke holder
+- [ ] **Usendt-teller (senere).** «③ Lista di (4)» teller også funn med `sentTs`
+      (`oppdaterListeTeller()` i `main.js`). Vis bare usendte, f.eks. «(3 usendt)».
+      IKKE en lang statuslinje om «lagret på denne enheten»: feil på fellestur (felles
+      liste, sending fra Fellestur-siden). Et antall på sendeknappen må stemme med det
+      som faktisk sendes etter dublettspørsmålet (`_visDublettAdvarsel`) — ikke gjør det
+      før det er løst
+- Lagt bort: **prioritering i sendeseksjonen** — finnes stort sett alt («📡 Publiser til
+  AO» som hovedknapp, «Publiser med ett trykk – logg inn» for uinnloggede, kopier/del som
+  sekundære). Ekstra forklaringstekst gir bare mer å lese
+- Lagt bort: **ordvalg for modus/nettverk** — Felt/Etterreg. er forståelig, «Hybrid» er
+  fagspråk men en standard de fleste aldri endrer. Mange tekster (aria, title, nn,
+  offline-toasts) for liten gevinst. Tas opp igjen hvis noen faktisk spør
+
 ## 50. SNART: nyhet om push-varsler, med lenke til varselsiden (Kjetil, 2026-11-26)
 
 Push er en kanal til å «prikke folk på skulderen» når de har glemt appen. Det

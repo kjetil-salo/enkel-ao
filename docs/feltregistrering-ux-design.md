@@ -58,3 +58,12 @@ felt/bilde, lagringsfeil, listebytte, polling og sentTs håndteres uten feil sle
   layoutfeilene fra før endringen er uendret (tre touchprofiler ved 960×480,
   og formkrav til antallsknapper på desktop).
 - Ingen breddelogikk, versjon eller produksjonsmiljø er endret.
+
+## Rullehint på aktivitetspillene (v1.71.2, TODO 51)
+
+Raden med aktivitetspills ruller sidelengs, men eneste hint var en tynn
+rullestripe som iOS skjuler. Nå tones kanten ut der det finnes flere pills
+(`public/js/pill-rullehint.js` setter `data-mer-venstre`/`data-mer-hoyre`,
+masken ligger i `css/4-components.css`). Bare ved faktisk overflyt, med 2 px
+toleranse mot subpiksel-avrunding. Maske i stedet for farget overlegg: likt i
+lyst og mørkt tema, pillen under kan fortsatt trykkes, ingen bevegelse.

@@ -2,13 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.71.1';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.71.2';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.71.1';
+import { t } from './i18n.js?v=v1.71.2';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.71.1';
+import { lagretProsjekt } from './project-picker.js?v=v1.71.2';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.71.2';
 
 /**
  * Rund et tidspunkt til nærmeste 5 minutter (sekunder nulles). Ville det
@@ -438,6 +439,7 @@ export function setupPillsDragToScroll(el) {
 export function renderActivityPills(dom, commitFn) {
   if (!dom.activityPillsEl) return;
   setupPillsDragToScroll(dom.activityPillsEl);
+  initRullehint(dom.activityPillsEl);
   dom.activityPillsEl.innerHTML = '';
 
   getActivePills().forEach(p => {
@@ -475,4 +477,6 @@ export function renderActivityPills(dom, commitFn) {
     });
     dom.activityPillsEl.appendChild(pill);
   });
+  // Antall og lengde på pills endrer seg uten at selve raden endrer størrelse.
+  oppdaterRullehint(dom.activityPillsEl);
 }
