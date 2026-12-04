@@ -26,7 +26,7 @@ def test_gammel_stats_url_finnes_ikke_lenger():
     `/stats?key=salo` er fjernet. Standardnøkkelen sto i klartekst i et offentlig
     repo, altså ingen beskyttelse for den som leste koden.
     """
-    port = 38010
+    port = 38210
     srv = start_server(port)
     time.sleep(0.05)
     try:
@@ -39,6 +39,7 @@ def test_gammel_stats_url_finnes_ikke_lenger():
             assert 'sidevisninger' not in r.text
     finally:
         srv.shutdown()
+        srv.server_close()
 
 
 def test_feil_hemmelighet_gir_404_ikke_hint(monkeypatch):
@@ -48,7 +49,7 @@ def test_feil_hemmelighet_gir_404_ikke_hint(monkeypatch):
     med en hemmelig adresse.
     """
     monkeypatch.setenv('ADMIN_STI', 'riktig-hemmelighet')
-    port = 38011
+    port = 38211
     srv = start_server(port)
     time.sleep(0.05)
     try:
@@ -58,6 +59,7 @@ def test_feil_hemmelighet_gir_404_ikke_hint(monkeypatch):
         assert 'Logg inn' not in r.text
     finally:
         srv.shutdown()
+        srv.server_close()
 
 
 def test_riktig_hemmelighet_viser_statistikk(monkeypatch):
@@ -69,7 +71,7 @@ def test_riktig_hemmelighet_viser_statistikk(monkeypatch):
     _stats['per_ip'] = {'127.0.0.1': 3, '192.168.1.1': 2}
     _stats['per_ua'] = {'TestAgent/1.0': 4, 'OtherAgent/2.0': 1}
 
-    port = 38012
+    port = 38212
     srv = start_server(port)
     time.sleep(0.05)
     try:
@@ -78,6 +80,7 @@ def test_riktig_hemmelighet_viser_statistikk(monkeypatch):
         assert 'Brukerstatistikk' in r.text or 'sidevisninger' in r.text
     finally:
         srv.shutdown()
+        srv.server_close()
 
 
 def test_tomme_stats_gir_fortsatt_side(monkeypatch):
@@ -86,7 +89,7 @@ def test_tomme_stats_gir_fortsatt_side(monkeypatch):
     _stats['per_ip'] = {}
     _stats['per_ua'] = {}
 
-    port = 38013
+    port = 38213
     srv = start_server(port)
     time.sleep(0.05)
     try:
@@ -95,11 +98,12 @@ def test_tomme_stats_gir_fortsatt_side(monkeypatch):
         assert 'Brukerstatistikk' in r.text or 'sidevisninger' in r.text
     finally:
         srv.shutdown()
+        srv.server_close()
 
 
 def test_ukjent_underside_bak_hemmeligheten_gir_404(monkeypatch):
     monkeypatch.setenv('ADMIN_STI', 'testhemmelighet')
-    port = 38014
+    port = 38214
     srv = start_server(port)
     time.sleep(0.05)
     try:
@@ -107,6 +111,7 @@ def test_ukjent_underside_bak_hemmeligheten_gir_404(monkeypatch):
         assert r.status_code == 404
     finally:
         srv.shutdown()
+        srv.server_close()
 
 
 def test_stats_increment():
@@ -118,7 +123,7 @@ def test_stats_increment():
     _stats['per_ip'] = {}
     _stats['per_ua'] = {}
 
-    port = 38014
+    port = 38215
     srv = start_server(port)
     time.sleep(0.05)
 
@@ -130,11 +135,12 @@ def test_stats_increment():
     assert 'pytest-agent/1.0' in _stats['per_ua']
 
     srv.shutdown()
+    srv.server_close()
 
 
 def test_unknown_api_endpoint():
     """Test at ukjente API endpoints gir feilmelding."""
-    port = 38015
+    port = 38216
     srv = start_server(port)
     time.sleep(0.05)
 
@@ -145,6 +151,7 @@ def test_unknown_api_endpoint():
     assert r.status_code in [200, 404]
 
     srv.shutdown()
+    srv.server_close()
 
 
 def test_eksporter_per_dag_telles_separat_per_type(monkeypatch, tmp_path):
