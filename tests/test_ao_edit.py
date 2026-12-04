@@ -290,6 +290,24 @@ def test_textarea_blir_med_som_tom_streng():
     assert _en(_body(), S + 'PublicComment.Comment') == ''
 
 
+@pytest.mark.parametrize('raa, ventet', [
+    ('\n', ''),                         # AOs tomme felt: ingen kommentar
+    ('\r\n', ''),
+    ('\nAnsl&#229;tt', 'Anslått'),      # slik AO faktisk rendrer en kommentar
+    ('\n\n', '\n'),                     # bare ETT linjeskift droppes, som i nettleseren
+    ('Uten linjeskift', 'Uten linjeskift'),
+])
+def test_textarea_dropper_ett_ledende_linjeskift(raa, ventet):
+    """
+    AO skriver `<textarea>\\n{verdi}</textarea>`, og nettleseren dropper det første
+    linjeskiftet. Gjorde ikke vi det, ble en tom kommentar lagret som «\\r\\n» og
+    viste seg som en tom «Kommentar»-rad hos AO (polarmåken 03.12.2026).
+    """
+    felt, _ = ao_edit.parse_edit_form(
+        f'<form id="report"><textarea name="{S}PublicComment.Comment">{raa}</textarea></form>')
+    assert [v for n, v, _ in felt if n == S + 'PublicComment.Comment'] == [ventet]
+
+
 # ---------------------------------------------------------------------------
 # Brukerens endringer
 # ---------------------------------------------------------------------------
@@ -962,3 +980,26 @@ def test_rediger_atomisk_rapporterer_original_feil_selv_om_tilbakepublisering_fe
 
     with pytest.raises(AoEditError, match='original feil'):
         ao_edit.rediger_atomisk('klient', 1, FUNN, {})
+
+
+def test_avvik_etter_lagring_logger_hva_som_ble_sendt(monkeypatch, caplog):
+    """
+    «AO har 200, du ba om 670» (04.12.2026) kunne ikke etterforskes: loggen sa bare
+    `bekreftet=False`. Nå logges de avgjørende feltene vi sendte, men aldri CSRF-tokenet.
+    """
+    monkeypatch.setattr(ao_edit, 'lagre', lambda client, body: None)
+    monkeypatch.setattr(ao_edit, 'temp_id_for', lambda client, sid: 99)
+    monkeypatch.setattr(ao_edit, 'publiser', lambda client, ider: None)
+    monkeypatch.setattr(ao_edit, 'bekreft', lambda *a, **kw: {
+        'bekreftet': False, 'ao': {'Quantity': '200'},
+        'avvik': ['Antall: ba om 670, AO har 200']})
+
+    with caplog.at_level('WARNING', logger='fugleobs'):
+        res = ao_edit.lagre_og_publiser('klient', 1, ao_edit_form.lag_skjema(), FUNN,
+                                        {'quantity': '670'}, hent_rad='hent')
+
+    assert res['bekreftet'] is False
+    linje = next(r.getMessage() for r in caplog.records if 'AO-EDIT-DIAGNOSE' in r.getMessage())
+    assert f"('{S}Quantity', '670')" in linje
+    assert 'AO har 200' in linje
+    assert 'RequestVerificationToken' not in linje

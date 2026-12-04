@@ -114,6 +114,14 @@ bodyen fra bunnen av er ikke forsvarlig.
 > verdi (`"false"`) som må overstyres, ikke stoles på.
 > Se `docs/ao-rediger-maling-2026-10-26.md`.
 
+> **Tekstfelt (rettet i v1.71.1):** AO rendrer `<textarea>\n{verdi}</textarea>`. Nettleseren
+> dropper ETT linjeskift rett etter starttaggen, Pythons `HTMLParser` gjør det ikke. Før
+> rettelsen fikk derfor hver lagring et ekstra linjeskift foran ALLE tekstfelt: en tom åpen
+> kommentar ble lagret som `\r\n` (tom «Kommentar»-rad hos AO), og den private kommentaren
+> vokste med ett linjeskift per lagring. Allerede lagrede linjeskift ryddes ikke automatisk.
+> Ved `bekreftet=False` eller feil under lagring logges `[AO-EDIT-DIAGNOSE]` med de
+> avgjørende feltene som faktisk ble sendt (`_logg_diagnose()` i `src/ao_edit.py`).
+
 ## 4. AOs egne valideringsendepunkter ⭐
 
 AOs UI validerer live mens du skriver. Alle er form-encoded POST som svarer `true`:
