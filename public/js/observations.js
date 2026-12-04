@@ -349,7 +349,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
 
         // Detekter om vi har presis peker (mus/trackpad) vs touch
         const hasFineMouse = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
-        const isLargeScreen = window.innerWidth >= 768 && window.innerHeight >= 600;
+        const isLargeScreen = (hasFineMouse && window.innerWidth >= 600) || (window.innerWidth >= 768 && window.innerHeight >= 500);
         const isNarrow = !hasFineMouse && window.innerWidth <= 420;
 
         // Kompakte, rektangulære knapper gir bedre tabellrytme enn store sirkler.
