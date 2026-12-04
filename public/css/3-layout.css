@@ -11,7 +11,7 @@
   padding: 0 var(--space-sm);
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px), (min-width: 600px) and (any-pointer: fine) {
   .shell {
     max-width: 800px;
     padding: 0 var(--space-xl);
@@ -39,7 +39,7 @@ body.theme-light .card {
   box-shadow: var(--shadow-md);
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px), (min-width: 600px) and (any-pointer: fine) {
   .card {
     margin: 0;
   }

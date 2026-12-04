@@ -587,6 +587,7 @@
         const observasjon = registrering.querySelector('.section-observasjon');
         const sendInn = document.querySelector('.section-handlinger');
         const liste = sendInn.previousElementSibling;
+        const HYSTERESE_PX = 48;
 
         function registreringHoyde() {
           // Høyden til ① Lokasjon (hvis synlig) + ② Registrer art, uten ④ Send inn.
@@ -601,8 +602,13 @@
           // I to-kolonnevisning flyttes ④ Send inn under registreringskolonnen når
           // ③ Lista di er like høy som eller høyere enn registreringsdelen.
           // Ellers (og i én-kolonnevisning) står ④ Send inn rett under ③ Lista di.
+          // Hysterese: står ④ allerede til venstre, flyttes den først tilbake når
+          // lista er tydelig kortere. Uten margin kan et rullefelt som kommer og
+          // går (og dermed radbryting i lista) få ④ til å hoppe fram og tilbake.
+          const liggerTilVenstre = sendInn.parentElement === registrering;
+          const terskel = liggerTilVenstre ? regHoyde - HYSTERESE_PX : regHoyde - 1;
           const underRegistrering =
-            bredVisning.matches && regHoyde > 0 && listeHoyde >= regHoyde - 1;
+            bredVisning.matches && regHoyde > 0 && listeHoyde >= terskel;
 
           if (underRegistrering && sendInn.parentElement === registrering) return;
           if (!underRegistrering && sendInn.previousElementSibling === liste) return;
