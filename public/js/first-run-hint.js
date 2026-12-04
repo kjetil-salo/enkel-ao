@@ -9,6 +9,7 @@
  */
 
 import { loadObservations } from './storage.js';
+import { t } from './i18n.js?v=v1.71.0';
 
 export const HINT_ID = 'start-with-location-v1';
 const COOKIE_NAME = 'enkelAoHintRead';
@@ -90,7 +91,17 @@ function showHint() {
 
   const body = document.createElement('p');
   body.className = 'coachmark-body';
-  body.textContent = 'Enkel-AO hjelper deg å registrere fugleobservasjoner i felt og sende dem til Artsobservasjoner. Velg lokasjon først — trykk «Hent lokasjoner». Deretter kan du søke etter art.';
+  body.textContent = t('registration.intro');
+
+  const shortcut = document.createElement('p');
+  shortcut.className = 'coachmark-body';
+  const shortcutText = document.createElement('strong');
+  shortcutText.textContent = t('registration.intro_shortcut');
+  shortcut.appendChild(shortcutText);
+
+  const undoHint = document.createElement('p');
+  undoHint.className = 'coachmark-body';
+  undoHint.textContent = t('registration.intro_undo');
 
   const more = document.createElement('p');
   more.className = 'coachmark-body';
@@ -108,6 +119,8 @@ function showHint() {
 
   bubble.appendChild(title);
   bubble.appendChild(body);
+  bubble.appendChild(shortcut);
+  bubble.appendChild(undoHint);
   bubble.appendChild(more);
   bubble.appendChild(button);
 

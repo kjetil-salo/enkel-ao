@@ -458,9 +458,8 @@ Pure ES6 modules with no framework:
   (v1.53.1). Bevisst stort — skjer sjelden, i motsetning til den vanlige registrerings-toasten
   - Kalt i try/catch fra kalleren — en kosmetisk feil her skal aldri kunne ta med seg lagringen
     av selve observasjonen
-  - Den vanlige "art registrert"-toasten droppes ved sjeldent funn (kolliderte visuelt med
-    banneret, som allerede sier "Sjeldent funn: X!") — se `celebratedRareFind`-flagget i
-    `observation-commit.js` (v1.53.2)
+  - Registreringsbekreftelsen med «Angre» vises også ved sjeldent funn, over
+    feiringsbanneret. Feiringen starter først etter vellykket lokal lagring
   - Respekterer `prefers-reduced-motion` (banner uten bevegelse, ingen konfetti)
 - `observations.js` — Main observation form logic
   - Gruppeoverskriften i ③ har tre knapper: ↩ (tilbake til besøket), 🔒 (lås besøk), ✏️ (rediger gruppe)
@@ -488,6 +487,10 @@ Pure ES6 modules with no framework:
   - **Full beskrivelse:** `docs/besok-og-tilbake-til-besok.md` (begrepet besøk, tidsregelen,
     fallgruver, testdekning)
 - `observation-commit.js` — Observation validation and activity pills rendering
+  - Aktivitetspills er registreringsknapper med ett trykk. Bekreftelsen har «Angre»
+    i 2500 ms: fjerner akkurat funnet, aldri en annen liste eller en rad under sending.
+    Urørt utkast gjenopprettes med alder/kjønn og ekstra felt; neste påbegynte utkast
+    overskrives ikke. `ui.js` deler toast-timere på DOM-elementet mellom modulinstanser
   - Fanger en synlig sjeldenhetsvarsel-boks (`dom.rarityWarning`) ved registrering inn i
     `obs.rarityWarning = {header, body}` — vist som ⚠️-merke i lista (`observations.js`)
   - `edit-modal.js` nullstiller `obs.rarityWarning` hvis art/lokasjon/dato endres ved redigering

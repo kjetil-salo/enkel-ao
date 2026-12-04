@@ -13,10 +13,23 @@ export function updateSectionStates(state, dom) {
   // «Ukjent antall» (sticky avkrysning, se observation-commit.js) gjør antall-feltet
   // irrelevant — det skal da IKKE blokkere aktivitet/✓ selv om det står tomt.
   const unknownCount = !!(dom.countUnknownCheckbox && dom.countUnknownCheckbox.checked);
-  const countOk = unknownCount || !!(dom.countInput && dom.countInput.value.trim());
+  const countOk = unknownCount || (parseInt(dom.countInput?.value, 10) > 0);
 
   if (dom.sectionObservasjon) {
     dom.sectionObservasjon.classList.toggle('dimmed', !hasLocation);
+    dom.sectionObservasjon.dataset.registrationState = !hasLocation ? 'location'
+      : state.selectedSpecies ? 'ready' : 'species';
+    const lockedHint = dom.sectionObservasjon.querySelector('#registration-locked-hint');
+    if (lockedHint) lockedHint.hidden = !hasLocation || !!state.selectedSpecies;
+    const shortcutHint = dom.sectionObservasjon.querySelector('#registration-shortcut-hint');
+    if (shortcutHint) {
+      let used = state.observations.length > 0;
+      try {
+        used ||= localStorage.getItem('activityShortcutUsed_v1') === '1';
+        if (used) localStorage.setItem('activityShortcutUsed_v1', '1');
+      } catch { /* Veiledningen virker også når nettleserlagring er sperret. */ }
+      shortcutHint.hidden = used;
+    }
     dom.input.disabled = !hasLocation;
     // Selvforklarende låst tilstand: feltet forteller hva som mangler.
     dom.input.placeholder = hasLocation ? SEARCH_PLACEHOLDER_READY : SEARCH_PLACEHOLDER_LOCKED;
@@ -33,6 +46,9 @@ export function updateSectionStates(state, dom) {
     }
   }
   const hasCount = hasLocation && !!state.selectedSpecies && countOk;
+  dom.activityPillsEl?.querySelectorAll('button.activity-pill').forEach((pill) => {
+    pill.disabled = !hasCount;
+  });
   if (dom.sectionAktivitet) {
     dom.sectionAktivitet.classList.toggle('dimmed', !hasCount);
     const wasDisabled = dom.activitySelect.disabled;

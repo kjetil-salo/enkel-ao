@@ -316,10 +316,11 @@
 }
 
 .activity-pill {
+  font-family: inherit;
   font-size: 0.8em;
   padding: 8px 14px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color-strong);
   background: var(--card-bg);
   color: var(--text);
   cursor: pointer;
@@ -329,6 +330,52 @@
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   flex-shrink: 0;
+}
+
+.activity-pill::before {
+  content: '✓ ';
+}
+
+.section-observasjon .activity-pill {
+  min-height: 44px;
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+  color: var(--color-text);
+}
+
+.section-observasjon .activity-pill:active:not(:disabled) {
+  background: var(--color-success);
+}
+
+.section-observasjon .activity-pill:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.section-observasjon .activity-pill:disabled,
+.section-observasjon input:disabled,
+.section-observasjon select:disabled {
+  background: var(--color-input-bg-light);
+  border-color: var(--border-color);
+  color: var(--color-muted);
+  box-shadow: none;
+  cursor: default;
+  opacity: 0.55;
+}
+
+.section-observasjon .activity-pill:disabled {
+  pointer-events: none !important;
+}
+
+.section-observasjon.dimmed {
+  opacity: 1;
+}
+
+.registration-hint {
+  margin: 4px 0;
+  font-size: var(--font-sm);
+  color: var(--color-muted);
 }
 
 .activity-pill:hover {
@@ -2249,6 +2296,23 @@ body.theme-light .activity-pill {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #1a1a1a !important;
+}
+
+body.theme-light .section-observasjon .activity-pill:not(:disabled) {
+  background: var(--color-success-soft) !important;
+  border-color: var(--color-success) !important;
+}
+
+body.theme-light .section-observasjon .activity-pill:active:not(:disabled) {
+  background: var(--color-success) !important;
+}
+
+body.theme-light .section-observasjon .activity-pill:disabled,
+body.theme-light .section-observasjon input:disabled,
+body.theme-light .section-observasjon select:disabled {
+  background: var(--color-input-bg-light) !important;
+  border-color: var(--border-color) !important;
+  color: var(--color-muted) !important;
 }
 
 body.theme-light .activity-pill.selected {

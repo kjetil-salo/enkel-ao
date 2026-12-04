@@ -1,5 +1,50 @@
-import { describe, it, expect } from 'vitest';
-import { haversine, setLocationStatus, DEFAULT_TOAST_DURATION_MS, MODE_SPLASH_DURATION_MS } from '../../public/js/ui.js';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { showToast, haversine, setLocationStatus, DEFAULT_TOAST_DURATION_MS, MODE_SPLASH_DURATION_MS } from '../../public/js/ui.js';
+
+describe('toast med angre', () => {
+  beforeEach(() => { vi.useFakeTimers(); document.body.innerHTML = ''; });
+  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+
+  it('holder ny registrering synlig i egne 2500 ms etter en rask forrige melding', () => {
+    showToast('Første', { raw: true, duration: 2500, onUndo: vi.fn() });
+    vi.advanceTimersByTime(2000);
+    showToast('Andre', { raw: true, duration: 2500, onUndo: vi.fn() });
+    vi.advanceTimersByTime(600);
+    const toast = document.getElementById('registered-toast');
+    expect(toast.style.opacity).toBe('1');
+    expect(toast.querySelector('button').disabled).toBe(false);
+    vi.advanceTimersByTime(1900);
+    expect(toast.style.opacity).toBe('0');
+    expect(toast.querySelector('button').disabled).toBe(true);
+  });
+
+  it('lar ikke en utløpt, usynlig knapp angre', () => {
+    const angre = vi.fn();
+    showToast('Funn', { raw: true, duration: 2500, onUndo: angre });
+    const knapp = document.querySelector('#registered-toast button');
+    vi.advanceTimersByTime(2500); knapp.click();
+    expect(angre).not.toHaveBeenCalled();
+  });
+
+  it('lar feilbeskjed fra angre-callbacken forbli synlig', () => {
+    showToast('Funn', { raw: true, onUndo: () => showToast('Kunne ikke lagre', { raw: true }) });
+    document.querySelector('#registered-toast button').click();
+    vi.advanceTimersByTime(20);
+    const toast = document.getElementById('registered-toast');
+    expect(toast.textContent).toBe('Kunne ikke lagre');
+    expect(toast.style.visibility).toBe('visible'); expect(toast.style.opacity).toBe('1');
+  });
+
+  it('deler timer med en annen modulinstans som bruker samme meldingsvindu', async () => {
+    const annen = await import('../../public/js/ui.js?annen-toast-instans');
+    annen.showToast('Gammel melding', { raw: true, duration: 1500 });
+    vi.advanceTimersByTime(1000);
+    showToast('Registrert', { raw: true, duration: 2500, onUndo: vi.fn() });
+    vi.advanceTimersByTime(1000);
+    expect(document.getElementById('registered-toast').style.opacity).toBe('1');
+    expect(document.querySelector('#registered-toast button').disabled).toBe(false);
+  });
+});
 
 describe('splash / toast varighet ved modusendring', () => {
   it('viser splash-vindu ved endring av modus dobbelt så lenge som standard toast', () => {

@@ -102,6 +102,7 @@ function nyeCallbacks() {
 beforeEach(() => {
   document.body.innerHTML = '';
   celebrateRareFind.mockClear();
+  delete store.activityShortcutUsed_v1;
 });
 
 describe('commitObservation — «antall er estimert»-boks', () => {
@@ -335,7 +336,7 @@ describe('commitObservation — sjeldenhetsvarsel-feiring', () => {
     expect(celebrateRareFind).not.toHaveBeenCalled();
   });
 
-  it('viser ikke den vanlige registrerings-toasten ved sjeldent funn (krasjet visuelt med bannerert)', () => {
+  it('beholder Angre også når et sjeldent funn feires', () => {
     const state = nyState();
     const dom = nyDom();
     dom.rarityWarning.style.display = '';
@@ -344,7 +345,7 @@ describe('commitObservation — sjeldenhetsvarsel-feiring', () => {
     commitObservation(state, dom, nyeCallbacks());
 
     const toast = document.getElementById('registered-toast');
-    expect(toast).toBeNull();
+    expect(toast.querySelector('button').textContent).toBe('Angre');
   });
 
   it('viser den vanlige registrerings-toasten for en vanlig registrering', () => {
@@ -355,7 +356,111 @@ describe('commitObservation — sjeldenhetsvarsel-feiring', () => {
 
     const toast = document.getElementById('registered-toast');
     expect(toast).not.toBeNull();
-    expect(toast.textContent).toContain('registrert');
+    expect(toast.textContent).toContain('lagt til');
+  });
+});
+
+describe('Angre registrering', () => {
+  const angre = () => document.querySelector('#registered-toast button').click();
+
+  it('fjerner nøyaktig den registrerte raden og gjenoppretter rå alder, kjønn og ekstra felt', () => {
+    const state = nyState(); const dom = nyDom();
+    const gammel = { species: { taxonName: 'Gammel' }, count: 9 };
+    state.observations.push(gammel);
+    dom.ageSelect.add(new Option('Adult', 'Adult')); dom.ageSelect.value = 'Adult';
+    dom.genderSelect.add(new Option('Hann', 'Hann')); dom.genderSelect.value = 'Hann';
+    dom.extraComment.value = 'Opprinnelig kommentar'; dom.countEstimatedCheckbox.checked = true;
+    dom.extraPhotoValue.value = 'data:image/jpeg;base64,test';
+    const callbacks = nyeCallbacks();
+    callbacks.saveState = vi.fn(() => true);
+    commitObservation(state, dom, callbacks);
+    angre();
+    expect(state.observations).toEqual([gammel]);
+    expect(dom.countInput.value).toBe('3'); expect(dom.ageSelect.value).toBe('Adult');
+    expect(dom.genderSelect.value).toBe('Hann');
+    expect(dom.extraComment.value).toBe('Opprinnelig kommentar');
+    expect(dom.countEstimatedCheckbox.checked).toBe(true);
+    expect(dom.extraPhotoValue.value).toBe('data:image/jpeg;base64,test');
+    expect(callbacks.saveState).toHaveBeenCalledTimes(2);
+  });
+
+  it('lar et påbegynt nytt utkast stå urørt', () => {
+    const state = nyState(); const dom = nyDom();
+    commitObservation(state, dom, nyeCallbacks());
+    dom.input.value = 'Svarttrost'; dom.countInput.value = '7';
+    state.selectedSpecies = null;
+    angre();
+    expect(state.observations).toHaveLength(0);
+    expect(dom.input.value).toBe('Svarttrost'); expect(dom.countInput.value).toBe('7');
+  });
+
+  it('angrer bare den nyeste ved to raske registreringer', () => {
+    const state = nyState(); const dom = nyDom();
+    commitObservation(state, dom, nyeCallbacks());
+    const forste = state.observations[0];
+    commitObservation(state, dom, nyeCallbacks());
+    angre();
+    expect(state.observations).toEqual([forste]);
+  });
+
+  it('gjenfinner samme obsId etter polling uten å fjerne en annen rad', () => {
+    const state = nyState(); const dom = nyDom();
+    const callbacks = nyeCallbacks();
+    callbacks.saveState = () => { state.observations.forEach(o => o.obsId ||= 'ny-id'); return true; };
+    commitObservation(state, dom, callbacks);
+    const kopi = JSON.parse(JSON.stringify(state.observations[0]));
+    const annen = { obsId: 'annen-id' };
+    state.observations.splice(0, 1, annen, kopi);
+    angre();
+    expect(state.observations).toEqual([annen]);
+  });
+
+  for (const vern of ['byttet liste', 'sendt', 'sender']) {
+    it(`angrer ikke når funnet er ${vern}`, () => {
+      const state = nyState(); const dom = nyDom(); const callbacks = nyeCallbacks();
+      let kontekst = 'privat'; let sender = false;
+      callbacks.hentListeKontekst = () => kontekst;
+      callbacks.sendingPagar = () => sender;
+      commitObservation(state, dom, callbacks);
+      if (vern === 'byttet liste') kontekst = 'fellestur:12345';
+      if (vern === 'sendt') state.observations[0].sentTs = Date.now();
+      if (vern === 'sender') sender = true;
+      angre(); expect(state.observations).toHaveLength(1);
+    });
+  }
+
+  it('overskriver ikke privatlista når siste innhentede rad angres', () => {
+    const state = nyState(); const dom = nyDom(); const callbacks = nyeCallbacks();
+    let kontekst = 'innhentet:1';
+    callbacks.hentListeKontekst = () => kontekst;
+    callbacks.saveState = () => {
+      if (!state.observations.length) { kontekst = 'privat'; state.observations = [{ count: 8 }]; }
+      return true;
+    };
+    commitObservation(state, dom, callbacks); angre();
+    expect(state.observations).toEqual([{ count: 8 }]);
+    expect(dom.countInput.value).toBe('1');
+  });
+
+  it('beholder utkastet og viser ingen suksess eller feiring ved lagringsfeil', () => {
+    const state = nyState(); const dom = nyDom(); const callbacks = nyeCallbacks();
+    dom.rarityWarningHeader.textContent = 'Sjelden';
+    callbacks.saveState = () => false;
+    commitObservation(state, dom, callbacks);
+    expect(state.observations).toHaveLength(0); expect(dom.countInput.value).toBe('3');
+    expect(celebrateRareFind).not.toHaveBeenCalled();
+    expect(document.querySelector('#registered-toast').textContent).toContain('kunne ikke lagres');
+    expect(localStorage.getItem('activityShortcutUsed_v1')).not.toBe('1');
+  });
+
+  it('lar mislykket angre beholde funnet og gir en fungerende ny angreknapp', () => {
+    const state = nyState(); const dom = nyDom(); const callbacks = nyeCallbacks();
+    callbacks.saveState = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false).mockReturnValue(true);
+    commitObservation(state, dom, callbacks); angre();
+    expect(state.observations).toHaveLength(1);
+    expect(document.querySelector('#registered-toast').style.visibility).toBe('visible');
+    expect(document.querySelector('#registered-toast').textContent).toContain('Kunne ikke angre');
+    angre(); expect(state.observations).toHaveLength(0);
   });
 });
 

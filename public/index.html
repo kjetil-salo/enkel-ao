@@ -24,7 +24,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.70.1" />
+    <link rel="stylesheet" href="style.css?v=v1.71.0" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -154,7 +154,7 @@
         <script type="module">
           // Toppraden trappes ned bare så mye som faktisk trengs. Se
           // header-plass.js for hvorfor dette ikke kan gjøres i ren CSS.
-          import { tilpassHeader } from '/js/header-plass.js?v=v1.70.1';
+          import { tilpassHeader } from '/js/header-plass.js?v=v1.71.0';
 
           const appHeader = document.querySelector('.app-header');
 
@@ -419,6 +419,7 @@
               <div id="rarity-warning-body"></div>
             </div>
           </div>
+          <p id="registration-locked-hint" class="registration-hint" data-i18n="registration.locked_hint">Velg art for å aktivere feltene.</p>
           <div class="row" style="margin-top:12px;display:flex;gap:8px;">
             <div style="flex:1;">
               <label for="age" style="font-size:0.8em;color:var(--muted);">Alder</label>
@@ -461,7 +462,8 @@
             </div>
           </div>
           <div class="row" style="margin-top:12px;margin-bottom:4px;">
-            <label>Aktivitet</label>
+            <label data-i18n="registration.activity_heading">Registrer med aktivitet</label>
+            <p id="registration-shortcut-hint" class="registration-hint" data-i18n="registration.shortcut_hint">Ett trykk på aktivitet legger funnet rett i lista.</p>
             <div id="activity-pills" class="activity-pills"></div>
             <div class="activity-input-row section-aktivitet">
               <select id="activity" disabled></select>
@@ -646,20 +648,20 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.70.1"></script>
+    <script type="module" src="/js/main.js?v=v1.71.0"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
       // en endret /sw.js kan bli liggende i edge-cachen og aldri nå installerte apper.
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
-      const VERSION = 'v1.70.1';
+      const VERSION = 'v1.71.0';
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
     <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
-      const VERSION = 'v1.70.1';
+      const VERSION = 'v1.71.0';
       document.getElementById('version').textContent = VERSION;
     </script>
 
@@ -726,7 +728,7 @@
     </style>
     <script type="module">
       import { loadMedobs, saveMedobs, refreshMedobsFromServer } from './js/storage.js';
-      import { t } from './js/i18n.js?v=v1.70.1';
+      import { t } from './js/i18n.js?v=v1.71.0';
 
       const modal = document.getElementById('medobs-modal');
       const tbody = document.getElementById('medobs-modal-tbody');
@@ -1188,8 +1190,8 @@
       }
     </style>
     <script type="module">
-      import { initPhotoPicker } from './js/photo-picker.js?v=v1.70.1';
-      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.70.1';
+      import { initPhotoPicker } from './js/photo-picker.js?v=v1.71.0';
+      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.71.0';
 
       const extraModal = document.getElementById('extra-fields-modal');
       const extraOpenBtn = document.getElementById('extra-fields-open-btn');
@@ -1252,6 +1254,10 @@
       // observation-commit.js nullstiller feltene ved ✓ og varsler via dette eventet.
       document.addEventListener('obs:extra-felt-nullstilt', () => {
         extraPhotoPicker.resetToUntouched();
+        updateExtraFieldsBadge();
+      });
+      document.addEventListener('obs:utkast-gjenopprettet', () => {
+        extraPhotoPicker.loadExisting(extraPhotoValue.value);
         updateExtraFieldsBadge();
       });
 

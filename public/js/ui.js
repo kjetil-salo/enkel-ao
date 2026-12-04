@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.70.1';
+import { t } from './i18n.js?v=v1.71.0';
 
 /**
  * Flash en knapp med suksessmelding
@@ -69,8 +69,21 @@ export function showToast(msg, options = {}) {
     document.body.appendChild(toast);
   }
 
+  // Versjonerte og uversjonerte imports kan gi flere modulinstanser.
+  // Timerne må derfor følge det ene DOM-elementet alle instansene bruker.
+  const timers = toast._toastTimers ||= { generation: 0 };
+  clearTimeout(timers.hide);
+  clearTimeout(timers.border);
+  const generation = ++timers.generation;
+
   toast.style.background = lysttema ? 'rgba(255,255,255,0.97)' : 'rgba(34,34,34,0.97)';
   toast.style.color = lysttema ? '#1a1a1a' : '#fff';
+  toast.style.boxSizing = 'border-box';
+  toast.style.width = onUndo ? 'max-content' : '';
+  toast.style.maxWidth = 'calc(100vw - 24px)';
+  toast.setAttribute('role', 'status');
+  toast.style.visibility = 'visible';
+  toast.style.zIndex = onUndo ? '10001' : '9999';
 
   // Clear existing content
   toast.innerHTML = '';
@@ -99,13 +112,16 @@ export function showToast(msg, options = {}) {
   if (onUndo) {
     undoBtn = document.createElement('button');
     undoBtn.textContent = t('ui.toast.undo');
+    undoBtn.type = 'button';
     const undoBg = lysttema ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.2)';
     const undoBgAktiv = lysttema ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.3)';
     undoBtn.style.cssText = `
       background: ${undoBg};
       border: 1px solid ${lysttema ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.3)'};
       color: ${lysttema ? '#1a1a1a' : '#fff'};
-      padding: 4px 12px;
+      padding: 8px 12px;
+      min-height: 44px;
+      flex-shrink: 0;
       border-radius: 6px;
       cursor: pointer;
       font-size: 0.9em;
@@ -121,10 +137,17 @@ export function showToast(msg, options = {}) {
     });
     undoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      onUndo();
-      // Skjul toast umiddelbart
+      if (generation !== timers.generation || undoBtn.disabled) return;
+      clearTimeout(timers.hide);
+      clearTimeout(timers.border);
+      ++timers.generation;
+      undoBtn.disabled = true;
+      undoBtn.style.pointerEvents = 'none';
       toast.style.opacity = '0';
+      toast.style.visibility = 'hidden';
       toast.style.transform = 'translate(-50%, -50%) scale(0.95)';
+      // Callbacken kan selv vise en ny toast, f.eks. ved lagringsfeil.
+      onUndo();
     });
     toast.appendChild(undoBtn);
   }
@@ -145,16 +168,24 @@ export function showToast(msg, options = {}) {
 
   // Trigger animasjon på neste frame
   requestAnimationFrame(() => {
+    if (generation !== timers.generation) return;
     toast.style.transform = 'translate(-50%, -50%) scale(1)';
     toast.style.opacity = '1';
     toast.style.boxShadow = '0 0 0 20px rgba(34, 197, 94, 0), 0 8px 32px rgba(0,0,0,0.3)';
   });
 
   // Fade ut
-  setTimeout(() => {
+  timers.hide = setTimeout(() => {
+    if (generation !== timers.generation) return;
+    if (undoBtn) {
+      undoBtn.disabled = true;
+      undoBtn.style.pointerEvents = 'none';
+    }
     toast.style.opacity = '0';
     toast.style.transform = 'translate(-50%, -50%) scale(0.95)';
-    setTimeout(() => {
+    timers.border = setTimeout(() => {
+      if (generation !== timers.generation) return;
+      toast.style.visibility = 'hidden';
       toast.style.borderColor = '#3b82f6';
     }, 400);
   }, duration);

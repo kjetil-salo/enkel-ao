@@ -2,13 +2,13 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.70.1';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.71.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.70.1';
+import { t } from './i18n.js?v=v1.71.0';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.70.1';
+import { lagretProsjekt } from './project-picker.js?v=v1.71.0';
 
 /**
  * Rund et tidspunkt til nærmeste 5 minutter (sekunder nulles). Ville det
@@ -89,6 +89,29 @@ function getObservationTimestampTo() {
 
 function getActivePills() {
   return loadActivityPills(); // Fulle objekter {label, value, short?}
+}
+
+// Rå skjemaverdier: den lagrede kommentaren kan inneholde tillegg som ikke
+// skal komme tilbake i kommentarfeltet (f.eks. «Estimert antal»).
+function lesUtkast(dom) {
+  const felter = [
+    dom.input, dom.placeInput, dom.countInput, dom.activitySelect, dom.ageSelect,
+    dom.genderSelect, dom.countEstimatedCheckbox, dom.countUnknownCheckbox,
+    dom.extraUncertain, dom.extraNotSpontaneous, dom.extraInteresting,
+    dom.extraNotRefound, dom.extraNotFound, dom.extraSecondhand,
+    dom.extraPrivateComment, dom.extraComment, dom.extraHideUntil, dom.extraPhotoValue,
+    ...['obs-date', 'obs-time', 'obs-time-to'].map(id => document.getElementById(id)),
+  ].filter(Boolean);
+  return felter.map(el => ({ el, value: el.value, checked: el.checked }));
+}
+
+function utkastSignatur(state, dom) {
+  return JSON.stringify([
+    lesUtkast(dom).map(({ value, checked }) => [value, checked]),
+    dom.input.dataset.pendingClear, state.selectedSpecies, state.currentPlaceId,
+    state.currentPlaceName, state.etterregVisitKey,
+    localStorage.getItem('afterRegistrationMode'), lagretProsjekt(),
+  ]);
 }
 
 export function commitObservation(state, dom, callbacks) {
@@ -231,21 +254,12 @@ export function commitObservation(state, dom, callbacks) {
   // kun Body) — krev derfor bare at boksen faktisk vises, ikke at header har tekst.
   const rarityHeaderText = dom.rarityWarningHeader ? dom.rarityWarningHeader.textContent : '';
   const rarityBodyText = dom.rarityWarningBody ? dom.rarityWarningBody.textContent : '';
-  let celebratedRareFind = false;
   if (dom.rarityWarning && dom.rarityWarning.style.display !== 'none'
       && (rarityHeaderText || rarityBodyText)) {
     obs.rarityWarning = {
       header: rarityHeaderText,
       body: rarityBodyText,
     };
-    // Rent kosmetisk — skal aldri kunne kaste og ta med seg selve lagringen
-    // av observasjonen (unshift/saveState) lenger ned i funksjonen.
-    try {
-      celebrateRareFind(obs.species.taxonName);
-      celebratedRareFind = true;
-    } catch (e) {
-      // ignorer - fyrverkeriet er ikke kritisk
-    }
   }
 
   // Legg til tilKlokkeslett hvis det finnes
@@ -253,10 +267,17 @@ export function commitObservation(state, dom, callbacks) {
     obs.tilKlokkeslett = tilKlokkeslett;
   }
 
+  const utkast = lesUtkast(dom);
+  const listeKontekst = callbacks.hentListeKontekst?.();
   state.observations.unshift(obs);
-
+  if (callbacks.saveState() === false) {
+    state.observations.splice(state.observations.indexOf(obs), 1);
+    callbacks.doRenderObservations();
+    showToast(t('registration.save_failed'), { raw: true });
+    return;
+  }
   callbacks.doRenderObservations();
-  callbacks.saveState();
+  try { localStorage.setItem('activityShortcutUsed_v1', '1'); } catch { /* Valgfri veiledningsmarkør. */ }
 
   const artNavnToast = speciesDisplayName(state.selectedSpecies);
 
@@ -310,12 +331,6 @@ export function commitObservation(state, dom, callbacks) {
   state.activeIndex = -1;
   callbacks.renderResults();
 
-  // Ved sjeldent funn dekker den store feiringsbanneren («Sjeldent funn: X!»)
-  // allerede både registrerings-bekreftelsen og sjeldenheten — den vanlige
-  // toasten ville bare krasjet visuelt med den (begge sentrert på skjermen).
-  if (!celebratedRareFind) {
-    showToast(artNavnToast);
-  }
   dom.input.focus();
   dom.input.select();
   dom.input.classList.remove('focus-flash');
@@ -323,6 +338,47 @@ export function commitObservation(state, dom, callbacks) {
   dom.input.classList.add('focus-flash');
 
   callbacks.updateSectionStates();
+
+  const etterLagring = utkastSignatur(state, dom);
+  if (obs.rarityWarning) {
+    try { celebrateRareFind(obs.species.taxonName); } catch { /* Feiring er kosmetisk. */ }
+  }
+  showToast(t('registration.added', {
+    count: count == null ? '' : `${count} `,
+    art: artNavnToast,
+    activity: activity ? activityDisplayName(activity) : t('index.common.not_specified'),
+  }), {
+    raw: true,
+    borderColor: 'var(--color-success)',
+    duration: 2500,
+    onUndo: function angreRegistrering() {
+      if (callbacks.hentListeKontekst?.() !== listeKontekst || callbacks.sendingPagar?.()) return;
+      const index = state.observations.findIndex(o => o === obs || (obs.obsId && o.obsId === obs.obsId));
+      if (index < 0 || state.observations[index].sentTs) return;
+      const gjenopprett = utkastSignatur(state, dom) === etterLagring;
+      const [fjernet] = state.observations.splice(index, 1);
+      if (callbacks.saveState() === false) {
+        state.observations.splice(index, 0, fjernet);
+        callbacks.doRenderObservations();
+        showToast(t('registration.undo_failed'), { raw: true, duration: 2500, onUndo: angreRegistrering });
+        return;
+      }
+      callbacks.doRenderObservations();
+      // Sletting av siste innhentede funn kan ha åpnet privatlista i saveState.
+      if (gjenopprett && callbacks.hentListeKontekst?.() === listeKontekst) {
+        utkast.forEach(({ el, value, checked }) => {
+          el.value = value;
+          if (checked !== undefined) el.checked = checked;
+        });
+        state.selectedSpecies = obs.species;
+        dom.input.dataset.pendingClear = 'false';
+        dom.input.classList.add('species-selected');
+        document.dispatchEvent(new CustomEvent('obs:utkast-gjenopprettet'));
+        callbacks.updateSectionStates();
+      }
+      showToast(t('registration.undone', { art: artNavnToast }), { raw: true });
+    },
+  });
 }
 
 /**
@@ -390,11 +446,13 @@ export function renderActivityPills(dom, commitFn) {
     const short = (p.short || '').trim();
     const display = short || translatedLabel;
 
-    const pill = document.createElement('div');
+    const pill = document.createElement('button');
+    pill.type = 'button';
     pill.className = 'activity-pill';
     pill.textContent = display;
     if (display !== translatedLabel) pill.title = translatedLabel; // fullt navn ved forkortelse
-    pill.role = 'button';
+    pill.setAttribute('aria-label', t('registration.activity_button', { activity: translatedLabel }));
+    pill.disabled = dom.activitySelect?.disabled ?? true;
     pill.addEventListener('click', () => {
       // Ignorer klikk dersom brukeren dro linjen for å scrolle
       if (dom.activityPillsEl.dataset.isDragging === 'true') {
