@@ -118,7 +118,13 @@ CC BY 4.0), med alle offisielle navn som vann, topper, myrer og støler.
 - Offline: nedlasting av offline-område tar også med stedsnavnene i området (IndexedDB),
   så forslaget virker uten nett
 - Forslaget skal aldri fylles inn stille. Brukeren velger det selv
-- Påbegynt 2026-11-23 av subagent i egen worktree. **Status 25.11.2026:** branch `feature/stedsnavn-forslag` (`.claude/worktrees/agent-a6cb06f462185286f`) har 37 endrede filer, ucommittet og utestet, basert på v1.65.0. Må flettes med v1.65.1–1.65.3 (kart fra lokal base) før videre arbeid.
+- Påbegynt 2026-11-23 av subagent (gren `feature/stedsnavn-forslag`, `~/git/enkel-ao-stedsnavn`,
+  basert på v1.65.0, aldri committet eller testet). **Status 04.12.2026:** nett-delen er
+  flyttet over på dagens main som PoC på grenen `feature/stedsnavn-poc`
+  (`~/git/enkel-ao-stedsnavn-poc`, pushet, ikke deployet). Forslag i både ➕-dialogen og ved
+  nål på kartet, målt mot ekte data. Analyse, målinger, offline-plan og åpne spørsmål:
+  `docs/stedsnavn-forslag.md` på den grenen. Offline (steg 2) gjenstår, og krever
+  IndexedDB-versjon 2. Den gamle grenen er nå bare kilde for offline-delen
 
 ## ~~47. Felt/Etterreg-pillen, nettverkspillen og KJ-sirkelen tar for mye vertikal plass i toppraden (Kjetil, 2026-11-20)~~ ✅
 
