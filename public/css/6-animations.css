@@ -197,3 +197,16 @@
   animation: none;
   transition: width 0.3s ease;
 }
+
+/* =========================================================================
+   AKTIVITETS-HURTIGKNAPPER: RISTING I OMSORTERINGSMODUS (iPad-stil)
+   ========================================================================= */
+
+@keyframes activity-pill-jiggle {
+  0% {
+    transform: rotate(-1.5deg) translateY(-0.5px);
+  }
+  100% {
+    transform: rotate(1.5deg) translateY(0.5px);
+  }
+}

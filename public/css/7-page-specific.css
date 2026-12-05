@@ -277,18 +277,28 @@
   -webkit-overflow-scrolling: touch;
   gap: 10px;
   margin-bottom: 12px;
-  margin-top: 6px;
-  padding-bottom: 4px;
+  margin-top: 3px;
+  padding-top: 3px;
+  padding-bottom: 5px;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
   touch-action: pan-x pan-y;
   cursor: grab;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .activity-pills.is-dragging-scroll {
   cursor: grabbing;
   scroll-behavior: auto;
+}
+
+.activity-pills.is-reordering {
+  touch-action: none;
+  background: rgba(59, 130, 246, 0.08);
+  outline: 1.5px dashed rgba(59, 130, 246, 0.55);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
 }
 
 .activity-pills::-webkit-scrollbar {
@@ -393,6 +403,45 @@
   border-color: #22c55e;
   background: rgba(34, 197, 94, 0.15);
   color: #4ade80;
+}
+
+.activity-pills.is-reordering .activity-pill {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transform-origin: center center;
+  animation: activity-pill-jiggle 0.25s ease-in-out infinite alternate;
+}
+
+.activity-pills.is-reordering .activity-pill:nth-child(even) {
+  animation-delay: -0.12s;
+  animation-direction: alternate-reverse;
+}
+
+.activity-pills.is-reordering .activity-pill.is-reordering-drag {
+  animation: none;
+  transform: none;
+  opacity: 0.25;
+  border-style: dashed !important;
+  box-shadow: none;
+}
+
+.activity-pill-floating {
+  animation: none !important;
+  transform: scale(1.07);
+  border-style: solid !important;
+  border-color: var(--accent, #3b82f6) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  opacity: 0.96;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  will-change: left, top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-pills.is-reordering .activity-pill {
+    animation: none;
+    border-style: dashed;
+  }
 }
 
 .activity-search-wrap {
@@ -2326,6 +2375,19 @@ body.theme-light .activity-pill.last-used {
   color: #16a34a !important;
 }
 
+body.theme-light .activity-pills.is-reordering {
+  background: rgba(37, 99, 235, 0.05);
+  outline-color: rgba(37, 99, 235, 0.5);
+}
+
+body.theme-light .activity-pills.is-reordering .activity-pill.is-reordering-drag {
+  box-shadow: none;
+}
+
+body.theme-light .activity-pill-floating {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+}
+
 body.theme-light .mode-pill.field-mode {
   color: #16a34a !important;
   background: rgba(22, 163, 74, 0.08) !important;
@@ -2665,6 +2727,20 @@ body.theme-clean .activity-pill.last-used {
   border-color: #111111 !important;
   background: rgba(0, 0, 0, 0.05) !important;
   color: #111111 !important;
+}
+
+body.theme-clean .activity-pills.is-reordering {
+  background: rgba(0, 0, 0, 0.04);
+  outline-color: rgba(0, 0, 0, 0.45);
+}
+
+body.theme-clean .activity-pills.is-reordering .activity-pill.is-reordering-drag {
+  border-color: #111111 !important;
+}
+
+body.theme-clean .activity-pill-floating {
+  border-color: #111111 !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
 body.theme-clean input[type="text"].species-selected {

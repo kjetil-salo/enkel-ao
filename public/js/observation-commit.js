@@ -10,6 +10,7 @@ import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visit
 import { celebrateRareFind } from './celebrate.js';
 import { lagretProsjekt } from './project-picker.js?v=v1.72.2';
 import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.72.2';
+import { initPillSortering } from './pill-sortering.js';
 
 /**
  * Rund et tidspunkt til nærmeste 5 minutter (sekunder nulles). Ville det
@@ -396,7 +397,7 @@ export function setupPillsDragToScroll(el) {
 
   // Klikk og dra med musa (drag-to-scroll)
   el.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || el.dataset.reordering === 'true') return;
     isDown = true;
     hasDragged = false;
     el.dataset.isDragging = 'false';
@@ -407,6 +408,11 @@ export function setupPillsDragToScroll(el) {
 
   window.addEventListener('mousemove', (e) => {
     if (!isDown) return;
+    if (el.dataset.reordering === 'true') {
+      isDown = false;
+      el.classList.remove('is-dragging-scroll');
+      return;
+    }
     const x = e.pageX - el.offsetLeft;
     const walk = x - startX;
     if (Math.abs(walk) > 5) {
@@ -440,6 +446,11 @@ export function renderActivityPills(dom, commitFn) {
   if (!dom.activityPillsEl) return;
   setupPillsDragToScroll(dom.activityPillsEl);
   initRullehint(dom.activityPillsEl);
+  initPillSortering(dom.activityPillsEl, {
+    onOrderChanged: () => oppdaterRullehint(dom.activityPillsEl),
+  });
+  dom.activityPillsEl.dataset.reordering = 'false';
+  dom.activityPillsEl.classList.remove('is-reordering');
   dom.activityPillsEl.innerHTML = '';
 
   getActivePills().forEach(p => {
@@ -451,13 +462,16 @@ export function renderActivityPills(dom, commitFn) {
     const pill = document.createElement('button');
     pill.type = 'button';
     pill.className = 'activity-pill';
+    pill.dataset.pillLabel = label ?? '';
+    pill.dataset.pillValue = p.value ?? '';
+    if (short) pill.dataset.pillShort = short;
     pill.textContent = display;
     if (display !== translatedLabel) pill.title = translatedLabel; // fullt navn ved forkortelse
     pill.setAttribute('aria-label', t('registration.activity_button', { activity: translatedLabel }));
     pill.disabled = dom.activitySelect?.disabled ?? true;
     pill.addEventListener('click', () => {
-      // Ignorer klikk dersom brukeren dro linjen for å scrolle
-      if (dom.activityPillsEl.dataset.isDragging === 'true') {
+      // Ignorer klikk dersom brukeren dro linjen for å scrolle eller er i omsorteringsmodus
+      if (dom.activityPillsEl.dataset.isDragging === 'true' || dom.activityPillsEl.dataset.reordering === 'true') {
         return;
       }
       if (dom.activitySelect) {
