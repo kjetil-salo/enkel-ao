@@ -10,7 +10,7 @@
  * (`activityPills_v1`).
  */
 
-import { saveActivityPills } from './storage.js';
+import { saveActivityPills } from './storage.js?v=v1.72.2';
 
 export const LANG_TRYKK_MS = 450;
 export const BEVEGELSE_TERSKEL_PX = 8;
@@ -429,7 +429,11 @@ export function initPillSortering(container, opts = {}) {
     startTrykk(pill, touch.clientX, touch.clientY, 'touch');
   }, { passive: false });
 
-  window.addEventListener('touchmove', (e) => {
+  // Lytteren sitter på feltet, ikke på window: en ikke-passiv touchmove på
+  // window tvinger nettleseren til å vente på JS før HVER siderulling på
+  // mobil. Touch-hendelser går uansett til elementet berøringen startet på,
+  // og både langt trykk og dra starter alltid inne i feltet.
+  container.addEventListener('touchmove', (e) => {
     if (e.touches.length !== 1) return;
     const touch = e.touches[0];
 

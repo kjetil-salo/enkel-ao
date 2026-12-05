@@ -126,7 +126,7 @@ describe('pill-sortering (langt trykk i iPad-stil)', () => {
 
     // Bevegelse > terskel før langt trykk avbryter timeren (lar rulling passere)
     dispatchTouch(firstPill, 'touchstart', 30, 30);
-    dispatchTouch(window, 'touchmove', 50, 30);
+    dispatchTouch(firstPill, 'touchmove', 50, 30);
     vi.advanceTimersByTime(LANG_TRYKK_MS + 50);
     dispatchTouch(window, 'touchend', 50, 30);
 
@@ -182,9 +182,9 @@ describe('pill-sortering (langt trykk i iPad-stil)', () => {
     expect(pills[0].classList.contains('is-reordering-drag')).toBe(true);
 
     // Dra første knapp forbi andre og tredje knapp (midtpunkt ~160 og ~270)
-    dispatchTouch(window, 'touchmove', 175, 30);
+    dispatchTouch(container, 'touchmove', 175, 30);
     mockPillRects(container, [100, 100, 100]);
-    dispatchTouch(window, 'touchmove', 280, 30);
+    dispatchTouch(container, 'touchmove', 280, 30);
     dispatchTouch(window, 'touchend', 280, 30);
 
     const nyRekkefolge = loadActivityPills();
@@ -291,7 +291,7 @@ describe('pill-sortering (langt trykk i iPad-stil)', () => {
     expect(klon.style.left).toBe('0px');
 
     // Flytt fingeren 170 px til høyre — kopien skal følge fingeren og naboen skal gli mykt
-    dispatchTouch(window, 'touchmove', 210, 38);
+    dispatchTouch(pills[0], 'touchmove', 210, 38);
     expect(klon.style.left).toBe('170px');
     expect(klon.style.top).toBe('18px');
     expect(animateMock).toHaveBeenCalled();
