@@ -113,6 +113,19 @@ activityPillCount = "4"
 }
 ```
 
+### Omsortering med langt trykk (v1.73.0)
+
+`public/js/pill-sortering.js` (PR #22 fra Espen). Langt trykk (450 ms) på en knapp i
+registreringen gir ristemodus. Knappene dras til ny plass, og rekkefølgen lagres i
+`activityPills_v1` via `saveActivityPills()`. Trykk utenfor feltet eller Escape låser dem.
+- I ristemodus registrerer et trykk ingen funn (`data-reordering` sjekkes i klikklytteren)
+- Rekkefølgen leses fra `data-pill-label/value/short` på knappene, ikke fra teksten.
+  Da lagres det kanoniske bokmålsnavnet også når appen vises på nynorsk
+- `touchmove`-lytteren sitter på feltet, ikke på `window`. En ikke-passiv lytter på
+  `window` ville gjort hver siderulling på mobil avhengig av JS
+- Importeres uten `?v=` fra `observation-commit.js`. Med `?v=` fikk enhetstesten to
+  modulinstanser, og lytterne ble koblet på to ganger
+
 ### Endrede Filer
 
 **Backend/Storage:**
@@ -149,6 +162,5 @@ npm test -- activity-pills.spec.ts
 
 **Mulige tillegg:**
 - Presets (f.eks. "Sommer", "Vinter", "Sjø")
-- Drag-and-drop for å endre rekkefølge
 - Automatisk bytte basert på måned/lokasjon
 - Import/eksport av konfigurasjoner
