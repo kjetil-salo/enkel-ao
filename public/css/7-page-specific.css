@@ -1142,6 +1142,25 @@ body.theme-light #search:disabled::placeholder {
         font-size: 16px;
       }
 
+      /* Samme iOS-fallgruve i «Rediger observasjon»: dato- og klokkeslettfeltene
+         stakk ut over kanten av kortet, og Fra overlappet Til (feltmålt
+         05.12.2026). Boksen styles inline, så her trengs bare selve rettelsen. */
+      #observation-edit-modal input[type="date"],
+      #observation-edit-modal input[type="time"] {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+      }
+
+      #observation-edit-modal input[type="date"]::-webkit-date-and-time-value,
+      #observation-edit-modal input[type="time"]::-webkit-date-and-time-value {
+        text-align: left;
+      }
+
       /* iOS sentrerer ikke innholdet i date/time når appearance er fjernet */
       .datetime-field input[type="date"]::-webkit-date-and-time-value {
         text-align: left;

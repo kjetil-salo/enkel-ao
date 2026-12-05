@@ -555,6 +555,11 @@ Pure ES6 modules with no framework:
   - **Full funksjonell beskrivelse:** `docs/offline-kart-og-nettverksmodus.md`. Fire
     designvalg er merket uavklart der (zoom-nivåene, hva opportunistisk lagring er ment å
     være, og om noe er halvferdig) — de bør fylles ut av den som tok dem
+- `modal-tastatur.js` — holder feltet og Lagre synlig over skjermtastaturet i modalene
+  (v1.73.1). iOS krymper ikke layout-viewporten, så `inset:0`-modaler havnet under
+  tastaturet og verktøylinja i iOS 26. Fester modalen til `visualViewport` mens
+  tastaturet er oppe og setter de opprinnelige inline-verdiene tilbake etterpå. Finner
+  modalen generisk (heldekkende `position:fixed`-forelder). Se `docs/modal-tastatur-ios.md`
 - `header-plass.js` — trinnvis komprimering av toppraden når den ikke får plass
   - CSS kan ikke svare på «får dette plass?». Container queries måler containerens bredde,
     ikke hva innholdet trenger, så et fast breakpoint må gjette — og gjettet feil: på en
