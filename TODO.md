@@ -63,6 +63,29 @@ Tema 3 og 5 legges bort inntil videre.
   fagspråk men en standard de fleste aldri endrer. Mange tekster (aria, title, nn,
   offline-toasts) for liten gevinst. Tas opp igjen hvis noen faktisk spør
 
+## 53. VENTER: ➕ «legg til glemt art» på et besøk i «Tidligere sendt» (Kjetil, 2026-12-06)
+
+Utgangspunkt: en glemt art på Floni dagen etter. Lista var sendt og tømt, så ↩
+«tilbake til besøket» finnes ikke lenger. I dag må man inn i etterregistrering og
+bygge besøket opp igjen for hånd (dato, lokalitet, tidsrom).
+
+**Besluttet å vente:** gevinsten er noen få trykk, og glemte arter er sjeldne.
+Estimert ca. en halv dag uten medobservatører og ca. en dag med.
+
+**Tas opp igjen hvis** ett av disse slår til:
+- Det skjer ofte, for Kjetil eller andre som melder om det
+- Den glemte arten hører til besøk med medobservatører som må legges inn på nytt
+- Folk velger feil lokalitet eller dato når de etterregistrerer
+
+**Skisse hvis den bygges** (minor-versjon):
+- ➕ på lokalitetsoverskriften i gruppa (dato → lokalitet) på `sendt.html`, ikke per funn
+- Sender til hovedsiden i etterregistrering med dato, lokalitet (`siteId`) og besøkets
+  tidsrom (første–siste funn) ferdig satt. Gjenbruk ↩-mekanismen, ingen ny
+  registreringsflyt og ingen ny AO-skrivevei. Det som settes skal synes
+  (`#loc-pinned-visit`)
+- Medobservatører krever et ekstra kall til `ao-sighting-details`. Aktivitet og prosjekt
+  arves ikke
+
 ## 50. SNART: nyhet om push-varsler, med lenke til varselsiden (Kjetil, 2026-11-26)
 
 Push er en kanal til å «prikke folk på skulderen» når de har glemt appen. Det
