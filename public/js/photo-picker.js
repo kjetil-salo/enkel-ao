@@ -7,6 +7,7 @@
 // Versjonert: bilde-rediger-modal.js er ny, og drar i sin tur inn bilde-editor.js.
 // Se «Versjonering» i CLAUDE.md — en stale kopi her ville tatt hele velgeren.
 import { apneBildeRedigering } from './bilde-rediger-modal.js?v=v1.74.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 const MAX_SIDE = 1600;
 
@@ -91,7 +92,7 @@ export function initPhotoPicker(els, isActive, onChange) {
       show(dataUrl);
     } catch (e) {
       console.warn('Kunne ikke lese bildet', e);
-      alert('Kunne ikke lese bildet — prøv et annet.');
+      alert(t('photo_picker.read_error'));
     }
   }
 
@@ -145,8 +146,8 @@ export function initPhotoPicker(els, isActive, onChange) {
         items = await navigator.clipboard.read();
       } catch (e) {
         console.warn('navigator.clipboard.read() feilet:', e.name, e.message);
-        const arsak = e.name === 'NotAllowedError' ? 'tillatelse nektet' : e.name || 'ukjent feil';
-        alert(`Fikk ikke tilgang til utklippstavla (${arsak}) — velg bildet fra fil i stedet.`);
+        const arsak = e.name === 'NotAllowedError' ? 'NotAllowedError' : (e.name || t('photo_picker.unknown_error'));
+        alert(t('photo_picker.clipboard_denied', { reason: arsak }));
         return;
       }
 
@@ -162,12 +163,12 @@ export function initPhotoPicker(els, isActive, onChange) {
           return;
         } catch (e) {
           console.warn('Fant bilde-type på utklippstavla, men klarte ikke hente den:', type, e.name, e.message);
-          alert(`Fant et bilde på utklippstavla, men klarte ikke hente det (${e.name || 'ukjent feil'}) — velg bildet fra fil i stedet.`);
+          alert(t('photo_picker.clipboard_read_failed', { reason: e.name || t('photo_picker.unknown_error') }));
           return;
         }
       }
       console.warn('Utklippstavla hadde ingen elementer med bilde-type');
-      alert('Fant ikke noe bilde på utklippstavla — velg bildet fra fil i stedet.');
+      alert(t('photo_picker.clipboard_empty'));
     });
   }
 
@@ -196,7 +197,7 @@ export function initPhotoPicker(els, isActive, onChange) {
       if (fil) {
         handlePickedFile(fil);
       } else {
-        alert('Det du slapp var ikke et bilde — prøv en JPEG eller PNG.');
+        alert(t('photo_picker.not_an_image'));
       }
     });
   }

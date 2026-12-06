@@ -391,11 +391,11 @@ function hentFlisVarselEl() {
   // og varselet følger koden som vet når det trengs.
   el.innerHTML = `
     <div class="tomt-kart-varsel-ikon" aria-hidden="true">🗺️</div>
-    <h2 class="tomt-kart-varsel-tittel">Ingen kartbakgrunn her</h2>
+    <h2 class="tomt-kart-varsel-tittel">${t('map.empty_title')}</h2>
     <p class="tomt-kart-varsel-tekst" id="tomt-kart-varsel-tekst"></p>
     <div class="tomt-kart-varsel-knapper">
-      <button type="button" id="tomt-kart-varsel-online-btn">Bytt til Online</button>
-      <button type="button" id="tomt-kart-varsel-lukk-btn">Lukk</button>
+      <button type="button" id="tomt-kart-varsel-online-btn">${t('map.empty_switch_online')}</button>
+      <button type="button" id="tomt-kart-varsel-lukk-btn">${t('common.close')}</button>
     </div>`;
   kartEl.appendChild(el);
   el.querySelector('#tomt-kart-varsel-lukk-btn').addEventListener('click', () => {
@@ -425,14 +425,10 @@ function oppdaterTomtKartVarsel() {
   const tekst = el.querySelector('#tomt-kart-varsel-tekst');
   const onlineBtn = el.querySelector('#tomt-kart-varsel-online-btn');
   if (mode === 'offline') {
-    tekst.textContent =
-      'Appen står i Offline-modus, og dette området er ikke lastet ned. '
-      + 'Lokalitetene vises fortsatt, men kartbakgrunnen finnes bare for områder du har lastet ned på forhånd.';
+    tekst.textContent = t('map.empty_offline_msg');
     onlineBtn.style.display = '';
   } else {
-    tekst.textContent =
-      'Kartflisene kunne ikke hentes — mest sannsynlig ingen dekning her. '
-      + 'Lokalitetene vises fortsatt. Last ned området på forhånd neste gang du har nett.';
+    tekst.textContent = t('map.empty_no_signal_msg');
     onlineBtn.style.display = 'none';
   }
   el.style.display = '';
@@ -954,8 +950,8 @@ function updateUserPositionOnMap({ lat, lon, accuracy }) {
 
   userLocationPane.style.display = '';
 
-  let popupContent = '<strong>📍 Din posisjon</strong>';
-  if (accuracy) popupContent += `<br>Nøyaktighet: ±${Math.round(accuracy)} m`;
+  let popupContent = `<strong>${t('map.your_position')}</strong>`;
+  if (accuracy) popupContent += `<br>${t('map.accuracy', { m: Math.round(accuracy) })}`;
 
   if (!userMarker) {
     userMarker = L.circleMarker([lat, lon], {
@@ -1024,7 +1020,7 @@ function recenterToGps() {
   if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
     if (btn) btn.classList.remove('is-locating');
     if (missingLocationBanner) {
-      missingLocationBanner.textContent = 'Geolokasjon støttes ikke på denne enheten';
+      missingLocationBanner.textContent = t('map.geo_unsupported');
       missingLocationBanner.style.display = 'block';
       updateBannerAndOfflinePanelLayout();
     }
@@ -1262,7 +1258,7 @@ function renderSites(sitesToRender, { fitToBounds = false } = {}) {
         markerColor = 'green'; polygonColor = '#22c55e';
       }
 
-      const siteName = site.name || 'Ukjent lokalitet';
+      const siteName = site.name || t('map.unknown_site');
       // Navnene velges av AO-brukerne selv, og Leaflet setter popup og tooltip
       // som HTML. Uescapet ødela et «"» i navnet knappen under, og «<» ble tolket.
       const navnHtml = escapeHtml(siteName);
@@ -1274,7 +1270,7 @@ function renderSites(sitesToRender, { fitToBounds = false } = {}) {
 
       const siteIdStr = site.id != null ? String(site.id) : '';
       let popupHtml = `<strong>${displayName}</strong>`;
-      if (distStr) popupHtml += `<br>Avstand: ${distStr}`;
+      if (distStr) popupHtml += `<br>${t('map.distance', { dist: distStr })}`;
       popupHtml += `<br><br><button onclick="selectLocation(${escapeHtml(JSON.stringify(siteName))}, ${escapeHtml(JSON.stringify(siteIdStr))})">${t('map.site.select_button')}</button>`;
 
       const siteShapeLayers = [];
@@ -1576,7 +1572,7 @@ function addNewSiteMarker(name, lat, lon, siteId) {
   if (!visNavn(visning)) marker.closeTooltip();
   marker.on('add', () => { if (!visNavn(visning)) marker.closeTooltip(); });
   labelMarkers.push(marker);
-  marker.bindPopup(`<strong>★ ${escapeHtml(name)}</strong><br><em>Nettopp opprettet</em>`);
+  marker.bindPopup(`<strong>★ ${escapeHtml(name)}</strong><br><em>${t('map.just_created')}</em>`);
 }
 
 if (fab) fab.addEventListener('click', enterPinDropMode);
@@ -1585,14 +1581,14 @@ if (panelCancelBtn) panelCancelBtn.addEventListener('click', exitPinDropMode);
 if (accuracySelect) accuracySelect.addEventListener('change', () => { if (dropMarker) updateAccuracyCircle(dropMarker.getLatLng()); });
 if (createBtn) createBtn.addEventListener('click', async () => {
   const name = nameInput.value.trim();
-  if (!name) { showPanelStatus('Skriv inn et lokalitetsnavn', true); return; }
-  if (!dropMarker) { showPanelStatus('Ingen posisjon valgt', true); return; }
+  if (!name) { showPanelStatus(t('location.create_enter_name'), true); return; }
+  if (!dropMarker) { showPanelStatus(t('map.create_no_position'), true); return; }
   const latlng = dropMarker.getLatLng();
-  createBtn.disabled = true; showPanelStatus('Logger inn på AO...', false);
+  createBtn.disabled = true; showPanelStatus(t('location.create_logging_in'), false);
 
   try {
     const loggedIn = await ensureAoTokens();
-    if (!loggedIn) { showPanelStatus('Innlogging feilet.', true); createBtn.disabled = false; return; }
+    if (!loggedIn) { showPanelStatus(t('map.create_login_failed'), true); createBtn.disabled = false; return; }
     showPanelStatus(t('map.create_site.creating'), false);
     const result = await createAoSite(name, latlng.lat, latlng.lng, parseInt(accuracySelect.value));
     if (result.success) {
@@ -1604,11 +1600,11 @@ if (createBtn) createBtn.addEventListener('click', async () => {
       saveOpportunisticOfflineLocations([{ id: result.siteId > 0 ? result.siteId : undefined, name, lat: latlng.lat, lon: latlng.lng, isMine: true, isPrivate: true }]).catch(() => {});
       setTimeout(() => selectLocation(name, result.siteId > 0 ? result.siteId : null), 1500);
     } else {
-      showPanelStatus(result.message || result.error || 'Ukjent feil', true);
+      showPanelStatus(result.message || result.error || t('location.create_unknown_error'), true);
       createBtn.disabled = false;
     }
   } catch (e) {
-    showPanelStatus('Nettverksfeil: ' + e.message, true); createBtn.disabled = false;
+    showPanelStatus(t('location.create_network_error', { msg: e.message }), true); createBtn.disabled = false;
   }
 });
 
@@ -1949,7 +1945,7 @@ function enterOfflineSelectMode() {
   userHasMovedMap = true;
   startViewGuardUntil = 0;
 
-  if (toggleOfflineBtn) toggleOfflineBtn.textContent = '✕ Lukk områdevalg';
+  if (toggleOfflineBtn) toggleOfflineBtn.textContent = t('map.offline_close_select');
   if (offlineAreasListBtn) offlineAreasListBtn.style.display = 'flex';
   if (toggleOfflineMarkersBtn) { toggleOfflineMarkersBtn.style.display = 'flex'; toggleOfflineMarkersBtn.textContent = offlineMarkersBtnText(showOfflineMarkers); }
   if (offlinePanel) offlinePanel.style.display = 'block';
@@ -1996,7 +1992,7 @@ function enterOfflineSelectMode() {
 function exitOfflineSelectMode() {
   stopMapBoxDrag(); offlineSelectMode = false;
   if (!showOfflineMarkers) updateOfflineMarkersVisibility(true);
-  if (toggleOfflineBtn) toggleOfflineBtn.textContent = '📦 Offline-område';
+  if (toggleOfflineBtn) toggleOfflineBtn.textContent = t('map.offline_open_btn');
   if (offlineAreasListBtn) offlineAreasListBtn.style.display = 'none';
   if (toggleOfflineMarkersBtn) toggleOfflineMarkersBtn.style.display = isOfflineMode() ? 'flex' : 'none';
   if (offlinePanel) offlinePanel.style.display = 'none';
@@ -2060,7 +2056,7 @@ function updateDownloadButtonOfflineState() {
   const checkBtnEl = offlineCheckMarker?.getElement()?.querySelector('.offline-check-btn');
   if (checkBtnEl) {
     checkBtnEl.classList.toggle('is-offline-blocked', blocked);
-    checkBtnEl.title = blocked ? OFFLINE_DOWNLOAD_BLOCKED_MESSAGE : 'Last ned dette området';
+    checkBtnEl.title = blocked ? OFFLINE_DOWNLOAD_BLOCKED_MESSAGE : t('map.offline_download_this');
   }
 }
 updateDownloadButtonOfflineState();
@@ -2094,7 +2090,7 @@ async function startOfflineAreaDownload() {
       sitesAlreadyDownloaded = existingOfflineSites.length > 0;
       let pubCount = 0, privCount = 0;
       existingOfflineSites.forEach((s) => { if (isPrivateSite(s) || s.isMine) privCount++; else pubCount++; });
-      savedInfo = { publicCount: pubCount, privateCount: privCount, name: 'Nedlastet område' };
+      savedInfo = { publicCount: pubCount, privateCount: privCount, name: t('map.offline_downloaded_area') };
     } else {
       let isLoggedIn = hasActiveAoLogin();
       let fetchedSites = [];
@@ -2176,7 +2172,7 @@ async function startOfflineAreaDownload() {
     if (checkBtnEl) checkBtnEl.disabled = false;
     if (downloadOfflineBtn) {
       downloadOfflineBtn.disabled = false;
-      downloadOfflineBtn.textContent = 'Last ned område for offline-bruk';
+      downloadOfflineBtn.textContent = t('map.offline_download_btn');
     }
   }
 }
@@ -2197,12 +2193,12 @@ function escapeHtml(str) {
 
 async function renderDownloadedAreasList() {
   if (!downloadedAreasListEl) return;
-  downloadedAreasListEl.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b;font-size:14px;">Laster nedlastede områder …</div>';
+  downloadedAreasListEl.innerHTML = `<div style="padding:14px;text-align:center;color:#64748b;font-size:14px;">${t('map.areas_loading')}</div>`;
 
   try {
     const areas = await getOfflineAreas();
     if (!areas || areas.length === 0) {
-      downloadedAreasListEl.innerHTML = '<div style="padding:24px 12px;text-align:center;color:#64748b;font-size:14px;">Ingen nedlastede områder ennå.</div>';
+      downloadedAreasListEl.innerHTML = `<div style="padding:24px 12px;text-align:center;color:#64748b;font-size:14px;">${t('map.areas_empty')}</div>`;
       return;
     }
 
@@ -2215,16 +2211,16 @@ async function renderDownloadedAreasList() {
       const { widthM, heightM } = getBoundsDimensionsMeters(area.bounds || {});
       const dimStr = `${formatKm(widthM)} × ${formatKm(heightM)} km`;
       const count = area.totalCount != null ? area.totalCount : ((area.publicCount || 0) + (area.privateCount || 0));
-      const areaName = area.name || 'Nedlastet område';
+      const areaName = area.name || t('map.offline_downloaded_area');
 
       const infoWrap = document.createElement('div');
       infoWrap.style.cssText = 'flex:1;cursor:pointer;min-width:0;';
       infoWrap.setAttribute('role', 'button');
       infoWrap.setAttribute('tabindex', '0');
-      infoWrap.setAttribute('title', 'Sentrer og juster kartet til dette området');
+      infoWrap.setAttribute('title', t('map.areas_center_title'));
       infoWrap.innerHTML = `
         <div style="font-weight:700;font-size:15px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(areaName)}</div>
-        <div style="font-size:12px;color:#64748b;margin-top:2px;">ca. ${count} lokaliteter • ${dimStr}</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px;">${t('map.areas_sites_count', { count, dim: dimStr })}</div>
       `;
 
       // Eit trykk på eit område sentrerer og justerer zoom for dette området
@@ -2239,8 +2235,8 @@ async function renderDownloadedAreasList() {
       // Eit trykk på søppelbøtteikon til høgre for området slettar området frå lokal cache/offline område
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
-      deleteBtn.setAttribute('aria-label', `Slett ${areaName}`);
-      deleteBtn.setAttribute('title', `Slett ${areaName}`);
+      deleteBtn.setAttribute('aria-label', t('map.areas_delete_aria', { name: areaName }));
+      deleteBtn.setAttribute('title', t('map.areas_delete_aria', { name: areaName }));
       deleteBtn.style.cssText = 'width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#fee2e2;color:#dc2626;border:1px solid #fecaca;border-radius:6px;cursor:pointer;font-size:16px;flex-shrink:0;';
       deleteBtn.innerHTML = '🗑️';
 
@@ -2265,7 +2261,7 @@ async function renderDownloadedAreasList() {
       downloadedAreasListEl.appendChild(itemEl);
     });
   } catch (err) {
-    downloadedAreasListEl.innerHTML = '<div style="padding:14px;text-align:center;color:#dc2626;font-size:13px;">Kunne ikke laste nedlastede områder.</div>';
+    downloadedAreasListEl.innerHTML = `<div style="padding:14px;text-align:center;color:#dc2626;font-size:13px;">${t('map.areas_load_error')}</div>`;
   }
 }
 
@@ -2317,10 +2313,11 @@ async function refreshMapOfflineStorageStats() {
   if (!mapStorageStatsEl) return;
   try {
     const stats = await getOfflineStorageStats();
-    const areaPart = stats.areasCount > 0 ? ` (${stats.areasCount} område${stats.areasCount === 1 ? '' : 'r'})` : '';
-    mapStorageStatsEl.textContent = `Lagret lokalt: ca. ${stats.locationsCount} lokaliteter${areaPart} og ${stats.tilesCount} kartfliser.`;
+    const areaOrd = stats.areasCount === 1 ? t('settings.storage.area_word_singular') : t('settings.storage.area_word_plural');
+    const areaPart = stats.areasCount > 0 ? t('settings.storage.area_part', { count: stats.areasCount, ord: areaOrd }) : '';
+    mapStorageStatsEl.textContent = t('settings.storage.stats', { n: stats.locationsCount, area: areaPart, tiles: stats.tilesCount });
   } catch {
-    mapStorageStatsEl.textContent = 'Lagret lokalt: 0 lokaliteter og 0 kartfliser.';
+    mapStorageStatsEl.textContent = t('settings.storage.stats_empty');
   }
 }
 
@@ -2329,7 +2326,7 @@ if (mapSyncOfflineBtn) {
     mapSyncOfflineBtn.disabled = true;
     if (mapClearOfflineBtn) mapClearOfflineBtn.disabled = true;
     if (mapStorageStatusEl) mapStorageStatusEl.style.display = 'none';
-    setTileDownloadProgressVisible(true, 'Synkroniserer lagrede offline-områder …');
+    setTileDownloadProgressVisible(true, t('map.storage_syncing'));
 
     try {
       const summary = await syncOfflineAreas({
@@ -2337,8 +2334,8 @@ if (mapSyncOfflineBtn) {
         getShowOthersPrivate: shouldShowOthersPrivateSites, getPrivateSitesCache: getCachedPrivateSites,
         tileUrlTemplate: KARTVERKET_TOPO_URL_TEMPLATE,
         onProgress: ({ areaIndex, totalAreas, phase, completedTiles, totalTiles }) => {
-          if (phase === 'locations') setTileDownloadProgressVisible(true, `Område ${areaIndex}/${totalAreas}: oppdaterer lokaliteter …`);
-          else setTileDownloadProgressVisible(true, `Område ${areaIndex}/${totalAreas}: kartfliser (${completedTiles}/${totalTiles}) …`);
+          if (phase === 'locations') setTileDownloadProgressVisible(true, t('map.storage_sync_sites', { i: areaIndex, total: totalAreas }));
+          else setTileDownloadProgressVisible(true, t('map.storage_sync_tiles', { i: areaIndex, total: totalAreas, done: completedTiles, totalTiles }));
         },
       });
 
@@ -2346,14 +2343,15 @@ if (mapSyncOfflineBtn) {
       await refreshMapOfflineStorageStats();
 
       if (summary.syncedAreas === 0) {
-        showMapOfflineStorageStatus('Ingen lagrede offline-områder ennå. Trykk «Last ned område for offline-bruk» over.', false);
+        showMapOfflineStorageStatus(t('map.storage_sync_none'), false);
       } else {
         const allOffline = await getAllOfflineLocations().catch(() => []);
         if (allOffline.length > 0) renderSites(allOffline, { fitToBounds: false });
-        showMapOfflineStorageStatus(`✅ Oppdaterte ${summary.syncedAreas} område${summary.syncedAreas === 1 ? '' : 'r'} (${summary.totalLocations} lokaliteter, ${summary.totalTilesCached} kartfliser).`, false);
+        const ord = summary.syncedAreas === 1 ? t('settings.storage.area_word_singular') : t('settings.storage.area_word_plural');
+        showMapOfflineStorageStatus(t('map.storage_sync_done', { n: summary.syncedAreas, ord, locations: summary.totalLocations, tiles: summary.totalTilesCached }), false);
       }
     } catch (err) {
-      showMapOfflineStorageStatus(`❌ Feil ved synkronisering: ${err.message || 'Ukjent feil'}`, true);
+      showMapOfflineStorageStatus(t('map.storage_sync_error', { msg: err.message || t('location.create_unknown_error') }), true);
     } finally {
       setTileDownloadProgressVisible(false); mapSyncOfflineBtn.disabled = false;
       if (mapClearOfflineBtn) mapClearOfflineBtn.disabled = false;
@@ -2371,10 +2369,10 @@ if (mapClearConfirmBtn) {
       await clearAllOfflineData();
       if (mapClearConfirmModal) mapClearConfirmModal.style.display = 'none';
       await refreshMapOfflineStorageStats();
-      showMapOfflineStorageStatus('✅ Alle nedlastede lokaliteter og kartfliser er slettet.', false);
+      showMapOfflineStorageStatus(t('map.storage_cleared'), false);
     } catch (err) {
       if (mapClearConfirmModal) mapClearConfirmModal.style.display = 'none';
-      showMapOfflineStorageStatus(`❌ Feil ved sletting: ${err.message || 'Ukjent feil'}`, true);
+      showMapOfflineStorageStatus(t('map.storage_clear_error', { msg: err.message || t('location.create_unknown_error') }), true);
     } finally { mapClearConfirmBtn.disabled = false; }
   });
 }

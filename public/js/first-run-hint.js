@@ -83,11 +83,11 @@ function showHint() {
   bubble.className = 'coachmark-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-modal', 'true');
-  bubble.setAttribute('aria-label', 'Slik kommer du i gang');
+  bubble.setAttribute('aria-label', t('first_run.aria'));
 
   const title = document.createElement('strong');
   title.className = 'coachmark-title';
-  title.textContent = '👋 Start her';
+  title.textContent = t('first_run.title');
 
   const body = document.createElement('p');
   body.className = 'coachmark-body';
@@ -108,14 +108,14 @@ function showHint() {
   more.style.marginTop = '6px';
   const moreLink = document.createElement('a');
   moreLink.href = 'help.html';
-  moreLink.textContent = '📖 Les mer om hvordan appen fungerer';
+  moreLink.textContent = t('first_run.more_link');
   moreLink.style.color = '#3b82f6';
   more.appendChild(moreLink);
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'coachmark-button';
-  button.textContent = 'Skjønner';
+  button.textContent = t('first_run.ok_btn');
 
   bubble.appendChild(title);
   bubble.appendChild(body);

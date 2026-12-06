@@ -1,6 +1,7 @@
 import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.74.0';
 import { activityBokmalName, activityDisplayName } from './storage.js';
 import { initCoObserverPicker } from './coobserver-picker.js';
+import { t } from './i18n.js?v=v1.74.0';
 
 // Ett handlingsvindu for et sted/dag eller sletting av ett eget funn.
 // Utvalget fryses ved åpning, og kall sendes sekvensielt uten automatisk retry.
@@ -11,42 +12,42 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
   dialog.setAttribute('aria-labelledby', 'gm-tittel');
   dialog.innerHTML = `
     <div class="modal-topp"><h2 id="gm-tittel"></h2>
-      <button type="button" class="lukk" id="gm-lukk" aria-label="Lukk">✕</button></div>
+      <button type="button" class="lukk" id="gm-lukk" aria-label="${t('common.close')}">✕</button></div>
     <p id="gm-utvalg" class="modal-funn"></p>
     <p id="gm-omfang" class="seksjon-info"></p>
     <div id="gm-valg" class="em-rad">
-      <label for="gm-handling">Hva vil du gjøre?</label>
+      <label for="gm-handling">${t('sendt_actions.what_to_do')}</label>
       <select id="gm-handling">
-        <option value="aktivitet">Endre aktivitet på mine funn</option>
-        <option value="tid">Sett tidsrom på mine funn</option>
-        <option value="medobs">Endre medobservatører på mine funn</option>
-        <option value="fjern">Fjern meg som observatør</option>
-        <option value="slett">Slett mine funn</option>
+        <option value="aktivitet">${t('sendt_actions.opt_activity')}</option>
+        <option value="tid">${t('sendt_actions.opt_time')}</option>
+        <option value="medobs">${t('sendt_actions.opt_medobs')}</option>
+        <option value="fjern">${t('sendt_actions.opt_remove')}</option>
+        <option value="slett">${t('sendt_actions.opt_delete')}</option>
       </select>
     </div>
     <div id="gm-aktivitet-felt" class="em-rad">
-      <label for="gm-aktivitet">Ny aktivitet</label><select id="gm-aktivitet"></select>
+      <label for="gm-aktivitet">${t('sendt_actions.new_activity')}</label><select id="gm-aktivitet"></select>
     </div>
     <div id="gm-tid-felt" class="em-rad-par" hidden>
-      <div class="em-rad"><label for="gm-fra">Fra kl.</label><input id="gm-fra" type="time" required></div>
-      <div class="em-rad"><label for="gm-til">Til kl.</label><input id="gm-til" type="time" required></div>
+      <div class="em-rad"><label for="gm-fra">${t('sendt_actions.time_from')}</label><input id="gm-fra" type="time" required></div>
+      <div class="em-rad"><label for="gm-til">${t('sendt_actions.time_to')}</label><input id="gm-til" type="time" required></div>
     </div>
     <div id="gm-medobs-felt" hidden>
       <div class="em-rad">
-        <label for="gm-medobs-modus">Hvordan?</label>
+        <label for="gm-medobs-modus">${t('sendt_actions.medobs_mode_label')}</label>
         <select id="gm-medobs-modus">
-          <option value="add">Legg til de valgte</option>
-          <option value="remove">Fjern de valgte</option>
-          <option value="replace">Erstatt alle med de valgte</option>
+          <option value="add">${t('sendt_actions.medobs_mode_add')}</option>
+          <option value="remove">${t('sendt_actions.medobs_mode_remove')}</option>
+          <option value="replace">${t('sendt_actions.medobs_mode_replace')}</option>
         </select>
       </div>
       <p id="gm-medobs-info" class="seksjon-info"></p>
       <div id="gm-medobs-liste" class="gruppe-medobs-liste"></div>
       <div class="em-rad">
-        <label for="gm-medobs-sok">Søk etter en observatør hos AO</label>
+        <label for="gm-medobs-sok">${t('sendt_actions.medobs_search_label')}</label>
         <div class="gruppe-medobs-sok">
-          <input id="gm-medobs-sok" type="text" placeholder="Navn eller AO-alias" autocomplete="off">
-          <button id="gm-medobs-legg-til" type="button" class="btn-liten">Legg til</button>
+          <input id="gm-medobs-sok" type="text" placeholder="${t('sendt_actions.medobs_search_placeholder')}" autocomplete="off">
+          <button id="gm-medobs-legg-til" type="button" class="btn-liten">${t('common.add')}</button>
         </div>
       </div>
     </div>
@@ -55,8 +56,8 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     <p id="gm-status" class="modal-status" role="status" aria-live="polite"></p>
     <ol id="gm-resultater" class="gruppe-resultater"></ol>
     <div class="modal-bunn">
-      <button type="button" class="btn-liten" id="gm-avbryt">Avbryt</button>
-      <button type="button" class="btn-liten primar" id="gm-utfor">Utfør</button>
+      <button type="button" class="btn-liten" id="gm-avbryt">${t('common.cancel')}</button>
+      <button type="button" class="btn-liten primar" id="gm-utfor">${t('sendt_actions.execute')}</button>
     </div>`;
   document.body.append(dialog);
   const el = (id) => dialog.querySelector(`#gm-${id}`);
@@ -88,28 +89,26 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     el('medobs-felt').hidden = handling !== 'medobs';
     el('advarsel').hidden = !['fjern', 'slett'].includes(handling);
     el('advarsel').textContent = handling === 'slett'
-      ? `Sletter ${antall} egne funn hos Artsobservasjoner. Funn rapportert av andre beholdes. Sletting kan ikke angres her.`
-      : `Fjerner deg som observatør på ${antall} funn. Funnene og de andre observatørene beholdes.`;
+      ? t('sendt_actions.warn_delete', { n: antall })
+      : t('sendt_actions.warn_remove', { n: antall });
     const tekster = {
-      aktivitet: `Sett aktivitet på ${antall} funn`, tid: `Sett tidsrom på ${antall} funn`,
-      fjern: `Fjern meg fra ${antall} funn`, slett: `Slett ${antall} funn`,
-      medobs: `Sett medobservatører på ${antall} funn`,
+      aktivitet: t('sendt_actions.btn_activity', { n: antall }),
+      tid: t('sendt_actions.btn_time', { n: antall }),
+      fjern: t('sendt_actions.btn_remove', { n: antall }),
+      slett: t('sendt_actions.btn_delete', { n: antall }),
+      medobs: t('sendt_actions.btn_medobs', { n: antall }),
     };
     el('utfor').textContent = tekster[handling];
     if (handling === 'medobs') {
       const valgte = medobsVelger.getSelected().length;
       const modus = el('medobs-modus').value;
-      const personer = `${valgte} medobservatør${valgte === 1 ? '' : 'er'}`;
-      el('medobs-info').textContent = {
-        add: 'De valgte legges til på alle dine egne funn her. De som alt står på funnene, beholdes.',
-        remove: 'De valgte fjernes fra alle dine egne funn her. Andre medobservatører beholdes.',
-        replace: 'Listen erstatter dagens medobservatører på alle dine egne funn her.',
-      }[modus] + ' Du beholdes som observatør.';
-      el('utfor').textContent = {
-        add: `Legg til ${personer} på ${antall} funn`,
-        remove: `Fjern ${personer} fra ${antall} funn`,
-        replace: valgte ? `Sett ${personer} på ${antall} funn` : `Fjern alle medobservatører fra ${antall} funn`,
-      }[modus];
+      const personer = valgte === 1
+        ? t('sendt_actions.medobs_person_one')
+        : t('sendt_actions.medobs_person_many', { valgte });
+      el('medobs-info').textContent = `${t(`sendt_actions.medobs_info_${modus}`)} ${t('sendt_actions.medobs_keep_self')}`;
+      el('utfor').textContent = modus === 'replace' && !valgte
+        ? t('sendt_actions.btn_medobs_clear', { n: antall })
+        : t(`sendt_actions.btn_medobs_${modus}`, { personer, n: antall });
     }
     // Medobs-knappen skal ikke bare virke deaktivert — den skal være borte
     // helt til AO har bekreftet medobservatørvalgene, slik at ingen kan
@@ -122,8 +121,8 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
         && medobsVelger.getSelected().length === 0);
     el('utfor').classList.toggle('farlig', handling === 'slett');
     el('gjelder').textContent = handling === 'fjern'
-      ? `Gjelder ${antall} funn du er med på. Dine egne funn beholdes.`
-      : `Gjelder ${antall} egne funn. Funn rapportert av andre endres ikke.`;
+      ? t('sendt_actions.applies_remove', { n: antall })
+      : t('sendt_actions.applies_own', { n: antall });
   }
 
   function laas(verdi) {
@@ -156,15 +155,15 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     medobsKlar = false;
     medobsHenter = false;
     retur = utloeser;
-    el('tittel').textContent = enkelt ? `Slett ${utvalg[0].taxonName}` : info.tittel;
+    el('tittel').textContent = enkelt ? t('sendt_actions.delete_title', { species: utvalg[0].taxonName }) : info.tittel;
     const egne = utvalg.filter((f) => f.isReporter === true).length;
     const med = utvalg.filter((f) => f.canRemoveSelf === true).length;
     const ukjent = utvalg.length - egne - med;
-    el('utvalg').textContent = `${utvalg.length} funn: ${egne} egne og ${med} du er med på`
-      + (ukjent ? ` · ${ukjent} med ukjent rolle` : '');
+    el('utvalg').textContent = t('sendt_actions.selection_summary', { total: utvalg.length, own: egne, with: med })
+      + (ukjent ? t('sendt_actions.selection_unknown', { n: ukjent }) : '');
     el('omfang').textContent = enkelt ? `${info.tittel} · ${utvalg[0].quantity} ${utvalg[0].taxonName}`
-      : 'Gjelder alle innlastede funn på dette stedet denne dagen, også dem bildefilteret skjuler.'
-        + (info.avkortet ? ' AO-listen er avkortet. Funn som ikke er lastet inn, er ikke med.' : '');
+      : t('sendt_actions.scope_all')
+        + (info.avkortet ? t('sendt_actions.scope_truncated') : '');
     el('valg').hidden = enkelt;
     el('handling').value = enkelt ? 'slett' : (egne ? 'aktivitet' : 'fjern');
     for (const opt of el('handling').options) opt.disabled = opt.value === 'fjern' ? med === 0 : egne === 0;
@@ -176,7 +175,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     el('medobs-modus').value = 'add';
     el('fra').value = '';
     el('til').value = '';
-    el('avbryt').textContent = 'Avbryt';
+    el('avbryt').textContent = t('common.cancel');
     laas(false);
     if (!dialog.open) dialog.showModal();
     if (!enkelt) el('handling').focus();
@@ -195,7 +194,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
       harAktiviteter = true;
     } else {
       aktivitetLasting = null;
-      el('status').textContent = 'Kunne ikke hente aktivitetsvalgene. Lukk og prøv igjen.';
+      el('status').textContent = t('sendt_actions.activities_failed');
     }
     if (!opptatt) tegnValg();
   }
@@ -206,7 +205,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     if (!f) return;
     const nr = visningsnr;
     medobsHenter = true;
-    el('status').textContent = 'Kontrollerer medobservatørvalgene hos AO …';
+    el('status').textContent = t('sendt_actions.checking_medobs');
     async function hent() {
       return fetch('/api/ao-coobserver-setup', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -221,7 +220,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     if (nr !== visningsnr || !dialog.open) return;
     medobsHenter = false;
     medobsKlar = svar.ok === true;
-    el('status').textContent = medobsKlar ? '' : svar.error || 'Kunne ikke kontrollere medobservatørvalgene. Lukk og prøv igjen.';
+    el('status').textContent = medobsKlar ? '' : svar.error || t('sendt_actions.medobs_check_failed');
     tegnValg();
   }
 
@@ -244,7 +243,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     const funn = maal();
     if (!funn.length) return;
     if (funn.some((f) => uavklarte.has(String(f.sightingId)))) {
-      el('status').textContent = 'Et tidligere resultat er uavklart. Kontroller de aktuelle funnene hos AO og last siden på nytt før du fortsetter.';
+      el('status').textContent = t('sendt_actions.uncertain_block');
       return;
     }
     let endringer = {};
@@ -252,7 +251,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
       const fra = el('fra').value;
       const til = el('til').value;
       if (!/^\d{2}:\d{2}$/.test(fra) || !/^\d{2}:\d{2}$/.test(til) || til < fra) {
-        el('status').textContent = 'Fyll ut fra- og til-tid. Til-tid må være lik eller etter fra-tid på samme dato.';
+        el('status').textContent = t('sendt_actions.invalid_time');
         el('fra').focus();
         return;
       }
@@ -260,22 +259,21 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     } else if (handling === 'medobs') {
       if (!medobsKlar) return;
       if (el('medobs-sok').value.trim()) {
-        el('status').textContent = 'Velg et treff i AO-søket eller legg til personen før du lagrer.';
+        el('status').textContent = t('sendt_actions.medobs_pending_input');
         el('medobs-sok').focus();
         return;
       }
       const valgte = medobsVelger.getSelected();
       if (valgte.some((person) => typeof person !== 'object' || !person.alias?.trim())) {
-        el('status').textContent = 'Alle valgte personer må ha et AO-alias. Finn dem via AO-søket før du lagrer.';
+        el('status').textContent = t('sendt_actions.medobs_missing_alias');
         return;
       }
       const modus = el('medobs-modus').value;
       endringer = { coobservers: { mode: modus, aliases: valgte.map((person) => person.alias.trim()) } };
       const liste = valgte.length ? valgte.map((person) => `${person.name} (${person.alias})`).join('\n')
-        : 'Ingen medobservatører. Dagens medobservatører fjernes, og du beholdes.';
-      const sporsmal = { add: 'Legg til disse som medobservatører', remove: 'Fjern disse som medobservatører',
-        replace: 'Erstatt medobservatørene' }[modus];
-      if (!confirm(`${sporsmal} på ${funn.length} egne funn?\n${el('tittel').textContent}\n\n${liste}\n\nDu beholdes som observatør.`)) return;
+        : t('sendt_actions.medobs_none_clear');
+      const sporsmal = t(`sendt_actions.medobs_confirm_${modus}`);
+      if (!confirm(`${sporsmal} ${t('sendt_actions.medobs_confirm_rest', { n: funn.length, title: el('tittel').textContent, list: liste })}`)) return;
     } else if (handling === 'aktivitet') {
       if (!harAktiviteter) return;
       endringer = { activity_id: el('aktivitet').value,
@@ -288,7 +286,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     let bekreftede = 0;
     let stoppet = false;
     for (const [i, f] of funn.entries()) {
-      el('status').textContent = `Behandler ${i + 1} av ${funn.length}: ${f.taxonName} …`;
+      el('status').textContent = t('sendt_actions.processing', { i: i + 1, total: funn.length, species: f.taxonName });
       el('status').className = 'modal-status jobber';
       let svar;
       try {
@@ -300,21 +298,21 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
             ...(['aktivitet', 'tid', 'medobs'].includes(handling) ? { endringer } : {}) }),
         }).then((r) => r.json());
       } catch {
-        svar = { ok: false, uncertain: true, error: 'Mistet kontakten. Endringen kan ha blitt utført hos AO.' };
+        svar = { ok: false, uncertain: true, error: t('sendt_actions.lost_connection') };
       }
       const bekreftet = svar.ok === true && (['slett', 'fjern'].includes(handling)
         ? svar.verified === true : svar.bekreftet === true);
       const rad = document.createElement('li');
       if (bekreftet) {
         bekreftede++;
-        rad.textContent = `✓ ${f.quantity} ${f.taxonName}: bekreftet`;
+        rad.textContent = t('sendt_actions.row_confirmed', { qty: f.quantity, species: f.taxonName });
         if (['fjern', 'slett'].includes(handling)) onFjernet(f.sightingId);
         else onEndring(f.sightingId, endringer, svar.ao);
       } else {
         stoppet = true;
         if (svar.uncertain || svar.ok === true) uavklarte.add(String(f.sightingId));
         rad.textContent = `⚠ ${f.quantity} ${f.taxonName}: ${svar.error
-          || (svar.avvik || []).join('; ') || 'AO bekreftet ikke resultatet. Kontroller funnet hos AO.'}`;
+          || (svar.avvik || []).join('; ') || t('sendt_actions.row_unconfirmed')}`;
       }
       el('resultater').append(rad);
       if (stoppet) break;
@@ -324,9 +322,9 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     el('handling').disabled = true;
     el('status').className = 'modal-status';
     el('status').textContent = stoppet
-      ? `Stoppet. ${bekreftede} av ${funn.length} funn er bekreftet. Resten er ikke behandlet videre. Kontroller resultatet hos AO.`
-      : `Ferdig. ${bekreftede} av ${funn.length} funn er bekreftet hos Artsobservasjoner.`;
-    el('avbryt').textContent = 'Ferdig';
+      ? t('sendt_actions.stopped', { confirmed: bekreftede, total: funn.length })
+      : t('sendt_actions.finished', { confirmed: bekreftede, total: funn.length });
+    el('avbryt').textContent = t('sendt_actions.done_btn');
     el('avbryt').focus();
   });
 

@@ -11,6 +11,7 @@ import {
   searchSpecies,
 } from './species_offline.js?v=v1.74.0';
 import { speciesDisplayName, loadNynorskArtsnavn } from './storage.js?v=v1.74.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 export { searchSpecies };
 
@@ -400,9 +401,9 @@ export async function fetchResults(term, state, dom, callbacks) {
   if (res.source === 'ao') {
     if (!state.currentResults.length) {
       dom.emptyMsgEl.style.display = 'block';
-      dom.emptyMsgEl.textContent = 'Ingen treff fra Artsobservasjoner.';
+      dom.emptyMsgEl.textContent = t('species.no_ao_hits');
     }
-    callbacks.updateStatus('idle', 'Klar for søk');
+    callbacks.updateStatus('idle', t('species.ready'));
     return;
   }
 
@@ -417,20 +418,20 @@ export async function fetchResults(term, state, dom, callbacks) {
   );
 
   const settingsLenke =
-    '<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ Innstillinger</a>';
+    `<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ ${t('settings.title')}</a>`;
   let årsak;
   if (serverNede) {
-    årsak = 'Ingen kontakt med server';
+    årsak = t('species.no_server_contact');
   } else if (!navigator.onLine) {
-    årsak = 'Du er offline';
+    årsak = t('species.you_are_offline');
   } else {
-    årsak = 'AO svarer ikke';
+    årsak = t('species.ao_not_responding');
   }
-  const statusHtml = årsak + ' — bruker lokal artsliste — ' + settingsLenke;
+  const statusHtml = årsak + ` — ${t('species.using_local_list')} — ` + settingsLenke;
   callbacks.updateStatus('error', årsak, statusHtml);
   if (!state.currentResults.length) {
     dom.emptyMsgEl.style.display = 'block';
-    dom.emptyMsgEl.textContent = 'Ingen treff i lokal artsliste.';
+    dom.emptyMsgEl.textContent = t('species.no_local_hits');
   }
 }
 

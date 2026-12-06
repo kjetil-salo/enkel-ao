@@ -5,6 +5,7 @@
 
 import { getObservationPlaceKey } from './visits.js';
 import { speciesDisplayName } from './storage.js?v=v1.74.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 const MANEDER = [
   'januar', 'februar', 'mars', 'april', 'mai', 'juni',
@@ -137,7 +138,7 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
     if (!gruppe) {
       gruppe = {
         placeKey,
-        placeName: (obs.placeName && String(obs.placeName).trim()) || 'Uten stedsnavn',
+        placeName: (obs.placeName && String(obs.placeName).trim()) || t('map.observations.unnamed_place'),
         placeId: (obs.placeId !== null && obs.placeId !== undefined && String(obs.placeId).trim() !== '')
           ? obs.placeId
           : null,
@@ -154,8 +155,8 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
     if (dato) gruppe.datoSet.add(dato);
 
     const artNavn = obs.species
-      ? (speciesDisplayName(obs.species) || obs.species.taxonName || 'Ukjent art')
-      : 'Ukjent art';
+      ? (speciesDisplayName(obs.species) || obs.species.taxonName || t('map.observations.unknown_species'))
+      : t('map.observations.unknown_species');
     const artKey = artNavn.toLowerCase();
     const eksisterendeArt = gruppe.arterMap.get(artKey);
     const numCount = typeof obs.count === 'number' && Number.isFinite(obs.count)
@@ -271,7 +272,7 @@ export function byggFunnPopupDom(punkt) {
 
   const tittel = document.createElement('div');
   tittel.className = 'obs-map-popup-title';
-  tittel.textContent = punkt?.placeName || 'Uten stedsnavn';
+  tittel.textContent = punkt?.placeName || t('map.observations.unnamed_place');
   tittelRad.appendChild(tittel);
 
   header.appendChild(tittelRad);
@@ -295,7 +296,7 @@ export function byggFunnPopupDom(punkt) {
       const li = document.createElement('li');
       const navnSpan = document.createElement('span');
       navnSpan.className = 'obs-map-popup-species';
-      navnSpan.textContent = art.navn || 'Ukjent art';
+      navnSpan.textContent = art.navn || t('map.observations.unknown_species');
       li.appendChild(navnSpan);
 
       if (art.antall !== null && art.antall !== undefined) {

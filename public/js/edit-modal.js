@@ -18,7 +18,7 @@ import { initCoObserverPicker } from './coobserver-picker.js';
 import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.74.0';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
 import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.74.0';
-import { t } from './i18n.js';
+import { t } from './i18n.js?v=v1.74.0';
 import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.74.0';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.74.0';
 import { initAutocomplete } from './autocomplete.js?v=v1.74.0';
@@ -771,14 +771,14 @@ function handleSubmit(e) {
   let nyCount;
   if (!rawCount) {
     if (!loadAllowUnknownCount()) {
-      alert('Du må fylle inn antall, eller skru på «Tillat ukjent antall» i innstillinger.');
+      alert(t('obs.count_required'));
       return;
     }
     nyCount = null;
   } else {
     const parsedCount = parseInt(rawCount, 10);
     if (isNaN(parsedCount) || parsedCount <= 0) {
-      alert('Antall må være et positivt tall.');
+      alert(t('obs.count_positive'));
       return;
     }
     nyCount = parsedCount;
@@ -794,11 +794,11 @@ function handleSubmit(e) {
   // observasjon AO importerer, men aldri publiserer.
   const naa = new Date();
   if (new Date(nyTimestamp) > naa) {
-    alert('Fra-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    alert(t('obs.time_from_future'));
     return;
   }
   if (nyTilKlokkeslett && new Date(nyTilKlokkeslett) > naa) {
-    alert('Til-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    alert(t('obs.time_to_future'));
     return;
   }
 
@@ -894,24 +894,20 @@ function handleSubmit(e) {
   // var borte neste gang man så etter.
   if (!lagret && obs.photo) {
     const nyttBilde = typeof photoValue === 'string' && photoValue !== '';
-    const kastBildet = nyttBilde || confirm(
-      'Det er ikke plass til å lagre endringene på denne enheten.\n\n'
-      + 'Vil du fjerne bildet fra denne observasjonen for å få plass? Bildet er da borte for godt.\n\n'
-      + 'Trykk Avbryt hvis du heller vil frigjøre plass først (f.eks. tømme gamle observasjoner).');
+    const kastBildet = nyttBilde || confirm(t('obs.quota_confirm_remove_photo'));
     if (kastBildet) {
       delete obs.photo;
       currentObservations[currentIdx] = obs;
       lagret = saveObservations(currentObservations);
       if (lagret) {
         alert(nyttBilde
-          ? 'Bildet var for stort til å lagres på denne enheten (tom lagringsplass). Resten av endringene er lagret, men uten bildet.'
-          : 'Endringene er lagret, men bildet måtte fjernes for å få plass.');
+          ? t('obs.quota_photo_too_large')
+          : t('obs.quota_photo_removed'));
       }
     }
   }
   if (!lagret) {
-    alert('Kunne ikke lagre endringene — enheten har trolig ikke nok ledig lagringsplass. '
-      + 'Prøv å tømme noen gamle observasjoner eller last ned en sikkerhetskopi og forsøk igjen.'
+    alert(t('obs.quota_save_failed')
       + (lastSaveError ? `\n\n(${lastSaveError})` : ''));
     return;
   }
