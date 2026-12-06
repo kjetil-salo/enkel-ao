@@ -116,3 +116,54 @@ export function isVisitLocked(observations, visitKey) {
 export function visitExists(observations, visitKey) {
   return (observations || []).some((o) => getObservationVisitKey(o) === visitKey);
 }
+
+/**
+ * Sikrer at ingen besøk (visitId) inneholder observasjoner fra mer enn én
+ * lokalitet. Dersom en observasjon likevel deler visitId med en annen
+ * lokalitet, flyttes de avvikende observasjonene til riktig besøk for sin
+ * egen lokalitet.
+ *
+ * @returns {boolean} true hvis minst én observasjon ble flyttet
+ */
+export function reparerBlandedeBesok(observations) {
+  if (!Array.isArray(observations) || observations.length < 2) return false;
+
+  const perBesok = new Map();
+  for (const obs of observations) {
+    const visitKey = getObservationVisitKey(obs);
+    if (!perBesok.has(visitKey)) perBesok.set(visitKey, []);
+    perBesok.get(visitKey).push(obs);
+  }
+
+  let endret = false;
+  for (const [visitKey, gruppe] of perBesok.entries()) {
+    if (gruppe.length < 2) continue;
+    const placeKeys = new Set(gruppe.map((o) => getObservationPlaceKey(o)));
+    if (placeKeys.size <= 1) continue;
+
+    // Finn lokaliteten som opprinnelig eide visitId-en (hvis nøkkelen koder
+    // placeKey), ellers beholder første observasjons lokalitet den.
+    let eierPlaceKey = getObservationPlaceKey(gruppe[0]);
+    for (const pk of placeKeys) {
+      if (visitKey.startsWith(`visit:${pk}:`) || visitKey === `legacy:${pk}`) {
+        eierPlaceKey = pk;
+        break;
+      }
+    }
+
+    for (const obs of gruppe) {
+      if (getObservationPlaceKey(obs) === eierPlaceKey) continue;
+      const andreObs = observations.filter((o) => o !== obs);
+      const tidspunkt = obs.timestamp ? new Date(obs.timestamp) : new Date();
+      obs.visitId = resolveVisitIdForNewObservation(
+        andreObs,
+        obs.placeName,
+        obs.placeId ?? null,
+        tidspunkt,
+      );
+      obs.visitLocked = false;
+      endret = true;
+    }
+  }
+  return endret;
+}

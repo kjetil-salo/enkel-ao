@@ -24,7 +24,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.73.1" />
+    <link rel="stylesheet" href="style.css?v=v1.73.1&r=2" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -648,7 +648,7 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.73.1"></script>
+    <script type="module" src="/js/main.js?v=v1.73.1&r=2"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
@@ -656,6 +656,10 @@
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
       const VERSION = 'v1.73.1';
       if ('serviceWorker' in navigator) {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController) window.location.reload();
+        }, { once: true });
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
@@ -1283,9 +1287,50 @@
          Logikken bor i js/edit-modal.js, som gjenbruker photo-picker.js og
          coobserver-picker.js (delt med ✎ Flere felt-modalen over). -->
     <div id="observation-edit-modal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;">
-      <div style="background:var(--card-bg);border-radius:12px;padding:20px;max-width:440px;width:92%;box-shadow:0 8px 32px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;">
-        <h3 style="margin:0 0 12px 0;font-size:1.1em;">✎ Rediger observasjon</h3>
+      <div class="em-modal-dialog" style="background:var(--card-bg);border-radius:12px;padding:0;max-width:440px;width:92%;box-shadow:0 8px 32px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;">
         <form id="em-form">
+          <div class="em-modal-header">
+            <h3 class="em-modal-title">✎ Rediger observasjon</h3>
+            <div class="em-modal-header-actions">
+              <button type="submit" id="em-save-btn" class="em-header-save-btn" data-i18n="common.save">Lagre</button>
+              <button type="button" id="em-cancel-btn" class="em-header-close-btn" aria-label="Lukk" title="Lukk" data-i18n-attr="aria-label:common.close,title:common.close">✕</button>
+            </div>
+          </div>
+          <div class="em-modal-body">
+          <div class="em-place-field" style="margin:8px 0 0 0;">
+            <label for="em-place" style="display:block;color:var(--muted);font-size:0.85em;margin:0;" data-i18n="index.em.place_label">Sted</label>
+            <div class="em-place-row">
+              <div class="em-place-input-wrap">
+                <input
+                  id="em-place"
+                  type="text"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  class="em-place-input"
+                />
+              </div>
+              <button
+                type="button"
+                id="em-place-gps-btn"
+                class="em-place-icon-btn"
+                title="Hent nærliggende lokaliteter fra GPS"
+                aria-label="Hent nærliggende lokaliteter fra GPS"
+                data-i18n-attr="title:index.em.gps_title,aria-label:index.em.gps_title"
+              >📍</button>
+              <button
+                type="button"
+                id="em-place-map-btn"
+                class="em-place-icon-btn"
+                title="Velg lokalitet fra kart"
+                aria-label="Velg lokalitet fra kart"
+                data-i18n-attr="title:observations.group_edit.map_title,aria-label:observations.group_edit.map_title"
+              >🗺️</button>
+            </div>
+            <div id="em-place-status" class="em-place-status" style="display:none;" aria-live="polite"></div>
+            <div id="em-place-gps-dropdown" class="ao-sites-dropdown-list em-place-gps-dropdown" style="display:none;"></div>
+          </div>
           <div class="em-species-field" style="margin:8px 0 0 0;">
             <label for="em-species" style="display:block;color:var(--muted);font-size:0.85em;margin:0;">Art</label>
             <div class="em-species-selected-row" id="em-species-selected-row">
@@ -1349,40 +1394,6 @@
                 <option value="I par">I par</option>
               </select>
             </label>
-          </div>
-          <div class="em-place-field" style="margin:8px 0 0 0;">
-            <label for="em-place" style="display:block;color:var(--muted);font-size:0.85em;margin:0;" data-i18n="index.em.place_label">Sted</label>
-            <div class="em-place-row">
-              <div class="em-place-input-wrap">
-                <input
-                  id="em-place"
-                  type="text"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  class="em-place-input"
-                />
-              </div>
-              <button
-                type="button"
-                id="em-place-gps-btn"
-                class="em-place-icon-btn"
-                title="Hent nærliggende lokaliteter fra GPS"
-                aria-label="Hent nærliggende lokaliteter fra GPS"
-                data-i18n-attr="title:index.em.gps_title,aria-label:index.em.gps_title"
-              >📍</button>
-              <button
-                type="button"
-                id="em-place-map-btn"
-                class="em-place-icon-btn"
-                title="Velg lokalitet fra kart"
-                aria-label="Velg lokalitet fra kart"
-                data-i18n-attr="title:observations.group_edit.map_title,aria-label:observations.group_edit.map_title"
-              >🗺️</button>
-            </div>
-            <div id="em-place-status" class="em-place-status" style="display:none;" aria-live="polite"></div>
-            <div id="em-place-gps-dropdown" class="ao-sites-dropdown-list em-place-gps-dropdown" style="display:none;"></div>
           </div>
           <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Dato
             <input id="em-date" type="date" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
@@ -1461,9 +1472,6 @@
             <button type="button" id="em-medobs-new-add-btn" class="btn-ghost" style="flex-shrink:0;" data-i18n="common.add">Legg til</button>
           </div>
 
-          <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
-            <button type="button" id="em-cancel-btn" style="padding:8px 16px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--text);cursor:pointer;font-size:0.9em;" data-i18n="common.close">Lukk</button>
-            <button type="submit" style="padding:8px 16px;border:1px solid rgba(59,130,246,1);border-radius:6px;background:#3b82f6;color:white;cursor:pointer;font-size:0.9em;" data-i18n="common.save">Lagre</button>
           </div>
         </form>
       </div>

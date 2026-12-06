@@ -32,10 +32,10 @@ import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMa
 // timer, uten noen SyntaxError som varsler om det (funksjonene fantes jo
 // allerede - bare med gammel logikk). Se species-search.js/
 // observation-commit.js under for samme fiks, og docs/CLAUDE.md.
-import { renderObservations } from './observations.js?v=v1.73.1';
+import { renderObservations } from './observations.js?v=v1.73.1&r=2';
 import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
 import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.73.1';
-import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.73.1';
+import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.73.1&r=2';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';

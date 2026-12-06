@@ -188,6 +188,11 @@ beforeEach(async () => {
   for (const k of Object.keys(store)) delete store[k];
   aoSpeciesHandler = async () => [];
   buildEditModalDom();
+  window.matchMedia = window.matchMedia || (() => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
   ({ openEditModal } = await import('../../public/js/edit-modal.js'));
 });
 
@@ -487,5 +492,192 @@ describe('edit-modal artssøk og validering', () => {
     });
     expect(document.getElementById('em-place').value).toBe('Nytt kartsted');
     expect(document.getElementById('em-comment').value).toBe('Ulagret endring');
+  });
+
+  it('flytter observasjonen ut av gammelt besøk og inn under ny lokalitet i lista når lokalitet endres', async () => {
+    const { renderObservations } = await import('../../public/js/observations.js');
+
+    const gammelVisit = 'visit:id:55:1700000000000:abc123';
+    const obs1 = makeObs({
+      species: { ...makeObs().species, id: 5968, taxonId: 5968, taxonName: 'blåmeis' },
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: gammelVisit,
+    });
+    const obs2 = makeObs({
+      species: { ...makeObs().species, id: 5969, taxonId: 5969, taxonName: 'kjøttmeis' },
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: gammelVisit,
+    });
+    const list = [obs1, obs2];
+    const onSaved = vi.fn();
+
+    openEditModal(list, 1, onSaved);
+    const placeInput = document.getElementById('em-place');
+    placeInput.value = 'Bøneset';
+    placeInput.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[0].visitId).toBe(gammelVisit);
+    expect(list[1].placeName).toBe('Bøneset');
+    expect(list[1].placeId).toBeUndefined();
+    expect(list[1].visitId).not.toBe(gammelVisit);
+    expect(list[1].visitId).toMatch(/^visit:name:bøneset:/);
+    expect(list[1].visitLocked).toBe(false);
+
+    // Bekreft at observasjonslista faktisk viser to separate lokalitetsgrupper
+    const container = document.createElement('div');
+    renderObservations(list, container, {}, vi.fn());
+    const headers = Array.from(container.querySelectorAll('.obs-group-row .obs-group-name'))
+      .map((el) => el.textContent.trim());
+    expect(headers).toEqual(['Herdla', 'Bøneset']);
+  });
+
+  it('slår observasjonen sammen med eksisterende åpent besøk på ny lokalitet', async () => {
+    const { renderObservations } = await import('../../public/js/observations.js');
+
+    const herdlaVisit = 'visit:id:55:1700000000000:herdla';
+    const bonesetVisit = 'visit:id:99:1700000010000:boneset';
+    const obsHerdla1 = makeObs({
+      species: { ...makeObs().species, id: 5968, taxonId: 5968, taxonName: 'blåmeis' },
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: herdlaVisit,
+    });
+    const obsBoneset = makeObs({
+      species: { ...makeObs().species, id: 4547, taxonId: 4547, taxonName: 'rødvingetrost' },
+      placeName: 'Bøneset',
+      placeId: 99,
+      visitId: bonesetVisit,
+    });
+    const obsHerdla2 = makeObs({
+      species: { ...makeObs().species, id: 5969, taxonId: 5969, taxonName: 'kjøttmeis' },
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: herdlaVisit,
+    });
+    const list = [obsHerdla1, obsBoneset, obsHerdla2];
+    const onSaved = vi.fn();
+
+    // Bruk utkast fra kartvalg slik at ny placeId=99 følger med
+    openEditModal(list, 2, onSaved, {
+      selectedSpecies: obsHerdla2.species,
+      originalSpecies: obsHerdla2.species,
+      placeName: 'Bøneset',
+      placeId: 99,
+      count: '2',
+      date: '2026-07-26',
+      timeFrom: '15:00',
+    });
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[2].visitId).toBe(bonesetVisit);
+    expect(list[2].visitLocked).toBe(false);
+
+    // Bekreft at Bøneset-gruppen nå inneholder både kjøttmeis og rødvingetrost, og Herdla bare blåmeis
+    const container = document.createElement('div');
+    renderObservations(list, container, {}, vi.fn());
+    const rows = Array.from(container.querySelectorAll('tbody tr'));
+    const grupper = [];
+    let aktiv = null;
+    for (const tr of rows) {
+      if (tr.classList.contains('obs-group-row')) {
+        aktiv = { sted: tr.querySelector('.obs-group-name').textContent.trim(), arter: [] };
+        grupper.push(aktiv);
+      } else if (aktiv) {
+        const art = tr.querySelector('.obs-species');
+        if (art) aktiv.arter.push(art.textContent.trim().toLowerCase());
+      }
+    }
+    expect(grupper).toEqual([
+      { sted: 'Herdla', arter: ['blåmeis'] },
+      { sted: 'Bøneset', arter: ['kjøttmeis', 'rødvingetrost'] },
+    ]);
+  });
+
+  it('bevarer eksisterende visitId og visitLocked når lokaliteten ikke endres', () => {
+    const laastVisit = 'visit:id:55:1700000000000:laast';
+    const obs = makeObs({
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: laastVisit,
+      visitLocked: true,
+      comment: 'Før',
+    });
+    const list = [obs];
+    const onSaved = vi.fn();
+
+    openEditModal(list, 0, onSaved);
+    document.getElementById('em-comment').value = 'Etter';
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[0].comment).toBe('Etter');
+    expect(list[0].visitId).toBe(laastVisit);
+    expect(list[0].visitLocked).toBe(true);
+  });
+
+  it('oppretter nytt åpent besøk når mål-lokaliteten bare har låste besøk', () => {
+    const gammelVisit = 'visit:id:55:1700000000000:gammel';
+    const laastMaalVisit = 'visit:id:99:1700000010000:laast';
+    const obsLaast = makeObs({
+      placeName: 'Bøneset',
+      placeId: 99,
+      visitId: laastMaalVisit,
+      visitLocked: true,
+    });
+    const obsFlytt = makeObs({
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: gammelVisit,
+      visitLocked: true,
+    });
+    const list = [obsLaast, obsFlytt];
+    const onSaved = vi.fn();
+
+    openEditModal(list, 1, onSaved, {
+      selectedSpecies: obsFlytt.species,
+      originalSpecies: obsFlytt.species,
+      placeName: 'Bøneset',
+      placeId: 99,
+      count: '2',
+      date: '2026-07-26',
+      timeFrom: '15:00',
+    });
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[1].visitId).not.toBe(gammelVisit);
+    expect(list[1].visitId).not.toBe(laastMaalVisit);
+    expect(list[1].visitId).toMatch(/^visit:id:99:/);
+    expect(list[1].visitLocked).toBe(false);
+  });
+
+  it('reparerer en observasjon som allerede har feil visitId for lokaliteten sin ved lagring', () => {
+    const herdlaVisit = 'visit:id:55:1700000000000:herdla';
+    const obsHerdla = makeObs({
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: herdlaVisit,
+    });
+    const obsStrand = makeObs({
+      placeName: 'Bøneset',
+      placeId: 99,
+      visitId: herdlaVisit,
+    });
+    const list = [obsHerdla, obsStrand];
+    const onSaved = vi.fn();
+
+    openEditModal(list, 1, onSaved);
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[0].visitId).toBe(herdlaVisit);
+    expect(list[1].visitId).not.toBe(herdlaVisit);
+    expect(list[1].visitId).toMatch(/^visit:id:99:/);
+    expect(list[1].visitLocked).toBe(false);
   });
 });

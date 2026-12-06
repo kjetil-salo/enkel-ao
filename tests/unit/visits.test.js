@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   findOpenVisitId,
   getObservationVisitKey,
+  reparerBlandedeBesok,
   resolveVisitIdForNewObservation,
   setVisitLocked,
 } from '../../public/js/visits.js';
@@ -49,5 +50,20 @@ describe('besøk', () => {
     expect(observations[0].visitLocked).toBe(true);
     expect(observations[1].visitLocked).toBe(true);
     expect(observations[2].visitLocked).toBeUndefined();
+  });
+
+  it('skiller ut observasjon som deler visitId med en annen lokalitet', () => {
+    const herdlaVisit = 'visit:id:42:1700000000000:abc';
+    const bonesetVisit = 'visit:id:7:1700000010000:def';
+    const observations = [
+      { placeName: 'Bøneset', placeId: 7, visitId: herdlaVisit, visitLocked: false },
+      { placeName: 'Herdla', placeId: 42, visitId: herdlaVisit, visitLocked: false },
+      { placeName: 'Bøneset', placeId: 7, visitId: bonesetVisit, visitLocked: false },
+    ];
+
+    expect(reparerBlandedeBesok(observations)).toBe(true);
+    expect(observations[1].visitId).toBe(herdlaVisit);
+    expect(observations[0].visitId).toBe(bonesetVisit);
+    expect(reparerBlandedeBesok(observations)).toBe(false);
   });
 });
