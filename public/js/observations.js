@@ -6,8 +6,8 @@ import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName
 import { showToast } from './ui.js';
 import { t } from './i18n.js?v=v1.73.1';
 import { toLocalISOString } from './utils.js';
-import { getObservationVisitKey, setVisitLocked, reparerBlandedeBesok } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.73.1&r=2';
+import { getObservationVisitKey, setVisitLocked } from './visits.js';
+import { openEditModal } from './edit-modal.js?v=v1.73.1';
 
 /**
  * Render observasjoner i tabellvisning
@@ -16,7 +16,8 @@ import { openEditModal } from './edit-modal.js?v=v1.73.1&r=2';
  * @param {Object} buttons - Objekt med knapper som skal aktiveres
  * @param {Function} saveState - Callback for å lagre state
  */
-export function renderObservations(observations, obsListEl, buttons, saveState) {
+export function renderObservations(observations, obsListEl, buttons, saveState)
+{
   obsListEl.innerHTML = '';
 
   if (!observations.length) {
@@ -25,11 +26,6 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     item.textContent = t('observations.empty_list');
     obsListEl.appendChild(item);
     return;
-  }
-
-  // Sikre at observasjoner med ulik lokalitet aldri blir stående i samme besøk.
-  if (reparerBlandedeBesok(observations) && typeof saveState === 'function') {
-    saveState();
   }
 
   // Grupper observasjoner etter besøk. Eldre observasjoner uten visitId
