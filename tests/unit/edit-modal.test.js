@@ -703,4 +703,23 @@ describe('edit-modal artssøk og validering', () => {
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(list[1].visitId).toBe(herdlaVisit);
   });
+
+  it('beholder besøket når en obs med bare stedsnavn får placeId for samme sted', () => {
+    const herdlaVisit = 'visit:name:herdla:1700000000000:herdla';
+    const obsA = makeObs({ placeName: 'Herdla', placeId: null, visitId: herdlaVisit });
+    const obsB = makeObs({ placeName: 'Herdla', placeId: null, visitId: herdlaVisit });
+    const list = [obsA, obsB];
+    const onSaved = vi.fn();
+
+    // Som ved retur fra kartet: samme sted, nå med placeId
+    openEditModal(list, 1, vi.fn());
+    document.getElementById('em-place-map-btn').click();
+    const utkast = JSON.parse(sessionStorage.getItem('editModalPendingMap_v1'));
+    openEditModal(list, 1, onSaved, { ...utkast, placeName: 'Herdla', placeId: 55 });
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[1].placeId).toBe(55);
+    expect(list[1].visitId).toBe(herdlaVisit);
+  });
 });

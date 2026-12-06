@@ -16,8 +16,7 @@ import { openEditModal } from './edit-modal.js?v=v1.73.1';
  * @param {Object} buttons - Objekt med knapper som skal aktiveres
  * @param {Function} saveState - Callback for å lagre state
  */
-export function renderObservations(observations, obsListEl, buttons, saveState)
-{
+export function renderObservations(observations, obsListEl, buttons, saveState) {
   obsListEl.innerHTML = '';
 
   if (!observations.length) {

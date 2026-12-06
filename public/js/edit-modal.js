@@ -25,7 +25,6 @@ import { initAutocomplete } from './autocomplete.js?v=v1.73.1';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js?v=v1.73.1';
 import {
   getPlaceKey,
-  getObservationPlaceKey,
   getObservationVisitKey,
   resolveVisitIdForNewObservation,
 } from './visits.js';
@@ -810,7 +809,6 @@ function handleSubmit(e) {
   const gammelTaxonId = obs.species && (obs.species.taxonId ?? obs.species.id);
   const gammeltSted = obs.placeName;
   const gammelPlaceId = obs.placeId ?? null;
-  const gammelPlaceKey = getPlaceKey(gammeltSted, gammelPlaceId);
   const gammelDato = (obs.timestamp || '').slice(0, 10);
 
   obs.species = { ...selectedSpecies };
@@ -829,20 +827,20 @@ function handleSubmit(e) {
   }
 
   const nyPlaceId = obs.placeId ?? null;
-  const nyPlaceKey = getPlaceKey(obs.placeName, nyPlaceId);
   const gammelVisitKey = getObservationVisitKey(obs);
   const andreObs = currentObservations.filter((_, i) => i !== currentIdx);
-  const harAnnenLokalitetISammeBesok = andreObs.some((o) => {
-    if (getObservationVisitKey(o) !== gammelVisitKey) return false;
-    if (getObservationPlaceKey(o) === nyPlaceKey) return false;
-    const oHarId = o.placeId !== null && o.placeId !== undefined && String(o.placeId).trim() !== '';
-    const nyHarId = nyPlaceId !== null && String(nyPlaceId).trim() !== '';
-    if (!oHarId || !nyHarId) {
-      return getPlaceKey(o.placeName, null) !== getPlaceKey(obs.placeName, null);
-    }
-    return true;
-  });
-  if (nyPlaceKey !== gammelPlaceKey || harAnnenLokalitetISammeBesok) {
+  // Samme sted når begge har placeId og den er lik, eller når minst én mangler
+  // placeId og navnet er likt. Ellers ville en obs som bare hadde stedsnavn,
+  // blitt flyttet ut av besøket sitt idet samme sted ble valgt fra lista.
+  const harId = (id) => id !== null && id !== undefined && String(id).trim() !== '';
+  const sammeLokalitet = (aNavn, aId, bNavn, bId) => (harId(aId) && harId(bId)
+    ? getPlaceKey(aNavn, aId) === getPlaceKey(bNavn, bId)
+    : getPlaceKey(aNavn, null) === getPlaceKey(bNavn, null));
+  const harAnnenLokalitetISammeBesok = andreObs.some((o) => (
+    getObservationVisitKey(o) === gammelVisitKey
+    && !sammeLokalitet(o.placeName, o.placeId, obs.placeName, nyPlaceId)
+  ));
+  if (!sammeLokalitet(gammeltSted, gammelPlaceId, obs.placeName, nyPlaceId) || harAnnenLokalitetISammeBesok) {
     // Observasjonslista grupperer på visitId. Når en enkelt observasjon flyttes
     // til en annen lokalitet (eller allerede står i et besøk for en annen
     // lokalitet) må den knyttes til et åpent besøk på ny lokalitet (eller et
