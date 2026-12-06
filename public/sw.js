@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v281';
+const CACHE_NAME = 'enkel-ao-v285';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -92,6 +92,7 @@ const STATIC_ASSETS = [
 // versjon (activate rydder alle andre cacher), og da feiler ES-modul-importen
 // offline — hele map.js evalueres aldri, og kartet blir blankt.
 '/js/kart-visning.js',
+'/js/funn-kart.js',
 '/js/rarity.js',
 '/js/utils.js',
 // main.js og artsobservasjoner.html importerer denne. Står den ikke her, blir

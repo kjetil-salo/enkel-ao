@@ -7,7 +7,8 @@ import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached,
 import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.73.1';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.73.1';
 import { haversine } from './utils.js';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.73.1';
+import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.73.1&r=3';
+import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.73.1&r=4';
 
 applyTranslations(); // statisk data-i18n-markup i map.html (back-lenke, FAB, opprett-panel)
 // Versjonert import: HARD avhengighet til navngitte eksporter i en modul som
@@ -73,6 +74,9 @@ try {
   console.warn('Kunne ikke lese mapData fra localStorage, bruker standard kartsenter:', e);
 }
 
+const urlParams = new URLSearchParams(window.location.search);
+const isObservationsOverviewMode = data.mode === 'observations' || urlParams.get('mode') === 'funn';
+
 const hasValidUserPos = Boolean(
   data.userPosition
     && typeof data.userPosition.lat === 'number' && !isNaN(data.userPosition.lat)
@@ -117,7 +121,7 @@ const sites = mergeAoSitesWithPrivateCache(
 
 const missingLocationBanner = document.getElementById('missing-location-banner');
 if (missingLocationBanner) {
-  if (!isUserPositionAvailable) {
+  if (!isObservationsOverviewMode && !isUserPositionAvailable) {
     missingLocationBanner.textContent = t('map.banner.no_position');
     missingLocationBanner.style.display = 'block';
   } else {
@@ -573,18 +577,20 @@ function startMapUI() {
   map.getContainer().addEventListener(evt, () => { userHasMovedMap = true; }, { once: true, passive: true });
 });
 
-// Sikring: kartet skal åpne på nivå 15 (GPS, ellers sist brukte posisjon). Skjer det noe som
-// zoomer ut de første sekundene — f.eks. gammel cachet kode som tilpasser kartet til alle
-// nedlastede lokaliteter — settes kartet tilbake til nivå 15 så lenge brukeren ikke har rørt det.
+// Sikring: kartet skal åpne på nivå 15 (GPS, ellers sist brukte posisjon) i vanlig
+// lokalitetsvelger-modus. I funnoversikt («Vis alle på kart») brukes fitBounds for
+// å vise alle lokaliteter med funn, så der skal vakt-regelen ikke kjøre.
 const START_VIEW_GUARD_MS = 5000;
 let startViewGuardUntil = Date.now() + START_VIEW_GUARD_MS;
 let startViewCenter = [userPosition.lat, userPosition.lon];
-map.on('zoomend', () => {
-  if (userHasMovedMap || Date.now() > startViewGuardUntil) return;
-  if (map.getZoom() < GEOLOCATION_ZOOM_LEVEL) {
-    map.setView(startViewCenter, GEOLOCATION_ZOOM_LEVEL, { animate: false });
-  }
-});
+if (!isObservationsOverviewMode) {
+  map.on('zoomend', () => {
+    if (userHasMovedMap || Date.now() > startViewGuardUntil) return;
+    if (map.getZoom() < GEOLOCATION_ZOOM_LEVEL) {
+      map.setView(startViewCenter, GEOLOCATION_ZOOM_LEVEL, { animate: false });
+    }
+  });
+}
 
 const kartverketTopoLayer = createCachedTileLayer(KARTVERKET_TOPO_URL_TEMPLATE, {
   attribution: 'Kart: © <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a>',
@@ -653,6 +659,169 @@ if (typeof L.control.scale === 'function') {
   L.control.scale({ metric: true, imperial: false, maxWidth: 140, position: 'bottomleft' }).addTo(map);
 }
 
+const mapContainer = document.getElementById('map');
+
+// ============================================================
+// Oversiktsmodus: «Vis alle på kart»
+// Viser en tallsirkel med antall observasjoner over hver lokalitet med funn.
+// Trykk på en sirkel åpner popup med lokalitetsnavn, dato og artsliste med antall.
+// ============================================================
+if (isObservationsOverviewMode) {
+  [
+    'toggle-labels-btn',
+    'offline-area-controls',
+    'toggle-offline-area-btn',
+    'offline-areas-list-btn',
+    'toggle-offline-markers-btn',
+    'add-site-fab',
+    'missing-location-banner',
+    'map-sites-status',
+    'offline-area-panel',
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  const observationPoints = Array.isArray(data.observationPoints) ? data.observationPoints : [];
+  const obsLayerGroup = L.featureGroup().addTo(map);
+
+  observationPoints.forEach((punkt) => {
+    if (!punkt || typeof punkt.lat !== 'number' || typeof punkt.lon !== 'number') return;
+    const countInt = Math.max(0, Math.floor(Number(punkt.antallObservasjoner) || 0));
+    const size = lagFunnSirkelStorrelse(countInt);
+    const icon = L.divIcon({
+      className: 'obs-count-circle-wrap',
+      html: `<div class="obs-count-circle" style="width:${size}px;height:${size}px;">${countInt}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -(size / 2 + 4)],
+    });
+
+    const marker = L.marker([punkt.lat, punkt.lon], {
+      icon,
+      zIndexOffset: 500 + countInt,
+      title: punkt.placeName || '',
+    });
+
+    marker.bindPopup(byggFunnPopupDom(punkt), {
+      className: 'obs-map-leaflet-popup',
+      maxWidth: 460,
+      minWidth: 250,
+      closeButton: true,
+      autoPanPadding: [28, 28],
+    });
+
+    marker.on('popupopen', () => {
+      const el = marker.getElement?.();
+      const circle = el?.querySelector?.('.obs-count-circle');
+      if (circle) circle.classList.add('is-active');
+      if (mapContainer) mapContainer.classList.add('has-active-obs-popup');
+    });
+
+    marker.on('popupclose', () => {
+      const el = marker.getElement?.();
+      const circle = el?.querySelector?.('.obs-count-circle');
+      if (circle) circle.classList.remove('is-active');
+      if (mapContainer && !mapContainer.querySelector('.obs-count-circle.is-active')) {
+        mapContainer.classList.remove('has-active-obs-popup');
+      }
+    });
+
+    if (punkt.placeName) {
+      const labelEl = document.createElement('span');
+      labelEl.textContent = punkt.placeName;
+      marker.bindTooltip(labelEl, {
+        direction: 'bottom',
+        offset: [0, Math.round(size / 2) + 4],
+        className: 'site-label obs-site-label',
+        permanent: observationPoints.length <= 15,
+      });
+    }
+
+    marker.addTo(obsLayerGroup);
+  });
+
+  const fitAllObservations = (animate = false) => {
+    if (observationPoints.length === 1) {
+      map.setView([observationPoints[0].lat, observationPoints[0].lon], 14, { animate });
+    } else if (observationPoints.length > 1) {
+      map.fitBounds(obsLayerGroup.getBounds(), { padding: [64, 64], maxZoom: 15, animate });
+    }
+  };
+
+  fitAllObservations(false);
+
+  const summaryEl = document.getElementById('obs-map-summary');
+  const oppdaterOversiktsOppsummering = () => {
+    if (!summaryEl) return;
+    const totalObs = observationPoints.reduce((acc, p) => acc + (Number(p?.antallObservasjoner) || 0), 0);
+    const locCount = observationPoints.length;
+    summaryEl.textContent = '';
+
+    const hovedLinje = document.createElement('span');
+    hovedLinje.textContent = t('map.observations.summary', {
+      obs: totalObs,
+      obsWord: totalObs === 1 ? t('observations.word_singular') : t('observations.word_plural'),
+      loc: locCount,
+      locWord: locCount === 1 ? t('map.observations.locality_singular') : t('map.observations.locality_plural'),
+    });
+    summaryEl.appendChild(hovedLinje);
+
+    const manglerAntall = Number(data.missingCoordinateCount) || 0;
+    if (manglerAntall > 0) {
+      const manglerLinje = document.createElement('span');
+      manglerLinje.className = 'obs-map-summary-missing';
+      manglerLinje.textContent = t('map.observations.missing_coords', { n: manglerAntall });
+      summaryEl.appendChild(manglerLinje);
+    }
+
+    summaryEl.style.display = 'flex';
+  };
+
+  oppdaterOversiktsOppsummering();
+  if (summaryEl) {
+    summaryEl.addEventListener('click', () => fitAllObservations(true));
+  }
+
+  // Vis egen posisjon hvis den finnes, men ikke overstyr oversiktsutsnittet automatisk
+  let overviewUserMarker = null;
+  const tegnBrukerPunkt = (pos) => {
+    if (!pos || typeof pos.lat !== 'number' || typeof pos.lon !== 'number' || isNaN(pos.lat) || isNaN(pos.lon)) return;
+    userLocationPane.style.display = '';
+    if (!overviewUserMarker) {
+      overviewUserMarker = L.circleMarker([pos.lat, pos.lon], {
+        pane: 'userLocationPane', color: '#ffffff', fillColor: '#3b82f6', fillOpacity: 0.9, radius: 9, weight: 3,
+      }).addTo(map);
+    } else {
+      overviewUserMarker.setLatLng([pos.lat, pos.lon]);
+    }
+  };
+  if (isUserPositionAvailable) tegnBrukerPunkt(userPosition);
+  else userLocationPane.style.display = 'none';
+
+  const gpsBtn = document.getElementById('gps-recenter-btn');
+  if (gpsBtn) {
+    gpsBtn.addEventListener('click', () => {
+      if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') return;
+      gpsBtn.classList.add('is-locating');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsBtn.classList.remove('is-locating');
+          if (!pos || !pos.coords) return;
+          const p = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy };
+          tegnBrukerPunkt(p);
+          map.setView([p.lat, p.lon], Math.max(map.getZoom(), 14), { animate: true });
+        },
+        () => gpsBtn.classList.remove('is-locating'),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+      );
+    });
+  }
+
+  document.addEventListener('i18n:language-changed', oppdaterOversiktsOppsummering);
+  return;
+}
+
 // Hvor mye av lokalitetene kartet viser — tre trinn på én knapp:
 // Alt → Skjul navn → Skjul alt → Alt. Se public/js/kart-visning.js for
 // tilstandsmaskinen og hvorfor det ble tre trinn og ikke to knapper.
@@ -674,7 +843,6 @@ const siteLabelMarkers = [];
 // bare når den tegnes — se anvendVisning().
 let sistePolygonLag = [];
 const toggleLabelsBtn = document.getElementById('toggle-labels-btn');
-const mapContainer = document.getElementById('map');
 
 function applyLabelsVisibilityDom() {
   if (mapContainer) {
@@ -2221,6 +2389,7 @@ startMapUI();
 // markup - de leser allerede aktivt språk via t()/tFor(), men må kjøres på
 // nytt for at et språkbytte skal vises uten en full sideoppfriskning.
 document.addEventListener('i18n:language-changed', () => {
-  anvendVisning();
-  updateOfflineMarkersVisibility(showOfflineMarkers);
+  if (isObservationsOverviewMode) return;
+  if (typeof anvendVisning === 'function') anvendVisning();
+  if (typeof updateOfflineMarkersVisibility === 'function') updateOfflineMarkersVisibility(showOfflineMarkers);
 });
