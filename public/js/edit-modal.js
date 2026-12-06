@@ -18,7 +18,7 @@ import { initCoObserverPicker } from './coobserver-picker.js';
 import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.74.0';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
 import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.74.0';
-import { t } from './i18n.js';
+import { t } from './i18n.js?v=v1.74.0';
 import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.74.0';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.74.0';
 import { initAutocomplete } from './autocomplete.js?v=v1.74.0';

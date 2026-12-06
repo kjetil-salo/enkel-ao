@@ -1,7 +1,7 @@
 import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.74.0';
 import { activityBokmalName, activityDisplayName } from './storage.js';
 import { initCoObserverPicker } from './coobserver-picker.js';
-import { t } from './i18n.js?v=v1.66.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 // Ett handlingsvindu for et sted/dag eller sletting av ett eget funn.
 // Utvalget fryses ved åpning, og kall sendes sekvensielt uten automatisk retry.

@@ -155,6 +155,7 @@ export default {
   'location.idle_hint': 'Trykk «Hent lokalitetar» før registrering.',
   'location.geolocation_unsupported': 'Geolokasjon vert ikkje støtta i denne nettlesaren.',
   'location.fetching': 'Hentar posisjon …',
+  'location.not_supported': 'Geolokasjon vert ikkje støtta',
   'location.fetched_prefix': 'Posisjon er henta',
   'location.fetch_failed': 'Kunne ikkje henta posisjon. Sjekk appløyve og prøv igjen.',
   'location.fetching_sites_suffix': 'hentar lokalitetar …',
@@ -245,6 +246,8 @@ export default {
   'map.observations.locality_plural': 'lokalitetar',
   'map.observations.missing_coords': '{n} utan koordinatar',
   'map.observations.fit_all_title': 'Tilpass kartet til alle funn',
+  'map.observations.unnamed_place': 'Utan stadnamn',
+  'map.observations.unknown_species': 'Ukjend art',
 
   'settings.page_title': 'Innstillingar – Fugleobservasjoner',
   'settings.title': 'Innstillingar',

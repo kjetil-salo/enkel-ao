@@ -10,7 +10,7 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
-import { t } from './i18n.js?v=v1.66.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;

@@ -14,7 +14,7 @@
  * @param {string} b64url
  * @returns {Uint8Array}
  */
-import { t } from './i18n.js?v=v1.66.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 /**
  * Varseltypene brukeren kan velge. Rekkefølgen er visningsrekkefølgen.

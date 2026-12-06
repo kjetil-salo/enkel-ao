@@ -1,5 +1,5 @@
 import { isOfflineMode } from './offline-db.js';
-import { t } from './i18n.js?v=v1.66.0';
+import { t } from './i18n.js?v=v1.74.0';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.74.0';
 import {

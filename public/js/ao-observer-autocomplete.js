@@ -13,7 +13,7 @@
  * .medobs-ac-spinner/.ac-fav/.ac-city (se index.html for definisjonen).
  */
 
-import { t } from './i18n.js?v=v1.66.0';
+import { t } from './i18n.js?v=v1.74.0';
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

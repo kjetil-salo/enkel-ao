@@ -170,3 +170,71 @@ describe('header-menu ikoner med i18n', () => {
     expect(links[2].lastElementChild?.textContent).toBe('Innstillingar');
   });
 });
+
+describe('i18n-vokter: paritet og referanser', () => {
+  it('nb.js og nn.js har nøyaktig samme nøkler og ingen tomme strenger', () => {
+    const nbKeys = Object.keys(nb).sort();
+    const nnKeys = Object.keys(nn).sort();
+
+    const manglerINn = nbKeys.filter((k) => !(k in nn));
+    const manglerINb = nnKeys.filter((k) => !(k in nb));
+    expect(manglerINn, `Nøkler i nb.js som mangler i nn.js: ${manglerINn.join(', ')}`).toEqual([]);
+    expect(manglerINb, `Nøkler i nn.js som mangler i nb.js: ${manglerINb.join(', ')}`).toEqual([]);
+
+    for (const k of nbKeys) {
+      expect(typeof nb[k], `nb['${k}'] må være string`).toBe('string');
+      expect(nb[k].trim().length, `nb['${k}'] er tom`).toBeGreaterThan(0);
+      expect(typeof nn[k], `nn['${k}'] må være string`).toBe('string');
+      expect(nn[k].trim().length, `nn['${k}'] er tom`).toBeGreaterThan(0);
+    }
+  });
+
+  it('alle statiske t()-kall og data-i18n-attributter i public/ finnes i nb.js og nn.js', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const publicDir = path.resolve(__dirname, '../../public');
+
+    const filer = [];
+    for (const entry of fs.readdirSync(publicDir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.html')) {
+        filer.push(path.join(publicDir, entry.name));
+      }
+    }
+    const jsDir = path.join(publicDir, 'js');
+    for (const entry of fs.readdirSync(jsDir, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith('.js')) {
+        filer.push(path.join(jsDir, entry.name));
+      }
+    }
+
+    const ukjente = [];
+    for (const fil of filer) {
+      const tekst = fs.readFileSync(fil, 'utf8');
+      const rel = path.relative(publicDir, fil);
+
+      // Statiske t('nokkel') / t("nokkel") kall (ikke kommentar-linjer)
+      for (const m of tekst.matchAll(/(?:^|[^.\w$])t\(\s*['"]([a-z0-9_.-]+)['"]/gm)) {
+        const key = m[1];
+        if (!key.includes('.')) continue;
+        if (!(key in nb) || !(key in nn)) ukjente.push(`${rel}: t('${key}')`);
+      }
+
+      if (fil.endsWith('.html')) {
+        for (const m of tekst.matchAll(/data-i18n(?:-html)?="([a-z0-9_.-]+)"/g)) {
+          const key = m[1];
+          if (!(key in nb) || !(key in nn)) ukjente.push(`${rel}: data-i18n="${key}"`);
+        }
+        for (const m of tekst.matchAll(/data-i18n-attr="([^"]+)"/g)) {
+          for (const par of m[1].split(',')) {
+            const [, key] = par.split(':').map((s) => s.trim());
+            if (key && (!(key in nb) || !(key in nn))) {
+              ukjente.push(`${rel}: data-i18n-attr="${key}"`);
+            }
+          }
+        }
+      }
+    }
+
+    expect(ukjente, `Ukjente i18n-nøkler:\n${ukjente.join('\n')}`).toEqual([]);
+  });
+});
