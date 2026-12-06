@@ -25,20 +25,6 @@ function erGyldigeKoordinater(lat, lon) {
 }
 
 /**
- * Henter gyldig posisjon fra en enkelt observasjon (ignorerer fallback-posisjoner).
- * @param {Object} obs
- * @returns {{ lat: number, lon: number } | null}
- */
-function hentGyldigObsPosisjon(obs) {
-  const pos = obs?.position;
-  if (!pos || pos.isFallback) return null;
-  if (erGyldigeKoordinater(pos.lat, pos.lon)) {
-    return { lat: pos.lat, lon: pos.lon };
-  }
-  return null;
-}
-
-/**
  * Trekker ut dato-nøkkel («YYYY-MM-DD») fra en observasjons tidsstempel.
  * @param {string|Date|null|undefined} verdi
  * @returns {string|null}
@@ -93,7 +79,9 @@ export function formaterFunnDato(datoer) {
  * Prioritet for koordinater per lokalitet:
  *   1. Eksakt treff på `placeId` i kjente lokaliteter (AO / private / offline)
  *   2. Eksakt treff på normalisert `placeName` i kjente lokaliteter
- *   3. Første gyldige GPS-posisjon lagret på observasjonene i lokaliteten
+ *
+ * Lokaliteter uten treff i kjente lokaliteter telles under `manglerKoordinater`
+ * (GPS-posisjon på enkeltfunn brukes ikke, da den kan være feil ved etterregistrering).
  *
  * Flere besøk på samme lokalitet slås sammen til én sirkel med samlet antall
  * observasjoner for lokaliteten.
@@ -154,7 +142,6 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
           ? obs.placeId
           : null,
         antallObservasjoner: 0,
-        obsPosisjon: null,
         datoSet: new Set(),
         arterMap: new Map(),
       };
@@ -165,11 +152,6 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
 
     const dato = trekkUtDatoNokkel(obs.timestamp);
     if (dato) gruppe.datoSet.add(dato);
-
-    if (!gruppe.obsPosisjon) {
-      const pos = hentGyldigObsPosisjon(obs);
-      if (pos) gruppe.obsPosisjon = pos;
-    }
 
     const artNavn = obs.species
       ? (speciesDisplayName(obs.species) || obs.species.taxonName || 'Ukjent art')
@@ -211,9 +193,6 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
     if (!coords) {
       const nameKey = normaliserStedsnavn(gruppe.placeName);
       if (nameKey) coords = siteByName.get(nameKey) || null;
-    }
-    if (!coords && gruppe.obsPosisjon) {
-      coords = gruppe.obsPosisjon;
     }
 
     if (!coords) {

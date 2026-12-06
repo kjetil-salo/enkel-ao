@@ -21,7 +21,7 @@ import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCac
 // main.js, hver gang storage.js får en ny eksport main.js begynner å bruke.
 import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js?v=v1.73.1';
 import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js?v=v1.73.1';
-import { t, applyTranslations } from './i18n.js?v=v1.73.1&r=3';
+import { t, applyTranslations } from './i18n.js?v=v1.73.1';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js?v=v1.73.1';
 // Versjonert import: observations.js sitt eget innhold (ikke bare hvilke
 // eksporter den har) endret seg vesentlig i dag (speciesDisplayName-bruk i
@@ -32,11 +32,11 @@ import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMa
 // timer, uten noen SyntaxError som varsler om det (funksjonene fantes jo
 // allerede - bare med gammel logikk). Se species-search.js/
 // observation-commit.js under for samme fiks, og docs/CLAUDE.md.
-import { renderObservations } from './observations.js?v=v1.73.1&r=3';
-import { samleFunnPerLokalitet } from './funn-kart.js?v=v1.73.1&r=3';
+import { renderObservations } from './observations.js?v=v1.73.1';
+import { samleFunnPerLokalitet } from './funn-kart.js?v=v1.73.1';
 import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
 import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.73.1';
-import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.73.1&r=2';
+import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.73.1';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';

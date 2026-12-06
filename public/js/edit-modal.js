@@ -832,9 +832,16 @@ function handleSubmit(e) {
   const nyPlaceKey = getPlaceKey(obs.placeName, nyPlaceId);
   const gammelVisitKey = getObservationVisitKey(obs);
   const andreObs = currentObservations.filter((_, i) => i !== currentIdx);
-  const harAnnenLokalitetISammeBesok = andreObs.some(
-    (o) => getObservationVisitKey(o) === gammelVisitKey && getObservationPlaceKey(o) !== nyPlaceKey,
-  );
+  const harAnnenLokalitetISammeBesok = andreObs.some((o) => {
+    if (getObservationVisitKey(o) !== gammelVisitKey) return false;
+    if (getObservationPlaceKey(o) === nyPlaceKey) return false;
+    const oHarId = o.placeId !== null && o.placeId !== undefined && String(o.placeId).trim() !== '';
+    const nyHarId = nyPlaceId !== null && String(nyPlaceId).trim() !== '';
+    if (!oHarId || !nyHarId) {
+      return getPlaceKey(o.placeName, null) !== getPlaceKey(obs.placeName, null);
+    }
+    return true;
+  });
   if (nyPlaceKey !== gammelPlaceKey || harAnnenLokalitetISammeBesok) {
     // Observasjonslista grupperer på visitId. Når en enkelt observasjon flyttes
     // til en annen lokalitet (eller allerede står i et besøk for en annen

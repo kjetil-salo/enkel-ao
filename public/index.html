@@ -24,7 +24,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.73.1&r=3" />
+    <link rel="stylesheet" href="style.css?v=v1.73.1" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -654,7 +654,7 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.73.1&r=3"></script>
+    <script type="module" src="/js/main.js?v=v1.73.1"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
@@ -662,10 +662,6 @@
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
       const VERSION = 'v1.73.1';
       if ('serviceWorker' in navigator) {
-        const hadController = Boolean(navigator.serviceWorker.controller);
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (hadController) window.location.reload();
-        }, { once: true });
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>

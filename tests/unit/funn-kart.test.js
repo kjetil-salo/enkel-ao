@@ -90,7 +90,7 @@ describe('funn-kart', () => {
       expect(res.punkter[0].lon).toBe(5.30);
     });
 
-    it('faller tilbake til navn-oppslag og deretter gyldig obs.position, og ignorerer isFallback', () => {
+    it('faller tilbake til navn-oppslag og teller lokalitet uten treff som manglerKoordinater (selv med obs.position)', () => {
       const observations = [
         {
           id: '1',
@@ -124,17 +124,13 @@ describe('funn-kart', () => {
         { id: '999', name: 'svortland', lat: 59.796, lon: 5.182 },
       ]);
 
-      expect(res.punkter).toHaveLength(2);
-      expect(res.punkter.find((p) => p.placeName === 'Svortland')).toMatchObject({
+      expect(res.punkter).toHaveLength(1);
+      expect(res.punkter[0]).toMatchObject({
+        placeName: 'Svortland',
         lat: 59.796,
         lon: 5.182,
       });
-      expect(res.punkter.find((p) => p.placeName === 'Egen plass')).toMatchObject({
-        lat: 59.79,
-        lon: 5.21,
-      });
-      expect(res.manglerKoordinater).toHaveLength(1);
-      expect(res.manglerKoordinater[0].placeName).toBe('Uten GPS');
+      expect(res.manglerKoordinater.map((m) => m.placeName)).toEqual(['Egen plass', 'Uten GPS']);
     });
 
     it('summerer antall når samme art er registrert flere ganger på samme lokalitet', () => {
@@ -159,7 +155,9 @@ describe('funn-kart', () => {
         },
       ];
 
-      const res = samleFunnPerLokalitet(observations);
+      const res = samleFunnPerLokalitet(observations, [
+        { id: '300', name: 'Moster', lat: 59.70, lon: 5.38 },
+      ]);
       expect(res.punkter[0].antallObservasjoner).toBe(2);
       expect(res.punkter[0].arter).toEqual([
         { navn: 'kjøttmeis', antall: 5, observasjoner: 2 },

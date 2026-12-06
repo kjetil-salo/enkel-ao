@@ -680,4 +680,27 @@ describe('edit-modal artssøk og validering', () => {
     expect(list[1].visitId).toMatch(/^visit:id:99:/);
     expect(list[1].visitLocked).toBe(false);
   });
+
+  it('deler ikke samme sted i to besøk dersom én observasjon mangler placeId', () => {
+    const herdlaVisit = 'visit:id:55:1700000000000:herdla';
+    const obsMedId = makeObs({
+      placeName: 'Herdla',
+      placeId: 55,
+      visitId: herdlaVisit,
+    });
+    const obsUtenId = makeObs({
+      placeName: 'Herdla',
+      placeId: null,
+      visitId: herdlaVisit,
+    });
+    const list = [obsUtenId, obsMedId];
+    const onSaved = vi.fn();
+
+    openEditModal(list, 1, onSaved);
+    document.getElementById('em-comment').value = 'Oppdatert';
+    document.getElementById('em-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(list[1].visitId).toBe(herdlaVisit);
+  });
 });

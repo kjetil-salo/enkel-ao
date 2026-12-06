@@ -7,8 +7,8 @@ import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached,
 import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.73.1';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.73.1';
 import { haversine } from './utils.js';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.73.1&r=3';
-import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.73.1&r=4';
+import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.73.1';
+import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.73.1';
 
 applyTranslations(); // statisk data-i18n-markup i map.html (back-lenke, FAB, opprett-panel)
 // Versjonert import: HARD avhengighet til navngitte eksporter i en modul som
