@@ -92,6 +92,7 @@ const STATIC_ASSETS = [
 // versjon (activate rydder alle andre cacher), og da feiler ES-modul-importen
 // offline — hele map.js evalueres aldri, og kartet blir blankt.
 '/js/kart-visning.js',
+'/js/funn-kart.js',
 '/js/rarity.js',
 '/js/utils.js',
 // main.js og artsobservasjoner.html importerer denne. Står den ikke her, blir

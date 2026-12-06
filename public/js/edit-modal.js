@@ -23,6 +23,11 @@ import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.73.1';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.73.1';
 import { initAutocomplete } from './autocomplete.js?v=v1.73.1';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js?v=v1.73.1';
+import {
+  getPlaceKey,
+  getObservationVisitKey,
+  resolveVisitIdForNewObservation,
+} from './visits.js';
 
 let els = null;
 let photoPicker = null;
@@ -737,6 +742,8 @@ export function openEditModal(observations, index, onSaved, draft = null) {
   populateActivitySelect(draft && draft.activity !== undefined ? draft.activity : obs.activity);
 
   els.modal.style.display = 'flex';
+  const dialog = els.modal.firstElementChild;
+  if (dialog) dialog.scrollTop = 0;
 }
 
 function handleSubmit(e) {
@@ -760,43 +767,21 @@ function handleSubmit(e) {
     return;
   }
 
-  // Fanget ved registrering (observation-commit.js) — gjelder kun den opprinnelige
-  // art+lokalitet+dato-kombinasjonen. Endres noen av dem her, kan ikke det gamle
-  // AO-svaret lenger stoles på, og merket ville ellers misvisende bli hengende igjen.
-  const gammelArt = obs.species && obs.species.taxonName;
-  const gammelTaxonId = obs.species && (obs.species.taxonId ?? obs.species.id);
-  const gammeltSted = obs.placeName;
-  const gammelPlaceId = obs.placeId ?? null;
-  const gammelDato = (obs.timestamp || '').slice(0, 10);
-
-  obs.species = { ...selectedSpecies };
-  const nyTaxonId = obs.species.taxonId ?? obs.species.id;
-
   const rawCount = els.count.value.trim();
+  let nyCount;
   if (!rawCount) {
     if (!loadAllowUnknownCount()) {
       alert('Du må fylle inn antall, eller skru på «Tillat ukjent antall» i innstillinger.');
       return;
     }
-    obs.count = null;
+    nyCount = null;
   } else {
     const parsedCount = parseInt(rawCount, 10);
     if (isNaN(parsedCount) || parsedCount <= 0) {
       alert('Antall må være et positivt tall.');
       return;
     }
-    obs.count = parsedCount;
-  }
-
-  const actOpt = els.activity.options[els.activity.selectedIndex];
-  obs.activity = (actOpt && actOpt.value !== '') ? activityBokmalName((actOpt.text || '').trim()) : '';
-  obs.age = els.age.value || '';
-  obs.gender = els.gender.value || '';
-  obs.placeName = els.place.value.trim();
-  if (selectedPlaceId) {
-    obs.placeId = selectedPlaceId;
-  } else {
-    delete obs.placeId;
+    nyCount = parsedCount;
   }
 
   const nyTimestamp = updateDateTimeInIso(obs.timestamp, els.date.value, els.timeFrom.value);
@@ -815,6 +800,54 @@ function handleSubmit(e) {
   if (nyTilKlokkeslett && new Date(nyTilKlokkeslett) > naa) {
     alert('Til-tidspunkt er frem i tid — AO underkjenner observasjonen');
     return;
+  }
+
+  // Fanget ved registrering (observation-commit.js) — gjelder kun den opprinnelige
+  // art+lokalitet+dato-kombinasjonen. Endres noen av dem her, kan ikke det gamle
+  // AO-svaret lenger stoles på, og merket ville ellers misvisende bli hengende igjen.
+  const gammelArt = obs.species && obs.species.taxonName;
+  const gammelTaxonId = obs.species && (obs.species.taxonId ?? obs.species.id);
+  const gammeltSted = obs.placeName;
+  const gammelPlaceId = obs.placeId ?? null;
+  const gammelDato = (obs.timestamp || '').slice(0, 10);
+
+  obs.species = { ...selectedSpecies };
+  const nyTaxonId = obs.species.taxonId ?? obs.species.id;
+  obs.count = nyCount;
+
+  const actOpt = els.activity.options[els.activity.selectedIndex];
+  obs.activity = (actOpt && actOpt.value !== '') ? activityBokmalName((actOpt.text || '').trim()) : '';
+  obs.age = els.age.value || '';
+  obs.gender = els.gender.value || '';
+  obs.placeName = els.place.value.trim();
+  if (selectedPlaceId) {
+    obs.placeId = selectedPlaceId;
+  } else {
+    delete obs.placeId;
+  }
+
+  const nyPlaceId = obs.placeId ?? null;
+  const gammelVisitKey = getObservationVisitKey(obs);
+  const andreObs = currentObservations.filter((_, i) => i !== currentIdx);
+  // Samme sted når begge har placeId og den er lik, eller når minst én mangler
+  // placeId og navnet er likt. Ellers ville en obs som bare hadde stedsnavn,
+  // blitt flyttet ut av besøket sitt idet samme sted ble valgt fra lista.
+  const harId = (id) => id !== null && id !== undefined && String(id).trim() !== '';
+  const sammeLokalitet = (aNavn, aId, bNavn, bId) => (harId(aId) && harId(bId)
+    ? getPlaceKey(aNavn, aId) === getPlaceKey(bNavn, bId)
+    : getPlaceKey(aNavn, null) === getPlaceKey(bNavn, null));
+  const harAnnenLokalitetISammeBesok = andreObs.some((o) => (
+    getObservationVisitKey(o) === gammelVisitKey
+    && !sammeLokalitet(o.placeName, o.placeId, obs.placeName, nyPlaceId)
+  ));
+  if (!sammeLokalitet(gammeltSted, gammelPlaceId, obs.placeName, nyPlaceId) || harAnnenLokalitetISammeBesok) {
+    // Observasjonslista grupperer på visitId. Når en enkelt observasjon flyttes
+    // til en annen lokalitet (eller allerede står i et besøk for en annen
+    // lokalitet) må den knyttes til et åpent besøk på ny lokalitet (eller et
+    // nytt besøk der), ellers blir den liggende under gammel lokalitet.
+    const tidspunkt = new Date(nyTimestamp);
+    obs.visitId = resolveVisitIdForNewObservation(andreObs, obs.placeName, nyPlaceId, tidspunkt);
+    obs.visitLocked = false;
   }
 
   obs.timestamp = nyTimestamp;

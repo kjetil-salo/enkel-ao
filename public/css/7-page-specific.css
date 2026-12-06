@@ -874,6 +874,45 @@ body.theme-light #search:disabled::placeholder {
         padding-right: 6px;
       }
 
+      /* Handlingslinje øverst i ③ Lista di (f.eks. «Vis alle på kart») */
+      .obs-list-toolbar {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        margin: 2px 2px 8px;
+      }
+
+      .obs-map-all-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        min-height: 36px;
+        border-radius: 999px;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        background: rgba(59, 130, 246, 0.14);
+        color: var(--text);
+        font-size: 0.85rem !important;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      }
+
+      .obs-map-all-btn:hover {
+        background: rgba(59, 130, 246, 0.24);
+        border-color: rgba(59, 130, 246, 0.75);
+      }
+
+      .obs-map-all-btn:active {
+        transform: scale(0.98);
+      }
+
+      .obs-map-all-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
       /* Alle handlingsknapper full bredde og sentrert */
       .section-handlinger .btn {
         width: 100%;
@@ -2430,6 +2469,28 @@ body.theme-light .section-liste {
   background: #fafafa !important;
   border-color: #94a3b8 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+body.theme-light .obs-map-all-btn {
+  background: #eff6ff;
+  border-color: rgba(37, 99, 235, 0.4);
+  color: #1d4ed8;
+}
+
+body.theme-light .obs-map-all-btn:hover {
+  background: #dbeafe;
+  border-color: rgba(37, 99, 235, 0.7);
+}
+
+body.theme-clean .obs-map-all-btn {
+  background: #f4f4f5;
+  border-color: #cbd5e1;
+  color: #111111;
+}
+
+body.theme-clean .obs-map-all-btn:hover {
+  background: #e4e4e7;
+  border-color: #94a3b8;
 }
 
 body.theme-light .section-lokasjon {

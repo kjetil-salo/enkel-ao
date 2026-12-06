@@ -24,6 +24,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     item.className = 'obs-empty-msg';
     item.textContent = t('observations.empty_list');
     obsListEl.appendChild(item);
+    if (buttons && buttons.obsListToolbar) buttons.obsListToolbar.style.display = 'none';
+    if (buttons && buttons.showAllOnMapBtn) buttons.showAllOnMapBtn.disabled = true;
     return;
   }
 
@@ -609,6 +611,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
   if (buttons.shareBtn) buttons.shareBtn.disabled = false;
   if (buttons.clearBtn) buttons.clearBtn.disabled = false;
   if (buttons.aoDirectBtn) buttons.aoDirectBtn.disabled = false;
+  if (buttons.obsListToolbar) buttons.obsListToolbar.style.display = 'flex';
+  if (buttons.showAllOnMapBtn) buttons.showAllOnMapBtn.disabled = false;
 }
 
 /**
