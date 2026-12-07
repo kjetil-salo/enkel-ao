@@ -6,8 +6,12 @@ og foreløpig bare om nyheter.
 ## Hva brukeren ser
 
 - `/varsler.html` har én bryter per varseltype. Foreløpig finnes bare
-  «📰 Nyheter i appen». Siden er lenket fra Innstillinger og fra toppen av
-  hjelpesiden.
+  «📰 Nyheter i appen». Siden er lenket fra Innstillinger, fra toppen av
+  hjelpesiden og fra en bjelle i toppmenyen (v1.74.1), som også vises på mobil.
+- Bjella viser tilstanden på denne enheten: 🔔 når minst én varseltype er
+  aktiv (`aktiveEmner()`), 🔕 ellers. HTML-en starter i 🔕, så en nettleser uten
+  push står på «av». `oppdaterVarselBjelle()` i `main.js` leser bare lokal
+  tilstand, uten nettverkskall, og kjøres på nytt ved retur via bfcache.
 - Appen spør **aldri** om tillatelse av seg selv. Det skjer først når
   brukeren slår på en bryter. Nettleseren krever uansett et brukertrykk, og et
   uoppfordret spørsmål gir som regel et varig nei.

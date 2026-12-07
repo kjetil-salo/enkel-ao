@@ -20,11 +20,12 @@ describe('finnTrinn', () => {
   });
 
   it('ofrer appnavnet før nettverksordet', () => {
-    // Kjernen i prioriteringen: trinn 1 og 2 rører bare appnavnet, og det er
-    // først i trinn 3 at Online/Hybrid/Offline mister ordet sitt.
+    // Kjernen i prioriteringen: trinn 1 og 2 rører bare appnavnet, trinn 3
+    // flytter varselbjella, og det er først i trinn 4 at Online/Hybrid/Offline
+    // mister ordet sitt.
     const prøvde = [];
-    finnTrinn((t) => { prøvde.push(t); return t === 3; });
-    expect(prøvde).toEqual([0, 1, 2, 3]);
+    finnTrinn((t) => { prøvde.push(t); return t === 4; });
+    expect(prøvde).toEqual([0, 1, 2, 3, 4]);
   });
 });
 

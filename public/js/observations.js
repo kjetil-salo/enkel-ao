@@ -2,12 +2,12 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.74.0';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.74.2';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.74.0';
+import { t } from './i18n.js?v=v1.74.2';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.74.0';
+import { openEditModal } from './edit-modal.js?v=v1.74.2';
 
 /**
  * Render observasjoner i tabellvisning

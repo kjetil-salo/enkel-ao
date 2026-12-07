@@ -372,6 +372,9 @@ export default {
   'settings.feedback.btn': '💬 Gje tilbakemelding',
 
   'index.help_link': 'Hjelp',
+  'index.varsler_link': 'Varsel',
+  'index.varsler_pa': 'Varsel er på – trykk for å endre',
+  'index.varsler_av': 'Varsel er av – trykk for å slå på',
   'index.menu': 'Meny',
   'index.fellestur_sperre.before': '👥 Du er på ein fellestur – sending til AO blir gjort samla av éin person via',
   'index.fellestur_sperre.link': 'Fellestur-sida',

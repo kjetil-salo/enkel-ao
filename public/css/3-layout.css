@@ -118,7 +118,7 @@ header {
     gap: var(--space-xs);
   }
 
-  .header-actions > a:not(.ao-status-dot):not(.header-mail-link) {
+  .header-actions > a:not(.ao-status-dot):not(.header-mail-link):not(#varsler-header-btn) {
     display: none !important; /* De eksisterende ikonlenkene har inline display. */
   }
 
@@ -162,36 +162,54 @@ header {
     font-size: 0.95rem;
   }
 
-  /* Trinn 2 og 3: appnavnet vekk. */
+  /* Trinn 2–4: appnavnet vekk. */
   .app-header[data-komprimering='2'] #app-title,
-  .app-header[data-komprimering='3'] #app-title {
+  .app-header[data-komprimering='3'] #app-title,
+  .app-header[data-komprimering='4'] #app-title {
     display: none;
   }
 
-  /* Trinn 3, siste utvei: nettverksordet vekk, symbolet alene. Symbolet
+  /* Trinn 3 og 4: varselbjella flytter fra raden og inn i ⋯-menyen, før
+     nettverksordet røres. Menypunktet er ellers skjult på mobil, siden
+     bjella da står i raden. */
+  .app-header .header-menu-links > a.varsler-meny-lenke {
+    display: none;
+  }
+
+  .app-header[data-komprimering='3'] #varsler-header-btn,
+  .app-header[data-komprimering='4'] #varsler-header-btn {
+    display: none !important; /* Ikonlenka har inline display. */
+  }
+
+  .app-header[data-komprimering='3'] .header-menu-links > a.varsler-meny-lenke,
+  .app-header[data-komprimering='4'] .header-menu-links > a.varsler-meny-lenke {
+    display: flex;
+  }
+
+  /* Trinn 4, siste utvei: nettverksordet vekk, symbolet alene. Symbolet
      finnes allerede i data-network-mode, så JS-en som skriver teksten
      trenger ingen endring, og aria-label beholder ordene for skjermleser. */
-  .app-header[data-komprimering='3'] #offline-mode-toggle {
+  .app-header[data-komprimering='4'] #offline-mode-toggle {
     min-width: 44px;
     padding: 0;
     justify-content: center;
     font-size: 0 !important;
   }
 
-  .app-header[data-komprimering='3'] #offline-mode-toggle::before {
+  .app-header[data-komprimering='4'] #offline-mode-toggle::before {
     font-size: 1.15rem;
     line-height: 1;
   }
 
-  .app-header[data-komprimering='3'] #offline-mode-toggle[data-network-mode='online']::before {
+  .app-header[data-komprimering='4'] #offline-mode-toggle[data-network-mode='online']::before {
     content: '\1F310';
   }
 
-  .app-header[data-komprimering='3'] #offline-mode-toggle[data-network-mode='hybrid']::before {
+  .app-header[data-komprimering='4'] #offline-mode-toggle[data-network-mode='hybrid']::before {
     content: '\1F504';
   }
 
-  .app-header[data-komprimering='3'] #offline-mode-toggle[data-network-mode='offline']::before {
+  .app-header[data-komprimering='4'] #offline-mode-toggle[data-network-mode='offline']::before {
     content: '\1F4F4';
   }
 
@@ -275,6 +293,11 @@ header {
 
 .header-menu-links > a:not([hidden]) {
   display: none;
+}
+
+/* Sjeldne valg uten eget ikon i raden (Fellestur) står i menyen også på PC. */
+.header-menu-links > a.alltid-i-meny:not([hidden]) {
+  display: flex;
 }
 
 @media (max-width: 599px) {

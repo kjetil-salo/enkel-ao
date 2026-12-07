@@ -11,7 +11,8 @@
  * Rekkefølgen er en prioritering, ikke en tilfeldighet: nettverksmodusen
  * (Online/Hybrid/Offline) er driftsinformasjon man må kunne lese i felt, mens
  * appnavnet bare er identitet — og logoen bærer den alene. Derfor ofres
- * appnavnet i to steg FØR nettverksordet røres.
+ * appnavnet i to steg FØR nettverksordet røres. Varselbjella er nyttig, men
+ * ikke driftsinfo: den flytter inn i ⋯-menyen før nettverksordet går.
  */
 
 /** Trinnene, fra mest generøse til mest komprimerte. */
@@ -19,7 +20,8 @@ export const TRINN = [
   0, // Alt: logo + «Enkel-AO» + modus + nettverksord + konto + meny
   1, // «EAO» i stedet for «Enkel-AO»
   2, // Uten appnavn (logoen står)
-  3, // I tillegg uten nettverksord — bare symbolet
+  3, // I tillegg flytter varselbjella inn i ⋯-menyen
+  4, // I tillegg uten nettverksord — bare symbolet
 ];
 
 /**

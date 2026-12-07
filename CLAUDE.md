@@ -567,11 +567,13 @@ Pure ES6 modules with no framework:
     (feltmelding 05.11.2026). `tilpassHeader()` måler faktisk overflyt og trapper ned bare
     så langt den må
   - Trinnene (`data-komprimering` på `.app-header`, leses av `css/3-layout.css`):
-    `0` alt → `1` «EAO» i stedet for «Enkel-AO» → `2` uten appnavn → `3` uten nettverksord
+    `0` alt → `1` «EAO» i stedet for «Enkel-AO» → `2` uten appnavn → `3` varselbjella (🔔/🔕)
+    flytter inn i ⋯-menyen → `4` uten nettverksord
   - **Rekkefølgen er en prioritering:** nettverksmodusen (Online/Hybrid/Offline) er driftsinfo
     man må kunne lese i felt, appnavnet er bare identitet — og logoen bærer den alene. Derfor
-    ofres appnavnet i to steg FØR ordet røres. Målt gir det «Enkel-AO» fra 390 px, «EAO» fra
-    360 px, og nettverksordet helt ned til 320 px. Logoen står i alle trinn
+    ofres appnavnet i to steg FØR ordet røres, og bjella flyttes før ordet. Målt (v1.74.1, med
+    bjella i raden) gir det «Enkel-AO» fra ~430 px, «EAO» fra ~400 px, og nettverksordet helt
+    ned til 320 px. Logoen står i alle trinn
   - Flex-barna har `flex-shrink: 0` i mobil-media. Uten det krymper de til de «passer», og
     overflyten målingen bygger på oppstår aldri
   - Første måling kjøres **synkront** i `index.html`; en debounce der lot raden stå

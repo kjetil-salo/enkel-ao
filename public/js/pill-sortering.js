@@ -10,7 +10,7 @@
  * (`activityPills_v1`).
  */
 
-import { saveActivityPills } from './storage.js?v=v1.74.0';
+import { saveActivityPills } from './storage.js?v=v1.74.2';
 
 export const LANG_TRYKK_MS = 450;
 export const BEVEGELSE_TERSKEL_PX = 8;

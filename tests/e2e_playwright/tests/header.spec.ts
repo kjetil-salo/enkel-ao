@@ -137,9 +137,11 @@ test('desktop viser listeoverføring i menyen og beholder ikonlenkene', async ({
   const actions = page.locator('.header-actions');
   await expect(actions.getByRole('link', { name: 'Hjelp', exact: true })).toBeVisible();
   await expect(actions.getByRole('link', { name: 'Innstillinger', exact: true })).toBeVisible();
-  await expect(actions.getByRole('link', { name: /Fellestur –/ })).toBeVisible();
+  // Fellestur brukes sjelden og står i ⋯-menyen, ikke som eget ikon.
+  await expect(actions.locator('> a[href="/fellestur.html"]')).toHaveCount(0);
   await expect(page.locator('.section-liste [id^="arbeidsliste-"]')).toHaveCount(0);
   await trigger.press('Enter');
+  await expect(menu.getByRole('link', { name: 'Fellestur', exact: true })).toBeVisible();
   await menu.getByRole('button', { name: 'Hent liste fra en annen enhet' }).press('Enter');
   await expect(page.locator('#arbeidsliste-dialog')).toBeVisible();
   await expect(menu).not.toHaveAttribute('open', '');
@@ -150,8 +152,11 @@ test('desktop viser listeoverføring i menyen og beholder ikonlenkene', async ({
 // Prioriteringen i trinn-systemet: nettverksmodusen (Online/Hybrid/Offline) er
 // driftsinfo man må kunne lese i felt, appnavnet er bare identitet - og logoen
 // bærer den alene. Appnavnet ofres derfor i to steg FØR ordet røres.
-// Grensene er målt, ikke valgt: de følger av 44px-trykkflatene.
-for (const [bredde, forventet] of [[430, 'Enkel-AO'], [390, 'Enkel-AO'], [375, 'EAO'], [360, 'EAO'], [320, 'ingen']] as const) {
+// Grensene er målt, ikke valgt: de følger av 44px-trykkflatene. Varselbjella
+// (v1.74.1) står i raden og flytter grensene for appnavnet oppover; ved 320px
+// har den flyttet inn i ⋯-menyen så nettverksordet beholdes. WebKit tegner
+// litt bredere enn Chromium, så breddene er valgt der begge er enige.
+for (const [bredde, forventet] of [[450, 'Enkel-AO'], [410, 'EAO'], [375, 'ingen'], [360, 'ingen'], [320, 'ingen']] as const) {
   test(`${bredde}px viser appnavnet som «${forventet}» og beholder alltid nettverksordet`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('network_mode_v1', 'offline'));
     await page.setViewportSize({ width: bredde, height: 844 });
@@ -211,4 +216,26 @@ test('headeren komprimerer aldri mer enn nødvendig', async ({ page }) => {
     return { valgt, rennerOver };
   });
   if (resultat.valgt > 0) expect(resultat.rennerOver).toBe(true);
+});
+
+test('varselbjella står i raden på mobil og flytter inn i ⋯-menyen når plassen tar slutt', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('network_mode_v1', 'offline'));
+  await page.setViewportSize({ width: 410, height: 844 });
+  await page.goto('/');
+  const bjelle = page.locator('#varsler-header-btn');
+  await expect(bjelle).toBeVisible();
+  await expect(bjelle).toHaveAttribute('href', '/varsler.html');
+  await expect(bjelle).toHaveText('🔕');
+  await page.locator('#header-menu summary').click();
+  await expect(page.locator('.varsler-meny-lenke')).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.reload();
+  await expect(bjelle).toBeHidden();
+  await page.locator('#header-menu summary').click();
+  const menyLenke = page.locator('#header-menu').getByRole('link', { name: /Varsler/ });
+  await expect(menyLenke).toBeVisible();
+  await expect(menyLenke).toHaveAttribute('href', '/varsler.html');
+  // Nettverksordet går foran bjella.
+  await expect(page.locator('#offline-mode-toggle')).not.toHaveCSS('font-size', '0px');
 });
