@@ -24,6 +24,9 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_ao_locations as x  # noqa: E402
 
+# Så mange tomme svar på rad før vasken antar at feilen ligger i sesjonen, ikke i lokalitetene.
+MAKS_TOMME_PAA_RAD = 50
+
 
 def les_miljofil(path):
     verdier = {}
@@ -73,16 +76,29 @@ def lagre(target, sid, status, rad=None):
 
 def vask(shared, target, state, api, *, maks_nye, rotasjon):
     teller = {'nye_sjekket': 0, 'rotasjon_sjekket': 0, 'bird': 0, 'private': 0, 'other': 0,
-              'unknown': 0, 'ble_offentlig': 0, 'hoppet_over': 0}
+              'unknown': 0, 'ble_offentlig': 0, 'hoppet_over': 0, 'tomt_svar': 0}
     kjente = {r[0] for r in target.execute('SELECT ao_id FROM locations')}
-    feil_paa_rad = 0
+    feil_paa_rad = tomme_paa_rad = 0
 
     def sjekk(sid):
         """Status for én lokalitet. Et ugyldig svar for én lokalitet stopper ikke vasken,
-        men AO-pause (429/5xx/nettverk) og fem feil på rad gjør det."""
-        nonlocal feil_paa_rad
+        men AO-pause (429/5xx/nettverk) og fem feil på rad gjør det.
+
+        Tomt svar er AOs måte å si at lokaliteten ikke finnes (lenger), og slike ID-er ligger
+        gjerne i klynger. Med fem på rad som grense stoppet vasken hver natt i samme klynge
+        (des. 2026). De har derfor sin egen, romsligere grense, som fortsatt fanger en sesjon
+        som har sluttet å svare."""
+        nonlocal feil_paa_rad, tomme_paa_rad
         try:
             status = x.classify_detail(sid, api.site_detail(sid))
+        except x.TomtSvar:
+            if x.get_meta(state, 'pause_until', 0) > time.time():
+                raise
+            tomme_paa_rad += 1
+            if tomme_paa_rad >= MAKS_TOMME_PAA_RAD:
+                raise
+            teller['tomt_svar'] += 1
+            return None
         except x.ExtractError:
             if x.get_meta(state, 'pause_until', 0) > time.time():
                 raise
@@ -92,7 +108,7 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon):
             print(f'Hopper over {sid}: ugyldig svar fra AO', file=sys.stderr)
             teller['hoppet_over'] += 1
             return None
-        feil_paa_rad = 0
+        feil_paa_rad = tomme_paa_rad = 0
         return status
 
     # 1. Rader fra Dagens Funn som er nye for basen. Dagens Funn oppdaterer også steder den

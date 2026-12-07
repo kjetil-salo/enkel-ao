@@ -80,6 +80,11 @@ class ExtractError(ValueError):
     """En feil som kan vises uten sesjonsdata eller rå HTTP-innhold."""
 
 
+class TomtSvar(ExtractError):
+    """AO svarte 200 uten innhold: lokaliteten finnes ikke (lenger) eller er stengt for oss.
+    Gjelder én lokalitet, ikke sesjonen, så den som kaller kan hoppe over den."""
+
+
 class BudgetReached(Exception):
     """Kallbudsjettet er brukt; neste kjøring fortsetter fra samme sted."""
 
@@ -341,6 +346,8 @@ class AOClient:
                 raise ExtractError('AO-sesjonen er utløpt eller mangler tilgang. Kandidaten står ventende.')
             if response.status_code != 200:
                 raise ExtractError(f'Detaljoppslaget svarte HTTP {response.status_code}. Kandidaten står ventende.')
+            if not response.content.strip():
+                raise TomtSvar('Tomt svar i detaljoppslaget. Kandidaten står ventende.')
             try:
                 return response.json()
             except ValueError:

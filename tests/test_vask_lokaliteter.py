@@ -73,3 +73,51 @@ def test_nye_fra_dagens_funn_sjekkes_og_private_vaskes_i_rotasjon(tmp_path):
     ao.site_detail = detalj_eller_feil
     teller = vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=100)
     assert ao.kalt == [2, 8] and teller['hoppet_over'] == 1
+
+
+def _rotasjonsbaser(tmp_path, antall):
+    shared, target = baser(tmp_path)
+    target.execute('DELETE FROM locations')
+    target.executemany(
+        "INSERT INTO locations VALUES (?,'Privat',59.9,10.7,1,0,NULL,'Oslo','Oslo','dagens-funn','2026-11-01','2026-11-01')",
+        [(sid,) for sid in range(100, 100 + antall)])
+    target.commit()
+    state = vask.tilstand(tmp_path / 'state.db')
+    vask.x.set_meta(state, 'df_cursor', '2030-01-01 00:00:00')  # ingen nye fra Dagens Funn
+    return shared, target, state
+
+
+class TomAO(FalskAO):
+    def site_detail(self, sid):
+        self.kalt.append(sid)
+        if self.svar.get(sid) is None:
+            raise vask.x.TomtSvar('Tomt svar i detaljoppslaget.')
+        return self.svar[sid]
+
+
+def test_klynge_av_tomme_svar_stopper_ikke_vasken(tmp_path):
+    # Feltfunn des. 2026: AO svarer 200 uten innhold for slettede lokaliteter, og de ligger i
+    # klynger. Fem på rad stoppet hele natta, og rotasjonen kom aldri forbi.
+    shared, target, state = _rotasjonsbaser(tmp_path, 12)
+    ao = TomAO({110: detalj(110), 111: detalj(111, privat=True)})
+
+    teller = vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=100)
+
+    assert teller['tomt_svar'] == 10 and teller['hoppet_over'] == 0
+    assert teller['ble_offentlig'] == 1
+    assert target.execute('SELECT is_private FROM locations WHERE ao_id=110').fetchone()[0] == 0
+    # Tomt svar endrer ingenting: radene står som før og prøves igjen i neste runde
+    assert target.execute('SELECT count(*) FROM locations WHERE is_private=1').fetchone()[0] == 11
+
+
+def test_mange_tomme_svar_paa_rad_stopper_vasken(tmp_path):
+    # En sesjon som har sluttet å svare, skal fortsatt stoppe vasken i stedet for å svi av kvoten.
+    shared, target, state = _rotasjonsbaser(tmp_path, vask.MAKS_TOMME_PAA_RAD + 5)
+    ao = TomAO({})
+    try:
+        vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=1000)
+    except vask.x.TomtSvar:
+        pass
+    else:
+        raise AssertionError('vasken skulle stoppet')
+    assert len(ao.kalt) == vask.MAKS_TOMME_PAA_RAD

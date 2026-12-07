@@ -325,3 +325,15 @@ def test_adaptive_pace_never_goes_below_floor(work, make_api, monkeypatch):
     for _ in range(200):
         api.request(api.public, 'GET', 'https://example.org')
     assert api.delay == extract.ADAPTIVE_FLOOR
+
+
+def test_tomt_detaljsvar_er_eget_unntak(work, make_api):
+    # AO svarer 200 uten innhold for lokaliteter som ikke finnes (lenger). Det skal kunne skilles
+    # fra ugyldig JSON, så vasken kan hoppe over dem uten å stoppe.
+    api = make_api(work, lambda r: httpx.Response(200, content=b''))
+    with pytest.raises(extract.TomtSvar):
+        api.site_detail(1)
+    api = make_api(work, lambda r: httpx.Response(200, content=b'{ikke json'))
+    with pytest.raises(extract.ExtractError) as feil:
+        api.site_detail(1)
+    assert not isinstance(feil.value, extract.TomtSvar)
