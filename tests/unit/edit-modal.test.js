@@ -10,7 +10,7 @@ vi.stubGlobal('localStorage', {
 vi.stubGlobal('alert', vi.fn());
 vi.stubGlobal('confirm', vi.fn(() => false));
 
-vi.mock('../../public/js/photo-picker.js?v=v1.75.4', () => ({
+vi.mock('../../public/js/photo-picker.js?v=v1.75.5', () => ({
   initPhotoPicker: () => ({
     resetToUntouched: vi.fn(),
     loadExisting: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('../../public/js/coobserver-picker.js', () => ({
   }),
 }));
 
-vi.mock('../../public/js/project-picker.js?v=v1.75.4', () => ({
+vi.mock('../../public/js/project-picker.js?v=v1.75.5', () => ({
   initProjectPicker: () => ({
     setValue: vi.fn(),
     getValue: () => null,

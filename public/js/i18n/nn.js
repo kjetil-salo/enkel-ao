@@ -117,6 +117,7 @@ export default {
   'sendt.without_image': 'utan bilete',
   'sendt.all_have_image': '· alle har bilete',
   'sendt.all_in_period_have_image': 'Alle funna i dette tidsrommet har bilete.',
+  'sendt.kun_ao3': 'Innlogginga di gjekk via AO3, reserven når Artsobservasjoner er nede. Med AO3 kan me ikkje visa eller redigera innsende funn her. <a href="https://mobil.artsobservasjoner.no/my-page" target="_blank" rel="noopener">Sjå funna dine på AO3 ↗</a>. Når Artsobservasjoner verkar igjen, <a href="/profil.html">loggar du inn på nytt på profilen</a>.',
   'sendt.not_logged_in': 'Du er ikkje innlogga på Artsobservasjoner i appen. <a href="/settings.html">Legg inn brukarnamn og passord i innstillingar</a>, så hentar me funna dine herifrå.',
   'sendt.count_min_1': 'Antal må vera minst 1.',
   'sendt.no_receipts_yet': 'Ingen kvitteringar her enno.<br>Neste gong du publiserer til Artsobservasjoner, dukkar ho opp – og vert liggjande i {days} dagar.<br><br><span style="font-size:0.85em;opacity:0.75;">Funn du sende før denne funksjonen kom, er ikkje med.</span>',
