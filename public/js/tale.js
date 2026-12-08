@@ -7,6 +7,7 @@
  *
  *   «ny lokasjon solheimsviken»   → { type: 'lokasjon', navn: 'Solheimsviken' }
  *   «to gråmåke næringssøkende»   → { type: 'art', art: 'gråmåke', antall: 2, aktivitet: 'Næringssøkende' }
+ *   «legg til 2 gråmåker»         → { type: 'leggtil', art: 'gråmåke', antall: 2 } (øker siste usendte på stedet)
  *
  * Kommandoene utføres i rekkefølge. En art legges ALLTID på gjeldende lokasjon;
  * er det ingen, er det en feil — vi gjetter aldri en lokasjon.
@@ -116,6 +117,18 @@ async function finnNaermeste(fallbackPosisjon) {
   return { feil: 'Ingen lokaliteter innen 3 km' };
 }
 
+/**
+ * Ren funksjon: nyeste usendte observasjon av arten på lokaliteten.
+ * Lista har nyeste først (commitObservation bruker unshift).
+ */
+export function finnObsAaOke(observasjoner, taxonName, sted) {
+  const art = normaliser(taxonName);
+  const s = normaliser(sted);
+  return (observasjoner || []).find(o => !o.sentTs
+    && normaliser(o.species?.taxonName) === art
+    && normaliser(o.placeName) === s) || null;
+}
+
 async function finnArt(navn) {
   const treff = await searchOfflineSpecies(navn);
   const n = normaliser(navn);
@@ -129,6 +142,7 @@ async function finnArt(navn) {
  * @param {(name:string, id:any)=>void} ctx.settLokalitet
  * @param {()=>void} ctx.registrer  commitObservation for gjeldende skjema
  * @param {()=>void} ctx.oppdaterSkjema  updateSectionStates
+ * @param {()=>boolean} ctx.lagre   lagre lista og tegn den på nytt
  */
 export function initTale(ctx) {
   const knapp = document.getElementById('tale-knapp');
@@ -277,6 +291,25 @@ export function initTale(ctx) {
       const akt = dom.activitySelect?.selectedOptions?.[0];
       const aktTekst = akt && akt.value !== '' ? ` ${akt.textContent.trim().toLowerCase()}` : '';
       return { tekst: `✅ ${antall} ${art.taxonName}${aktTekst} @ ${sted}` };
+    }
+    if (k.type === 'leggtil') {
+      const sted = (ctx.state.currentPlaceName || '').trim();
+      if (!sted) return { feil: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
+      const art = await finnArt(k.art);
+      if (!art) return { feil: true, tekst: `❌ Fant ikke arten «${k.art || '?'}»` };
+      const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
+      const obs = finnObsAaOke(ctx.state.observations, art.taxonName, sted);
+      if (!obs) {
+        // Ingen å øke: registrer som nytt funn i stedet for å feile
+        return utfor({ type: 'art', art: k.art, antall, aktivitet: null });
+      }
+      const fra = obs.count;
+      obs.count = (Number.isInteger(fra) ? fra : 0) + antall;
+      if (ctx.lagre() === false) {
+        obs.count = fra;
+        return { feil: true, tekst: '❌ Klarte ikke å lagre' };
+      }
+      return { tekst: `➕ ${art.taxonName}: ${fra ?? '?'} → ${obs.count} @ ${sted}` };
     }
     return { feil: true, tekst: `❌ Ukjent kommando` };
   }

@@ -111,6 +111,8 @@
       import { t, applyTranslations } from './js/i18n.js?v=v1.75.0';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
       import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.75.0';
+      import { initAoStatus } from './js/ao-status.js?v=v1.75.0';
+      initAoStatus();
 
       applyTranslations();
       document.title = t('profile.page_title');
@@ -215,7 +217,13 @@
             if (!lagret.userId) lagret.userId = result.userId;
             localStorage.setItem('ao_tokens', JSON.stringify(lagret));
             loginStatus.textContent = t('settings.ao_login.success', { id: result.userId });
-          } else if ((result.code === 'ao2_unavailable_before_import' || resp.status === 401) && !username.includes('@')) {
+          } else if (result.code === 'ao2_unavailable_before_import' || result.code === 'ao3_login_unconfirmed') {
+            // AO er nede (502/503/504 eller ingen svar). Si det rett ut — ikke la det se
+            // ut som feil passord. Med e-post er AO3-reserven allerede prøvd.
+            throw new Error(username.includes('@')
+              ? t('settings.ao_login.ao_nede')
+              : t('settings.ao_login.ao_nede_epost'));
+          } else if (resp.status === 401 && !username.includes('@')) {
             throw new Error(t('settings.ao_login.ao3_requires_email'));
           } else {
             throw new Error(result.error || t('settings.ao_login.failed'));

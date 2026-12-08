@@ -2298,6 +2298,10 @@ class Handler(SimpleHTTPRequestHandler):
         
         # Route til riktig handler
         try:
+            if parsed.path == '/api/ao-status':
+                from src.ao_status import hent_status
+                self._send_json(hent_status())
+                return
             if parsed.path == '/health':
                 import time
                 self._send_json({'status': 'ok', 'timestamp': time.time()})

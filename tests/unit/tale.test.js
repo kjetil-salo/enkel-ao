@@ -4,7 +4,7 @@ vi.mock('../../public/js/species_offline.js', () => ({ searchOfflineSpecies: vi.
 vi.mock('../../public/js/api.js', () => ({ fetchAoSites: vi.fn() }));
 vi.mock('../../public/js/location.js', () => ({ mergeAoSitesWithPrivateCache: (s) => s }));
 
-const { velgLokalitet, velgAktivitet, naermesteLokalitet } = await import('../../public/js/tale.js');
+const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke } = await import('../../public/js/tale.js');
 
 describe('velgLokalitet', () => {
   const res = [{ value: 'Solheimsviken nord' }, { value: 'Solheimsviken' }, { value: 'Nordnes' }];
@@ -41,5 +41,19 @@ describe('naermesteLokalitet', () => {
   });
   it('null uten lokaliteter', () => {
     expect(naermesteLokalitet({ lat: 1, lon: 1 }, [])).toBeNull();
+  });
+});
+
+describe('finnObsAaOke', () => {
+  const obs = [
+    { species: { taxonName: 'gråmåke' }, placeName: 'Nordnes', count: 1 },
+    { species: { taxonName: 'gråmåke' }, placeName: 'Solheimsviken', count: 2, sentTs: 1 },
+    { species: { taxonName: 'gråmåke' }, placeName: 'Solheimsviken', count: 4 },
+  ];
+  it('finner nyeste usendte på samme sted', () => {
+    expect(finnObsAaOke(obs, 'Gråmåke', 'solheimsviken').count).toBe(4);
+  });
+  it('null når arten ikke er registrert der', () => {
+    expect(finnObsAaOke(obs, 'sidensvans', 'Solheimsviken')).toBeNull();
   });
 });

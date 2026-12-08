@@ -3376,3 +3376,29 @@ body.theme-clean .loc-pinned {
 @media (prefers-reduced-motion: reduce) {
   .tale-knapp[data-tilstand="opptak"] { animation: none; }
 }
+
+/* === AO er nede (js/ao-status.js) === */
+.ao-nede-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
+  background: #fde68a;
+  color: #422006;
+  border-bottom: 1px solid #f59e0b;
+  font-size: var(--font-base);
+  line-height: 1.4;
+}
+.ao-nede-banner[hidden] { display: none; }
+.ao-nede-tekst { flex: 1; }
+.ao-nede-lukk {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  min-width: 36px;
+  min-height: 36px;
+  cursor: pointer;
+}

@@ -71,6 +71,7 @@ import {
 import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js?v=v1.75.0';
 import { initModalTastatur } from './modal-tastatur.js?v=v1.75.0';
 import { initTale } from './tale.js?v=v1.75.0';
+import { initAoStatus } from './ao-status.js?v=v1.75.0';
 import { aktiveEmner } from './push-varsel.js?v=v1.75.0';
 
 // ============================================================
@@ -1572,6 +1573,8 @@ async function init() {
   initFirstRunHint();
   // Hold modalfelt og Lagre over skjermtastaturet (iOS 26), se modal-tastatur.js
   initModalTastatur();
+  // Gult banner når Artsobservasjoner er nede, se ao-status.js
+  initAoStatus();
   // Talekommandoer (POC): lokasjon og art med stemmen, se tale.js
   initTale({
     state: appState,
@@ -1591,6 +1594,11 @@ async function init() {
     },
     registrer: () => commitObservation(appState, dom, callbacks),
     oppdaterSkjema: () => updateSectionStates(appState, dom),
+    lagre: () => {
+      const ok = saveState();
+      doRenderObservations();
+      return ok;
+    },
   });
   oppdaterVarselBjelle();
   // Tilbake fra /varsler.html via bfcache: init kjøres ikke på nytt.

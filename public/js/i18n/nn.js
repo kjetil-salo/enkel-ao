@@ -288,6 +288,8 @@ export default {
   'settings.ao_login.username_label': 'E-post eller brukarnamn',
   'settings.ao_login.username_placeholder': 'ditt_brukarnamn',
   'settings.ao_login.reserve_hint': 'Bruk e-postadressa til AO-kontoen din for å kunna logga inn via AO3 om AO2-innlogginga feilar.',
+  'settings.ao_login.ao_nede': 'Artsobservasjoner er nede akkurat no, så innlogginga kan ikkje stadfestast. Prøv igjen seinare. Du kan registrera i appen som vanleg i mellomtida.',
+  'settings.ao_login.ao_nede_epost': 'Artsobservasjoner er nede akkurat no, så innlogginga kan ikkje stadfestast. Prøv igjen seinare — eller logg inn med e-postadressa di for å bruka reserveløysinga (AO3).',
   'settings.ao_login.ao3_requires_email': 'AO2-innlogginga feila. Bruk e-postadressa til den same Artsobservasjoner-kontoen for å logga inn via AO3.',
   'settings.ao_login.ao3_success': '✅ Innlogging stadfesta via AO3.',
   'settings.ao_login.password_label': 'Passord',

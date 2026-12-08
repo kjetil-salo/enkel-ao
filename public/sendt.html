@@ -558,6 +558,8 @@
     <script type="module">
       import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, activityBokmalName, speciesDisplayName } from '/js/storage.js';
       import { openShareDialog } from '/js/share.js';
+      import { initAoStatus } from '/js/ao-status.js?v=v1.75.0';
+      initAoStatus();
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.

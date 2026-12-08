@@ -40,6 +40,7 @@ const STATIC_ASSETS = [
 '/js/header-plass.js',
 '/js/modal-tastatur.js',
 '/js/tale.js',
+'/js/ao-status.js',
 '/img/nyhet-nynorsk.jpg',
 '/img/nyhet-raskt-kart.jpg',
 '/img/nyhet-sjeldne-arter.jpg',

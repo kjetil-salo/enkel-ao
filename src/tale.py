@@ -52,6 +52,13 @@ Kommandoer:
 2. Art: «to gråmåke næringssøkende», «en kjøttmeis», «tre ærfugl rastende».
    → {{"type": "art", "art": "<artsnavn>", "antall": <heltall eller null>, "aktivitet": "<aktivitet eller null>"}}
    Tallord blir heltall («en/ett/én» = 1). Uten tall: antall = null.
+3. Legg til flere av en art som allerede er registrert: «legg til 2 gråmåker»,
+   «2 gråmåker til», «pluss tre sidensvans», «øk gråmåke med 2».
+   → {{"type": "leggtil", "art": "<artsnavn>", "antall": <heltall>, "aktivitet": null}}
+   Uten tall («legg til en gråmåke») er antall 1.
+
+Artsnavn sies ofte i flertall eller bøyd form («gråmåker», «sidensvanser», «kråkene»).
+Gjør dem alltid om til navnet slik det står i lista («gråmåke», «sidensvans», «kråke»).
 
 VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
 antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
@@ -62,6 +69,11 @@ Eksempler:
    {{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}}]
 «sett lokasjon nærmeste» →
   [{{"type":"lokasjon","navn":null,"naermeste":true,"art":null,"antall":null,"aktivitet":null}}]
+«2 gråmåke næringssøkende og 3 sidensvans overflygende» →
+  [{{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}},
+   {{"type":"art","navn":null,"naermeste":false,"art":"sidensvans","antall":3,"aktivitet":"Overflygende"}}]
+«legg til 2 gråmåker» →
+  [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":null}}]
 «kjøttmeis» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
 
@@ -87,7 +99,7 @@ SKJEMA = {
             'items': {
                 'type': 'OBJECT',
                 'properties': {
-                    'type': {'type': 'STRING', 'enum': ['lokasjon', 'art']},
+                    'type': {'type': 'STRING', 'enum': ['lokasjon', 'art', 'leggtil']},
                     'navn': {'type': 'STRING', 'nullable': True},
                     'naermeste': {'type': 'BOOLEAN', 'nullable': True},
                     'art': {'type': 'STRING', 'nullable': True},
