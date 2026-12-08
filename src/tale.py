@@ -53,6 +53,18 @@ Kommandoer:
    → {{"type": "art", "art": "<artsnavn>", "antall": <heltall eller null>, "aktivitet": "<aktivitet eller null>"}}
    Tallord blir heltall («en/ett/én» = 1). Uten tall: antall = null.
 
+VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
+antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
+
+Eksempler:
+«ny lokasjon solheimsviken to gråmåke næringssøkende» →
+  [{{"type":"lokasjon","navn":"Solheimsviken","naermeste":false,"art":null,"antall":null,"aktivitet":null}},
+   {{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}}]
+«sett lokasjon nærmeste» →
+  [{{"type":"lokasjon","navn":null,"naermeste":true,"art":null,"antall":null,"aktivitet":null}}]
+«kjøttmeis» →
+  [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
+
 En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
 («ny lokasjon nordnes, to gråmåke, en kråke»). Gi da flere elementer.
 
@@ -82,7 +94,8 @@ SKJEMA = {
                     'antall': {'type': 'INTEGER', 'nullable': True},
                     'aktivitet': {'type': 'STRING', 'nullable': True},
                 },
-                'required': ['type'],
+                'required': ['type', 'navn', 'naermeste', 'art', 'antall', 'aktivitet'],
+                'propertyOrdering': ['type', 'navn', 'naermeste', 'art', 'antall', 'aktivitet'],
             },
         },
     },
