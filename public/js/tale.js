@@ -174,6 +174,11 @@ export function initTale(ctx) {
   const knapp = document.getElementById('tale-knapp');
   const boble = document.getElementById('tale-boble');
   if (!knapp) return;
+  // Flytt knapp og boble ut i <body>: .card har backdrop-filter (mørkt tema), og da
+  // blir kortet referansen for position: fixed — knappen rullet med siden på iPhone.
+  document.body.appendChild(knapp);
+  if (boble) document.body.appendChild(boble);
+
   // Knappen er position: fixed. Rett under topplinja når den er synlig (så den
   // ikke dekker ⋯-menyen), ellers helt øverst — den skal alltid være synlig.
   const header = document.querySelector('.app-header');
