@@ -74,6 +74,18 @@ export function velgAktivitet(talt, options) {
     || null;
 }
 
+/** Stor, kortvarig beskjed midt på skjermen — et lokasjonsbytte skal ikke gå upåaktet hen. */
+function visSplash(tekst) {
+  document.querySelector('.tale-splash')?.remove();
+  const el = document.createElement('div');
+  el.className = 'tale-splash';
+  el.setAttribute('role', 'status');
+  el.textContent = tekst;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('ut'), 2200);
+  setTimeout(() => el.remove(), 2700);
+}
+
 async function finnLokalitet(navn, posisjon) {
   let url = `/api/ao-autocomplete?term=${encodeURIComponent(navn)}`;
   if (posisjon && typeof posisjon.lat === 'number') url += `&lat=${posisjon.lat}&lon=${posisjon.lon}`;
@@ -162,6 +174,21 @@ export function initTale(ctx) {
   const knapp = document.getElementById('tale-knapp');
   const boble = document.getElementById('tale-boble');
   if (!knapp) return;
+  // Knappen er position: fixed. Rett under topplinja når den er synlig (så den
+  // ikke dekker ⋯-menyen), ellers helt øverst — den skal alltid være synlig.
+  const header = document.querySelector('.app-header');
+  const plasser = () => {
+    // getBoundingClientRect er alt i viewport-koordinater (safe-area inkludert)
+    const underHeader = Math.round(header ? header.getBoundingClientRect().bottom + 6 : 0);
+    knapp.style.top = `max(calc(env(safe-area-inset-top, 0px) + 8px), ${underHeader}px)`;
+    if (boble) boble.style.top = `max(calc(env(safe-area-inset-top, 0px) + 68px), ${underHeader + 60}px)`;
+  };
+  plasser();
+  window.addEventListener('scroll', plasser, { passive: true });
+  window.addEventListener('resize', plasser);
+  // Gult AO-banner og komprimering av toppraden flytter headeren uten scroll
+  if (header && window.ResizeObserver) new ResizeObserver(plasser).observe(document.body);
+
   const stottet = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
   // Av som standard; slås på øverst i Innstillinger (taleKommandoer_v1)
   const visKnapp = () => {
@@ -270,6 +297,7 @@ export function initTale(ctx) {
       if (res.feil) return { feil: true, tekst: `❌ ${res.feil}` };
       ctx.state.currentPosition = res.posisjon;
       ctx.settLokalitet(res.site.name, res.site.id ?? null);
+      visSplash(`📍 Byttet til ${res.site.name}`);
       return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)` };
     }
     if (k.type === 'lokasjon') {
@@ -278,6 +306,7 @@ export function initTale(ctx) {
       const lok = await finnLokalitet(navn, ctx.state.currentPosition);
       if (!lok) return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»` };
       ctx.settLokalitet(lok.value, lok.id ?? null);
+      visSplash(`📍 Byttet til ${lok.value}`);
       return { tekst: `📍 ${lok.value}` };
     }
     if (k.type === 'art') {
