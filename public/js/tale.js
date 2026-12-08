@@ -117,16 +117,30 @@ async function finnNaermeste(fallbackPosisjon) {
   return { feil: 'Ingen lokaliteter innen 3 km' };
 }
 
+function sammeAktivitet(lagret, talt) {
+  const a = normaliser(lagret), b = normaliser(talt);
+  return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
+}
+
 /**
- * Ren funksjon: nyeste usendte observasjon av arten på lokaliteten.
- * Lista har nyeste først (commitObservation bruker unshift).
+ * Ren funksjon: hvilken rad skal «legg til N art [aktivitet]» øke?
+ *
+ * Kandidater er usendte rader med arten på gjeldende lokalitet. Appen gjetter aldri:
+ * - sagt aktivitet → kun rader med den aktiviteten
+ * - nøyaktig én kandidat → { obs }
+ * - ingen → { ingen: true } (kalleren registrerer en ny rad)
+ * - flere → { tvetydig: [aktiviteter] } (kalleren ber brukeren si aktiviteten)
  */
-export function finnObsAaOke(observasjoner, taxonName, sted) {
+export function finnObsAaOke(observasjoner, taxonName, sted, aktivitet = null) {
   const art = normaliser(taxonName);
   const s = normaliser(sted);
-  return (observasjoner || []).find(o => !o.sentTs
+  let kandidater = (observasjoner || []).filter(o => !o.sentTs
     && normaliser(o.species?.taxonName) === art
-    && normaliser(o.placeName) === s) || null;
+    && normaliser(o.placeName) === s);
+  if (aktivitet) kandidater = kandidater.filter(o => sammeAktivitet(o.activity, aktivitet));
+  if (kandidater.length === 1) return { obs: kandidater[0] };
+  if (kandidater.length === 0) return { ingen: true };
+  return { tvetydig: kandidater.map(o => o.activity || 'ikke oppgitt') };
 }
 
 async function finnArt(navn) {
@@ -298,11 +312,17 @@ export function initTale(ctx) {
       const art = await finnArt(k.art);
       if (!art) return { feil: true, tekst: `❌ Fant ikke arten «${k.art || '?'}»` };
       const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
-      const obs = finnObsAaOke(ctx.state.observations, art.taxonName, sted);
-      if (!obs) {
-        // Ingen å øke: registrer som nytt funn i stedet for å feile
-        return utfor({ type: 'art', art: k.art, antall, aktivitet: null });
+      const treff = finnObsAaOke(ctx.state.observations, art.taxonName, sted, k.aktivitet);
+      if (treff.tvetydig) {
+        const liste = treff.tvetydig.map(a => a.toLowerCase()).join(', ');
+        return { feil: true, tekst: `❓ Flere rader med ${art.taxonName} (${liste}). Si aktiviteten, f.eks. «legg til ${antall} ${art.taxonName} ${treff.tvetydig[0].toLowerCase()}»` };
       }
+      if (treff.ingen) {
+        // Ingen rad å øke: registrer som nytt funn, med aktiviteten som ble sagt
+        const res = await utfor({ type: 'art', art: k.art, antall, aktivitet: k.aktivitet || null });
+        return res.feil ? res : { tekst: `${res.tekst} (ny rad)` };
+      }
+      const obs = treff.obs;
       const fra = obs.count;
       obs.count = (Number.isInteger(fra) ? fra : 0) + antall;
       if (ctx.lagre() === false) {

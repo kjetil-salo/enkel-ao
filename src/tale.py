@@ -54,8 +54,9 @@ Kommandoer:
    Tallord blir heltall («en/ett/én» = 1). Uten tall: antall = null.
 3. Legg til flere av en art som allerede er registrert: «legg til 2 gråmåker»,
    «2 gråmåker til», «pluss tre sidensvans», «øk gråmåke med 2».
-   → {{"type": "leggtil", "art": "<artsnavn>", "antall": <heltall>, "aktivitet": null}}
-   Uten tall («legg til en gråmåke») er antall 1.
+   → {{"type": "leggtil", "art": "<artsnavn>", "antall": <heltall>, "aktivitet": "<aktivitet eller null>"}}
+   Uten tall («legg til en gråmåke») er antall 1. Sies en aktivitet («legg til 2 gråmåke
+   overflygende»), ta den med — den avgjør hvilken rad som skal økes.
 
 Artsnavn sies ofte i flertall eller bøyd form («gråmåker», «sidensvanser», «kråkene»).
 Gjør dem alltid om til navnet slik det står i lista («gråmåke», «sidensvans», «kråke»).
@@ -74,6 +75,8 @@ Eksempler:
    {{"type":"art","navn":null,"naermeste":false,"art":"sidensvans","antall":3,"aktivitet":"Overflygende"}}]
 «legg til 2 gråmåker» →
   [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":null}}]
+«legg til 2 gråmåke overflygende» →
+  [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Overflygende"}}]
 «kjøttmeis» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
 

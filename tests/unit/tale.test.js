@@ -45,15 +45,20 @@ describe('naermesteLokalitet', () => {
 });
 
 describe('finnObsAaOke', () => {
-  const obs = [
-    { species: { taxonName: 'gråmåke' }, placeName: 'Nordnes', count: 1 },
-    { species: { taxonName: 'gråmåke' }, placeName: 'Solheimsviken', count: 2, sentTs: 1 },
-    { species: { taxonName: 'gråmåke' }, placeName: 'Solheimsviken', count: 4 },
-  ];
-  it('finner nyeste usendte på samme sted', () => {
-    expect(finnObsAaOke(obs, 'Gråmåke', 'solheimsviken').count).toBe(4);
+  const g = (placeName, activity, count, sentTs) => ({ species: { taxonName: 'gråmåke' }, placeName, activity, count, sentTs });
+  it('én rad på stedet → den økes', () => {
+    const obs = [g('Nordnes', 'Stasjonær', 1), g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2, 123)];
+    expect(finnObsAaOke(obs, 'Gråmåke', 'solheimsviken').obs.count).toBe(4);
   });
-  it('null når arten ikke er registrert der', () => {
-    expect(finnObsAaOke(obs, 'sidensvans', 'Solheimsviken')).toBeNull();
+  it('to rader med ulik aktivitet uten aktivitet sagt → tvetydig', () => {
+    const obs = [g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken').tvetydig).toEqual(['Næringssøkende', 'Overflygende']);
+  });
+  it('to rader, aktivitet sagt → riktig rad', () => {
+    const obs = [g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken', 'overflygende').obs.count).toBe(2);
+  });
+  it('ingen rad → ingen', () => {
+    expect(finnObsAaOke([g('Nordnes', '', 1)], 'gråmåke', 'Solheimsviken').ingen).toBe(true);
   });
 });
