@@ -1,0 +1,293 @@
+/**
+ * Talekommandoer (POC, 2026-12-08).
+ *
+ * En fast mikrofonknapp oppe til høyre. Trykk for å snakke, trykk igjen for å
+ * stoppe (eller vent: opptaket stopper selv etter MAKS_SEK). Lyden sendes til
+ * /api/tale-kommando, som tolker den med Gemini og svarer med kommandoer:
+ *
+ *   «ny lokasjon solheimsviken»   → { type: 'lokasjon', navn: 'Solheimsviken' }
+ *   «to gråmåke næringssøkende»   → { type: 'art', art: 'gråmåke', antall: 2, aktivitet: 'Næringssøkende' }
+ *
+ * Kommandoene utføres i rekkefølge. En art legges ALLTID på gjeldende lokasjon;
+ * er det ingen, er det en feil — vi gjetter aldri en lokasjon.
+ * Registreringen går gjennom vanlig commitObservation(), så Angre, besøk og
+ * lagring virker som ved et trykk.
+ */
+
+import { searchOfflineSpecies } from './species_offline.js';
+import { fetchAoSites } from './api.js';
+import { mergeAoSitesWithPrivateCache } from './location.js';
+import { haversine } from './utils.js';
+
+const MAKS_SEK = 12;
+
+function normaliser(s) {
+  return String(s || '').toLowerCase().normalize('NFC').replace(/[^a-zæøå0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function velgMime() {
+  const kandidater = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  return kandidater.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+
+function tilBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+function aoHeaders() {
+  const headers = {};
+  try {
+    const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+    if (tokens.loginToken) headers['X-AO-Login-Token'] = tokens.loginToken;
+    if (tokens.authCookie) headers['X-AO-Auth-Cookie'] = tokens.authCookie;
+    if (tokens.userId) headers['X-AO-User-Id'] = tokens.userId;
+    const brukernavn = localStorage.getItem('ao_username');
+    if (brukernavn) headers['X-AO-Username'] = brukernavn;
+  } catch { /* uinnlogget: lokal DB svarer likevel */ }
+  return headers;
+}
+
+/** Ren funksjon: beste lokalitet for et talt navn. Eksakt → starter med → første (nærmest). */
+export function velgLokalitet(navn, resultater) {
+  const n = normaliser(navn);
+  if (!n || !resultater || !resultater.length) return null;
+  return resultater.find(r => normaliser(r.value) === n)
+    || resultater.find(r => normaliser(r.value).startsWith(n))
+    || resultater[0];
+}
+
+/** Ren funksjon: aktivitets-option som passer til det talte ordet. */
+export function velgAktivitet(talt, options) {
+  const n = normaliser(talt);
+  if (!n) return null;
+  const liste = Array.from(options).filter(o => o.value !== '');
+  return liste.find(o => normaliser(o.textContent) === n)
+    || liste.find(o => normaliser(o.textContent).startsWith(n))
+    || liste.find(o => n.startsWith(normaliser(o.textContent)))
+    || null;
+}
+
+async function finnLokalitet(navn, posisjon) {
+  let url = `/api/ao-autocomplete?term=${encodeURIComponent(navn)}`;
+  if (posisjon && typeof posisjon.lat === 'number') url += `&lat=${posisjon.lat}&lon=${posisjon.lon}`;
+  const svar = await fetch(url, { headers: aoHeaders() });
+  const data = await svar.json();
+  return velgLokalitet(navn, data.results || []);
+}
+
+function hentGps(fallback) {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) { resolve(fallback || null); return; }
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => resolve(fallback || null),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
+    );
+  });
+}
+
+/** Ren funksjon: lokaliteten med kortest avstand til posisjonen. */
+export function naermesteLokalitet(posisjon, sites) {
+  let beste = null;
+  for (const s of sites || []) {
+    const lat = parseFloat(s.lat), lon = parseFloat(s.lon);
+    if (!s.name || isNaN(lat) || isNaN(lon)) continue;
+    const d = haversine(posisjon.lat, posisjon.lon, lat, lon);
+    if (!beste || d < beste.avstand) beste = { site: s, avstand: d };
+  }
+  return beste;
+}
+
+async function finnNaermeste(fallbackPosisjon) {
+  const pos = await hentGps(fallbackPosisjon);
+  if (!pos) return { feil: 'Fant ikke GPS-posisjon' };
+  // Først tett rundt, så videre ut hvis det er tomt
+  for (const radius of [1000, 3000]) {
+    const sites = mergeAoSitesWithPrivateCache(await fetchAoSites(pos.lat, pos.lon, radius), pos, radius);
+    const beste = naermesteLokalitet(pos, sites);
+    if (beste) return { ...beste, posisjon: pos };
+  }
+  return { feil: 'Ingen lokaliteter innen 3 km' };
+}
+
+async function finnArt(navn) {
+  const treff = await searchOfflineSpecies(navn);
+  const n = normaliser(navn);
+  return treff.find(t => normaliser(t.taxonName) === n && !t.erGruppe) || null;
+}
+
+/**
+ * @param {object} ctx
+ * @param {object} ctx.state        appState
+ * @param {object} ctx.dom          dom
+ * @param {(name:string, id:any)=>void} ctx.settLokalitet
+ * @param {()=>void} ctx.registrer  commitObservation for gjeldende skjema
+ * @param {()=>void} ctx.oppdaterSkjema  updateSectionStates
+ */
+export function initTale(ctx) {
+  const knapp = document.getElementById('tale-knapp');
+  const boble = document.getElementById('tale-boble');
+  if (!knapp) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    knapp.hidden = true;
+    return;
+  }
+
+  let opptak = null;
+  let stoppTimer = null;
+  let opptatt = false;
+
+  function visBoble(tekst, feil = false) {
+    if (!boble) return;
+    boble.textContent = tekst;
+    boble.classList.toggle('feil', feil);
+    boble.hidden = !tekst;
+    clearTimeout(boble._t);
+    if (tekst) boble._t = setTimeout(() => { boble.hidden = true; }, feil ? 7000 : 5000);
+  }
+
+  function settTilstand(t) {
+    knapp.dataset.tilstand = t;
+    knapp.setAttribute('aria-label', t === 'opptak' ? 'Stopp opptak' : 'Talekommando');
+  }
+
+  async function startOpptak() {
+    let strom;
+    try {
+      strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      visBoble('Fikk ikke tilgang til mikrofonen', true);
+      return;
+    }
+    const mime = velgMime();
+    const biter = [];
+    opptak = mime ? new MediaRecorder(strom, { mimeType: mime }) : new MediaRecorder(strom);
+    opptak.ondataavailable = e => { if (e.data && e.data.size) biter.push(e.data); };
+    opptak.onstop = async () => {
+      strom.getTracks().forEach(t => t.stop());
+      clearTimeout(stoppTimer);
+      const type = (opptak.mimeType || mime || 'audio/webm');
+      opptak = null;
+      const blob = new Blob(biter, { type });
+      if (blob.size < 1000) {
+        settTilstand('klar');
+        visBoble('Hørte ingenting', true);
+        return;
+      }
+      await behandle(blob, type);
+    };
+    opptak.start();
+    settTilstand('opptak');
+    visBoble('Lytter … trykk igjen når du er ferdig');
+    stoppTimer = setTimeout(() => opptak && opptak.state === 'recording' && opptak.stop(), MAKS_SEK * 1000);
+  }
+
+  async function behandle(blob, mime) {
+    opptatt = true;
+    settTilstand('tenker');
+    visBoble('Tolker …');
+    try {
+      const aktiviteter = Array.from(ctx.dom.activitySelect?.options || [])
+        .filter(o => o.value !== '').map(o => o.textContent.trim());
+      const svar = await fetch('/api/tale-kommando', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lyd: await tilBase64(blob), mime: mime.split(';')[0], aktiviteter }),
+      });
+      const data = await svar.json();
+      if (!data.ok) {
+        visBoble(data.error || 'Talegjenkjenningen feilet', true);
+        return;
+      }
+      if (!data.kommandoer || !data.kommandoer.length) {
+        visBoble(`Forsto ikke: «${data.hort || '…'}»`, true);
+        return;
+      }
+      const meldinger = [];
+      for (const k of data.kommandoer) {
+        const res = await utfor(k);
+        meldinger.push(res.tekst);
+        if (res.feil) {
+          visBoble(`«${data.hort}»\n${meldinger.join('\n')}`, true);
+          return;
+        }
+      }
+      visBoble(`«${data.hort}»\n${meldinger.join('\n')}`);
+    } catch (e) {
+      console.error('[TALE]', e);
+      visBoble('Talegjenkjenningen svarte ikke', true);
+    } finally {
+      opptatt = false;
+      settTilstand('klar');
+    }
+  }
+
+  async function utfor(k) {
+    if (k.type === 'lokasjon' && k.naermeste) {
+      const res = await finnNaermeste(ctx.state.currentPosition);
+      if (res.feil) return { feil: true, tekst: `❌ ${res.feil}` };
+      ctx.state.currentPosition = res.posisjon;
+      ctx.settLokalitet(res.site.name, res.site.id ?? null);
+      return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)` };
+    }
+    if (k.type === 'lokasjon') {
+      const navn = (k.navn || '').trim();
+      if (!navn) return { feil: true, tekst: '❌ Hørte ikke navnet på lokasjonen' };
+      const lok = await finnLokalitet(navn, ctx.state.currentPosition);
+      if (!lok) return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»` };
+      ctx.settLokalitet(lok.value, lok.id ?? null);
+      return { tekst: `📍 ${lok.value}` };
+    }
+    if (k.type === 'art') {
+      const sted = (ctx.state.currentPlaceName || '').trim();
+      if (!sted) return { feil: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
+      const art = await finnArt(k.art);
+      if (!art) return { feil: true, tekst: `❌ Fant ikke arten «${k.art || '?'}»` };
+      const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
+
+      const { state, dom } = ctx;
+      // Samme tilstand som et valg i artslista (species-search.js chooseItem)
+      state.selectedSpecies = art;
+      dom.input.value = art.taxonName;
+      dom.input.classList.add('species-selected');
+      if (dom.countUnknownCheckbox) dom.countUnknownCheckbox.checked = false;
+      dom.countInput.value = String(antall);
+      ctx.oppdaterSkjema();
+
+      if (dom.activitySelect) {
+        dom.activitySelect.disabled = false;
+        if (k.aktivitet) {
+          const opt = velgAktivitet(k.aktivitet, dom.activitySelect.options);
+          dom.activitySelect.value = opt ? opt.value : '';
+        } else {
+          dom.activitySelect.value = '';
+        }
+      }
+      const før = state.observations.length;
+      ctx.registrer();
+      if (state.observations.length === før) {
+        return { feil: true, tekst: `❌ Klarte ikke å registrere ${art.taxonName}` };
+      }
+      const akt = dom.activitySelect?.selectedOptions?.[0];
+      const aktTekst = akt && akt.value !== '' ? ` ${akt.textContent.trim().toLowerCase()}` : '';
+      return { tekst: `✅ ${antall} ${art.taxonName}${aktTekst} @ ${sted}` };
+    }
+    return { feil: true, tekst: `❌ Ukjent kommando` };
+  }
+
+  knapp.addEventListener('click', () => {
+    if (opptatt) return;
+    if (opptak && opptak.state === 'recording') {
+      opptak.stop();
+      return;
+    }
+    startOpptak();
+  });
+  settTilstand('klar');
+}

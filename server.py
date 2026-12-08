@@ -222,9 +222,15 @@ LOG_EXPORT_WINDOW_SEC = 600
 _arbeidsliste_ip_hits = {}
 _arbeidsliste_skrive_hits = {}
 
+# Talekommandoer (POC): hvert kall koster et Gemini-kall
+_tale_hits = {}
+TALE_MAX_PER_WINDOW = 60
+TALE_WINDOW_SEC = 600
+
 # Alle rate-limit-bøttene over, kun for den periodiske oppryddingen i _rate_ok:
 # uten den vokser hver dict med én nøkkel per unike IP noen gang sett, for alltid.
 _ALLE_RATE_HITS = (
+    _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
     _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
@@ -267,6 +273,8 @@ _MAX_BODY_PER_PATH = {
     # AO-skjema (opptil ~312 KB) følger med i bodyen.
     '/api/ao-sighting-save': 5 * 1024 * 1024,
     '/api/fellestur-sync': 8 * 1024 * 1024,
+    # Talekommando: noen sekunder lyd som base64 (src/tale.py, MAKS_LYD_BYTES)
+    '/api/tale-kommando': 5 * 1024 * 1024,
     # Maks 50 rader à navn (200 tegn) + aktiv-flagg — se src/medobs_store.py
     '/api/medobs-save': 64 * 1024,
     '/api/medobs-load': 4 * 1024,
@@ -478,6 +486,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/ao-create-site':
             self._handle_ao_create_site_post()
+            return
+
+        if parsed.path == '/api/tale-kommando':
+            self._handle_tale_kommando_post()
             return
 
         if parsed.path == '/api/log-export':
@@ -2175,6 +2187,47 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.error(f'[AO-REFRESH] Feil: {e}')
             self._send_json({'error': str(e)}, status=500)
+
+    def _handle_tale_kommando_post(self):
+        """Talekommando (POC): `{lyd: base64, mime, aktiviteter}` → `{hort, kommandoer}`.
+
+        Serveren tolker bare. Klienten slår opp lokalitet og art og registrerer.
+        Feil gir `{ok: false, error}` med 200, som ellers for eksterne API-er.
+        """
+        import base64
+        import binascii
+        from src import tale
+
+        nokkel = os.environ.get('GEMINI_API_KEY', '').strip()
+        if not nokkel:
+            self._send_json({'ok': False, 'error': 'Tale er ikke satt opp på denne serveren'})
+            return
+        if not _rate_ok(_tale_hits, self._client_ip(), TALE_MAX_PER_WINDOW, TALE_WINDOW_SEC):
+            self._send_json({'ok': False, 'error': 'For mange talekommandoer, vent litt'}, status=429)
+            return
+        try:
+            content_length = int(self.headers.get('Content-Length', 0))
+            data = json.loads(self.rfile.read(content_length).decode('utf-8'))
+            mime = str(data.get('mime') or '').split(';')[0].strip().lower()
+            if mime not in tale.TILLATTE_MIME:
+                self._send_json({'ok': False, 'error': f'Ukjent lydformat: {mime}'}, status=400)
+                return
+            lyd = base64.b64decode(str(data.get('lyd') or ''), validate=True)
+            if not lyd or len(lyd) > tale.MAKS_LYD_BYTES:
+                self._send_json({'ok': False, 'error': 'Tomt eller for langt opptak'}, status=400)
+                return
+            aktiviteter = [str(a)[:60] for a in (data.get('aktiviteter') or [])][:80]
+        except (ValueError, binascii.Error, TypeError):
+            self._send_json({'ok': False, 'error': 'Ugyldig forespørsel'}, status=400)
+            return
+        try:
+            svar = tale.tolk(lyd, mime, aktiviteter, nokkel)
+        except RuntimeError as e:
+            logger.warning(f"Talekommando feilet: {e}")
+            self._send_json({'ok': False, 'error': 'Talegjenkjenningen svarte ikke'})
+            return
+        logger.info(f"Talekommando ({svar['modell']}): {svar['hort']!r} → {svar['kommandoer']}")
+        self._send_json({'ok': True, **svar})
 
     def _handle_ao_create_site_post(self):
         """Håndter opprettelse av ny AO-lokasjon."""

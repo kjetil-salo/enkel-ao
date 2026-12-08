@@ -1,0 +1,134 @@
+"""Talekommandoer (POC, 2026-12-08): lyd fra mikrofonen → Gemini → kommandoer.
+
+Foreløpig kun to kommandoer:
+- `lokasjon` — «ny lokasjon solheimsviken», eller «sett lokasjon nærmeste» (GPS)
+- `art`      — «to gråmåke næringssøkende»
+
+Lyden går rett til Gemini (som i ask-ao sin `app/tale.py`), med artsnavnene og
+aktivitetene som ordliste i instruksen. Gemini svarer med JSON, og klienten gjør
+resten: slår opp lokaliteten, finner arten i den lokale artslista og registrerer.
+Serveren registrerer aldri noe selv.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+from pathlib import Path
+
+import httpx
+
+ARTSFIL = Path(__file__).resolve().parent.parent / 'public' / 'data' / 'norske_arter.json'
+GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/{modell}:generateContent'
+MODELLER = [m.strip() for m in os.environ.get(
+    'GEMINI_TALEMODELLER', 'gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',') if m.strip()]
+MAKS_LYD_BYTES = 3 * 1024 * 1024
+TILLATTE_MIME = ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac')
+
+_artsnavn: list[str] | None = None
+
+
+def artsnavn() -> list[str]:
+    global _artsnavn
+    if _artsnavn is None:
+        try:
+            data = json.loads(ARTSFIL.read_text(encoding='utf-8'))
+            _artsnavn = [a['norwegian'] for a in data if a.get('norwegian') and not a.get('erGruppe')]
+        except (OSError, ValueError, KeyError):
+            _artsnavn = []
+    return _artsnavn
+
+
+INSTRUKS = """\
+Du tolker korte, talte kommandoer på norsk bokmål til en app for å registrere
+fugleobservasjoner i felt. Svar KUN med JSON etter skjemaet.
+
+Kommandoer:
+1. Lokasjon: «ny lokasjon X», «lokasjon X», «bytt til X», «jeg er på X».
+   → {{"type": "lokasjon", "navn": "X"}}  (stedsnavnet slik det ble sagt, med stor forbokstav)
+   «sett lokasjon nærmeste», «nærmeste lokasjon», «lokasjon her»:
+   → {{"type": "lokasjon", "naermeste": true}}  (appen finner nærmeste lokalitet fra GPS)
+2. Art: «to gråmåke næringssøkende», «en kjøttmeis», «tre ærfugl rastende».
+   → {{"type": "art", "art": "<artsnavn>", "antall": <heltall eller null>, "aktivitet": "<aktivitet eller null>"}}
+   Tallord blir heltall («en/ett/én» = 1). Uten tall: antall = null.
+
+En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
+(«ny lokasjon nordnes, to gråmåke, en kråke»). Gi da flere elementer.
+
+Artsnavn skal skrives nøyaktig slik de står i denne lista:
+{arter}
+
+Aktivitet skal være en av disse, eller null hvis ingen ble sagt:
+{aktiviteter}
+
+Forstår du ikke det som ble sagt, gi tom liste og legg det du hørte i "hort".
+Legg alltid ordrett transkripsjon i "hort".
+"""
+
+SKJEMA = {
+    'type': 'OBJECT',
+    'properties': {
+        'hort': {'type': 'STRING'},
+        'kommandoer': {
+            'type': 'ARRAY',
+            'items': {
+                'type': 'OBJECT',
+                'properties': {
+                    'type': {'type': 'STRING', 'enum': ['lokasjon', 'art']},
+                    'navn': {'type': 'STRING', 'nullable': True},
+                    'naermeste': {'type': 'BOOLEAN', 'nullable': True},
+                    'art': {'type': 'STRING', 'nullable': True},
+                    'antall': {'type': 'INTEGER', 'nullable': True},
+                    'aktivitet': {'type': 'STRING', 'nullable': True},
+                },
+                'required': ['type'],
+            },
+        },
+    },
+    'required': ['hort', 'kommandoer'],
+}
+
+
+def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: float = 25.0) -> dict:
+    """Lyd → {'hort', 'kommandoer', 'modell'}. Kaster RuntimeError når ingen modell svarer."""
+    instruks = INSTRUKS.format(
+        arter=', '.join(artsnavn()),
+        aktiviteter=', '.join(aktiviteter) or '(ingen)',
+    )
+    kropp = {
+        'systemInstruction': {'parts': [{'text': instruks}]},
+        'contents': [{'role': 'user', 'parts': [
+            {'inlineData': {'mimeType': mime, 'data': base64.b64encode(lyd).decode()}},
+            {'text': 'Tolk kommandoen.'},
+        ]}],
+        'generationConfig': {
+            'temperature': 0,
+            'responseMimeType': 'application/json',
+            'responseSchema': SKJEMA,
+        },
+    }
+    siste = 'ingen modeller'
+    with httpx.Client(timeout=timeout) as klient:
+        for modell in MODELLER:
+            try:
+                r = klient.post(GEMINI_URL.format(modell=modell), json=kropp,
+                                headers={'x-goog-api-key': nokkel})
+            except httpx.HTTPError as e:
+                siste = f'{modell}: {type(e).__name__}'
+                continue
+            if r.status_code != 200:
+                siste = f'{modell}: HTTP {r.status_code}'
+                continue
+            try:
+                deler = r.json()['candidates'][0]['content'].get('parts', [])
+                svar = json.loads(''.join(d.get('text', '') for d in deler))
+            except (KeyError, IndexError, ValueError):
+                siste = f'{modell}: uventet svar'
+                continue
+            return {
+                'hort': str(svar.get('hort') or ''),
+                'kommandoer': [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)],
+                'modell': modell,
+            }
+    raise RuntimeError(siste)
