@@ -21,6 +21,10 @@ import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
 
 const MAKS_SEK = 12;
+// Lokasjon på navn: let først blant lokalitetene rundt brukeren, aldri langt unna.
+const NAER_RADIUS_M = 2000;
+const MAKS_AVSTAND_M = 5000;
+const MAKS_STEDSNAVN_TIL_GEMINI = 150;
 
 function normaliser(s) {
   return String(s || '').toLowerCase().normalize('NFC').replace(/[^a-zæøå0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -86,12 +90,89 @@ function visSplash(tekst) {
   setTimeout(() => el.remove(), 2700);
 }
 
-async function finnLokalitet(navn, posisjon) {
+/** Levenshtein-avstand, for stedsnavn som er hørt litt feil («Solheimsvika»/«Solheimsviken»). */
+function redigeringsavstand(a, b) {
+  const rad = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let forrige = rad[0];
+    rad[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = rad[j];
+      rad[j] = Math.min(rad[j] + 1, rad[j - 1] + 1, forrige + (a[i - 1] === b[j - 1] ? 0 : 1));
+      forrige = tmp;
+    }
+  }
+  return rad[b.length];
+}
+
+/** 0–1: hvor godt et talt navn passer et lokalitetsnavn. */
+function navnelikhet(talt, navn) {
+  const t = normaliser(talt), n = normaliser(navn);
+  if (!t || !n) return 0;
+  if (t === n) return 1;
+  if (n.startsWith(t)) return 0.95;
+  if (n.split(' ').some(o => o.startsWith(t))) return 0.9;
+  if (n.includes(t)) return 0.85;
+  // Feilhørt: sammenlign mot hele navnet og mot navnets første like mange ord
+  const ord = n.split(' ').slice(0, t.split(' ').length).join(' ');
+  const best = Math.max(
+    ...[n, ord].map(x => 1 - redigeringsavstand(t, x) / Math.max(t.length, x.length)));
+  return best >= 0.75 ? best * 0.8 : 0;
+}
+
+/**
+ * Ren funksjon: lokaliteten i nærheten som passer best til et talt navn.
+ * Best navnelikhet vinner; ved lik likhet den nærmeste. null hvis ingen ligner.
+ */
+export function matchNaerLokalitet(navn, sites, posisjon = null) {
+  let beste = null;
+  for (const s of sites || []) {
+    const likhet = navnelikhet(navn, s.name);
+    if (!likhet) continue;
+    const lat = parseFloat(s.lat), lon = parseFloat(s.lon);
+    const avstand = posisjon && !isNaN(lat) && !isNaN(lon)
+      ? haversine(posisjon.lat, posisjon.lon, lat, lon) : Infinity;
+    if (!beste || likhet > beste.likhet || (likhet === beste.likhet && avstand < beste.avstand)) {
+      beste = { site: s, likhet, avstand };
+    }
+  }
+  return beste;
+}
+
+/** Lokalitetene innen NAER_RADIUS_M rundt et ferskt GPS-punkt. Kastes aldri. */
+async function hentNaerLokaliteter(fallbackPosisjon) {
+  try {
+    const pos = await hentGps(fallbackPosisjon);
+    if (!pos) return { posisjon: null, sites: [] };
+    const sites = mergeAoSitesWithPrivateCache(
+      await fetchAoSites(pos.lat, pos.lon, NAER_RADIUS_M), pos, NAER_RADIUS_M);
+    return { posisjon: pos, sites };
+  } catch (e) {
+    console.warn('[TALE] Fant ikke lokaliteter i nærheten', e);
+    return { posisjon: null, sites: [] };
+  }
+}
+
+/**
+ * Lokasjon på navn. I felt er man DER: let blant lokalitetene innen 2 km, så i
+ * navnesøket, men godta aldri noe lenger unna enn MAKS_AVSTAND_M. Bare uten
+ * posisjon (PC) brukes navnesøket fritt, som før.
+ */
+async function finnLokalitet(navn, naer) {
+  const { posisjon, sites } = naer;
+  const treff = matchNaerLokalitet(navn, sites, posisjon);
+  if (treff) return { navn: treff.site.name, id: treff.site.id ?? null, avstand: treff.avstand };
+
   let url = `/api/ao-autocomplete?term=${encodeURIComponent(navn)}`;
-  if (posisjon && typeof posisjon.lat === 'number') url += `&lat=${posisjon.lat}&lon=${posisjon.lon}`;
+  if (posisjon) url += `&lat=${posisjon.lat}&lon=${posisjon.lon}`;
   const svar = await fetch(url, { headers: aoHeaders() });
   const data = await svar.json();
-  return velgLokalitet(navn, data.results || []);
+  let resultater = data.results || [];
+  if (posisjon) {
+    resultater = resultater.filter(r => typeof r._distance === 'number' && r._distance <= MAKS_AVSTAND_M);
+  }
+  const lok = velgLokalitet(navn, resultater);
+  return lok ? { navn: lok.value, id: lok.id ?? null, avstand: lok._distance ?? null } : null;
 }
 
 function hentGps(fallback) {
@@ -210,6 +291,9 @@ export function initTale(ctx) {
   let opptak = null;
   let stoppTimer = null;
   let opptatt = false;
+  // Hentes mens brukeren snakker: stedsnavnene går til Gemini som ordliste
+  let naerHenting = null;
+  let naerSvar = null;
 
   function visBoble(tekst, feil = false) {
     if (!boble) return;
@@ -250,6 +334,7 @@ export function initTale(ctx) {
       }
       await behandle(blob, type);
     };
+    naerHenting = hentNaerLokaliteter(ctx.state.currentPosition);
     opptak.start();
     settTilstand('opptak');
     visBoble('Lytter … trykk igjen når du er ferdig');
@@ -263,10 +348,19 @@ export function initTale(ctx) {
     try {
       const aktiviteter = Array.from(ctx.dom.activitySelect?.options || [])
         .filter(o => o.value !== '').map(o => o.textContent.trim());
+      // Vent kort på lokalitetene rundt oss; trege svar skal ikke holde igjen talen
+      const tom = { posisjon: null, sites: [] };
+      const naer = await Promise.race([
+        naerHenting || Promise.resolve(tom),
+        new Promise(r => setTimeout(() => r(null), 4000)),
+      ]);
+      naerSvar = naer || null;
+      const lokaliteter = [...new Set((naer?.sites || []).map(s => s.name).filter(Boolean))]
+        .slice(0, MAKS_STEDSNAVN_TIL_GEMINI);
       const svar = await fetch('/api/tale-kommando', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lyd: await tilBase64(blob), mime: mime.split(';')[0], aktiviteter }),
+        body: JSON.stringify({ lyd: await tilBase64(blob), mime: mime.split(';')[0], aktiviteter, lokaliteter }),
       });
       const data = await svar.json();
       if (!data.ok) {
@@ -308,11 +402,18 @@ export function initTale(ctx) {
     if (k.type === 'lokasjon') {
       const navn = (k.navn || '').trim();
       if (!navn) return { feil: true, tekst: '❌ Hørte ikke navnet på lokasjonen' };
-      const lok = await finnLokalitet(navn, ctx.state.currentPosition);
-      if (!lok) return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»` };
-      ctx.settLokalitet(lok.value, lok.id ?? null);
-      visSplash(`📍 Byttet til ${lok.value}`);
-      return { tekst: `📍 ${lok.value}` };
+      // Var nærhentingen for treg i stad, vent på den nå — et oppslag uten posisjon kan bomme med mil
+      const naer = naerSvar || await (naerHenting || hentNaerLokaliteter(ctx.state.currentPosition));
+      if (naer.posisjon) ctx.state.currentPosition = naer.posisjon;
+      const lok = await finnLokalitet(navn, naer);
+      if (!lok) {
+        const hvor = naer.posisjon ? ` innen ${MAKS_AVSTAND_M / 1000} km` : '';
+        return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
+      }
+      ctx.settLokalitet(lok.navn, lok.id);
+      visSplash(`📍 Byttet til ${lok.navn}`);
+      const unna = Number.isFinite(lok.avstand) ? ` (${Math.round(lok.avstand)} m unna)` : '';
+      return { tekst: `📍 ${lok.navn}${unna}` };
     }
     if (k.type === 'art') {
       const sted = (ctx.state.currentPlaceName || '').trim();

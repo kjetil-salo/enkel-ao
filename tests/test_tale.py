@@ -73,3 +73,13 @@ def test_ingen_modell_svarer(monkeypatch):
 def test_artslista_er_lastet():
     navn = tale.artsnavn()
     assert 'gråmåke' in navn and len(navn) > 300
+
+
+def test_stedsnavn_i_naerheten_og_flytt_til_i_instruksen(monkeypatch):
+    Klient, kall = _klient([_Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    tale.tolk(b'lyd', 'audio/webm', [], 'nokkel', lokaliteter=['Solheimsviken', 'Nordnes'])
+    instruks = kall[0][1]['systemInstruction']['parts'][0]['text']
+    assert 'Solheimsviken, Nordnes' in instruks
+    for frase in ('bytt lokasjon til', 'flytt til', 'gå til'):
+        assert frase in instruks

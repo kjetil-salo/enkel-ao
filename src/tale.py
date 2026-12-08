@@ -1,7 +1,7 @@
 """Talekommandoer (POC, 2026-12-08): lyd fra mikrofonen → Gemini → kommandoer.
 
 Foreløpig kun to kommandoer:
-- `lokasjon` — «ny lokasjon solheimsviken», eller «sett lokasjon nærmeste» (GPS)
+- `lokasjon` — «ny lokasjon solheimsviken», «flytt til nordnes», eller «sett lokasjon nærmeste» (GPS)
 - `art`      — «to gråmåke næringssøkende»
 
 Lyden går rett til Gemini (som i ask-ao sin `app/tale.py`), med artsnavnene og
@@ -45,9 +45,11 @@ Du tolker korte, talte kommandoer på norsk bokmål til en app for å registrere
 fugleobservasjoner i felt. Svar KUN med JSON etter skjemaet.
 
 Kommandoer:
-1. Lokasjon: «ny lokasjon X», «lokasjon X», «bytt til X», «jeg er på X».
+1. Lokasjon: «ny lokasjon X», «lokasjon X», «bytt lokasjon til X», «bytt til X»,
+   «flytt til X», «flytt lokasjon til X», «gå til X», «jeg er på X».
    → {{"type": "lokasjon", "navn": "X"}}  (stedsnavnet slik det ble sagt, med stor forbokstav)
-   «sett lokasjon nærmeste», «nærmeste lokasjon», «lokasjon her»:
+   «sett lokasjon nærmeste», «nærmeste lokasjon», «lokasjon her», «flytt til nærmeste»,
+   «gå til nærmeste»:
    → {{"type": "lokasjon", "naermeste": true}}  (appen finner nærmeste lokalitet fra GPS)
 2. Art: «to gråmåke næringssøkende», «en kjøttmeis», «tre ærfugl rastende».
    → {{"type": "art", "art": "<artsnavn>", "antall": <heltall eller null>, "aktivitet": "<aktivitet eller null>"}}
@@ -68,6 +70,8 @@ Eksempler:
 «ny lokasjon solheimsviken to gråmåke næringssøkende» →
   [{{"type":"lokasjon","navn":"Solheimsviken","naermeste":false,"art":null,"antall":null,"aktivitet":null}},
    {{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}}]
+«bytt lokasjon til nordnes» / «flytt til nordnes» / «gå til nordnes» →
+  [{{"type":"lokasjon","navn":"Nordnes","naermeste":false,"art":null,"antall":null,"aktivitet":null}}]
 «sett lokasjon nærmeste» →
   [{{"type":"lokasjon","navn":null,"naermeste":true,"art":null,"antall":null,"aktivitet":null}}]
 «2 gråmåke næringssøkende og 3 sidensvans overflygende» →
@@ -85,6 +89,10 @@ En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
 
 Artsnavn skal skrives nøyaktig slik de står i denne lista:
 {arter}
+
+Stedsnavn i nærheten av brukeren (brukeren står i felt, og mener nesten alltid ett av
+disse). Ligner det som ble sagt på et av dem, bruk navnet nøyaktig slik det står her:
+{lokaliteter}
 
 Aktivitet skal være en av disse, eller null hvis ingen ble sagt:
 {aktiviteter}
@@ -118,11 +126,17 @@ SKJEMA = {
 }
 
 
-def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: float = 25.0) -> dict:
-    """Lyd → {'hort', 'kommandoer', 'modell'}. Kaster RuntimeError når ingen modell svarer."""
+def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: float = 25.0,
+         lokaliteter: list[str] | None = None) -> dict:
+    """Lyd → {'hort', 'kommandoer', 'modell'}. Kaster RuntimeError når ingen modell svarer.
+
+    `lokaliteter` er stedsnavnene rundt brukeren, slik at et talt stedsnavn tolkes
+    som et av dem og ikke som et likt navn et helt annet sted i landet.
+    """
     instruks = INSTRUKS.format(
         arter=', '.join(artsnavn()),
         aktiviteter=', '.join(aktiviteter) or '(ingen)',
+        lokaliteter=', '.join(lokaliteter or []) or '(ukjent)',
     )
     kropp = {
         'systemInstruction': {'parts': [{'text': instruks}]},

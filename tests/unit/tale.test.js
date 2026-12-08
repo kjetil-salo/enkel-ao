@@ -4,7 +4,7 @@ vi.mock('../../public/js/species_offline.js', () => ({ searchOfflineSpecies: vi.
 vi.mock('../../public/js/api.js', () => ({ fetchAoSites: vi.fn() }));
 vi.mock('../../public/js/location.js', () => ({ mergeAoSitesWithPrivateCache: (s) => s }));
 
-const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke } = await import('../../public/js/tale.js');
+const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke, matchNaerLokalitet } = await import('../../public/js/tale.js');
 
 describe('velgLokalitet', () => {
   const res = [{ value: 'Solheimsviken nord' }, { value: 'Solheimsviken' }, { value: 'Nordnes' }];
@@ -60,5 +60,31 @@ describe('finnObsAaOke', () => {
   });
   it('ingen rad → ingen', () => {
     expect(finnObsAaOke([g('Nordnes', '', 1)], 'gråmåke', 'Solheimsviken').ingen).toBe(true);
+  });
+});
+
+describe('matchNaerLokalitet', () => {
+  const pos = { lat: 60.38, lon: 5.33 };
+  const sites = [
+    { name: 'Solheimsviken', lat: 60.381, lon: 5.331 },
+    { name: 'Solheimsviken nord', lat: 60.385, lon: 5.335 },
+    { name: 'Nordnes', lat: 60.39, lon: 5.31 },
+    { name: 'Store Lungegårdsvann', lat: 60.385, lon: 5.34 },
+  ];
+  it('eksakt navn vinner', () => {
+    expect(matchNaerLokalitet('solheimsviken', sites, pos).site.name).toBe('Solheimsviken');
+  });
+  it('feilhørt navn treffer likevel', () => {
+    expect(matchNaerLokalitet('Solheimsvika', sites, pos).site.name).toBe('Solheimsviken');
+  });
+  it('ord inne i navnet', () => {
+    expect(matchNaerLokalitet('Lungegårdsvann', sites, pos).site.name).toBe('Store Lungegårdsvann');
+  });
+  it('ved lik likhet vinner den nærmeste', () => {
+    const like = [{ name: 'Vika', lat: 60.5, lon: 5.5 }, { name: 'Vika', lat: 60.3801, lon: 5.3301 }];
+    expect(matchNaerLokalitet('vika', like, pos).site.lat).toBe(60.3801);
+  });
+  it('null når ingenting ligner', () => {
+    expect(matchNaerLokalitet('Trondheim', sites, pos)).toBeNull();
   });
 });

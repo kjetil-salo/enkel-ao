@@ -2217,11 +2217,12 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'ok': False, 'error': 'Tomt eller for langt opptak'}, status=400)
                 return
             aktiviteter = [str(a)[:60] for a in (data.get('aktiviteter') or [])][:80]
+            lokaliteter = [str(n)[:80] for n in (data.get('lokaliteter') or [])][:200]
         except (ValueError, binascii.Error, TypeError):
             self._send_json({'ok': False, 'error': 'Ugyldig forespørsel'}, status=400)
             return
         try:
-            svar = tale.tolk(lyd, mime, aktiviteter, nokkel)
+            svar = tale.tolk(lyd, mime, aktiviteter, nokkel, lokaliteter=lokaliteter)
         except RuntimeError as e:
             logger.warning(f"Talekommando feilet: {e}")
             self._send_json({'ok': False, 'error': 'Talegjenkjenningen svarte ikke'})

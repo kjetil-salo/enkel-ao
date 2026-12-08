@@ -1,6 +1,6 @@
 # Talekommandoer (beta)
 
-Innført i v1.75.0–v1.75.4 (08.12.2026). Av som standard, slås på øverst i Innstillinger
+Innført i v1.75.0–v1.75.4 (08.12.2026). Lokasjon i nærheten og «flytt til» i v1.75.6. Av som standard, slås på øverst i Innstillinger
 («🎙️ Talekommandoer (beta)», `localStorage.taleKommandoer_v1 = '1'`).
 
 Erstatter ikke den gamle prototypen vurdert i `stemmestyring-vurdering.md`, som brukte
@@ -11,7 +11,7 @@ som får artslista som ordliste, og appen gjetter aldri når noe er tvetydig.
 
 | Sagt | Kommando | Hva appen gjør |
 |---|---|---|
-| «ny lokasjon Solheimsviken» | `lokasjon`, `navn` | Slår opp i `/api/ao-autocomplete` (med GPS for avstand), velger eksakt → starter med → nærmeste treff |
+| «ny lokasjon Solheimsviken», «bytt lokasjon til …», «flytt til …», «gå til …» | `lokasjon`, `navn` | Leter blant lokalitetene innen 2 km først, så i `/api/ao-autocomplete` — aldri noe over 5 km unna, se under |
 | «sett lokasjon nærmeste» | `lokasjon`, `naermeste: true` | Ferskt GPS-punkt, `fetchAoSites` innen 1 km, deretter 3 km, kortest avstand vinner |
 | «to gråmåke næringssøkende» | `art`, `antall`, `aktivitet` | Registrerer på gjeldende lokasjon via vanlig `commitObservation()` |
 | «… og tre sidensvans overflygende» | flere `art` | Utføres i rekkefølge |
@@ -22,6 +22,24 @@ brukeren ikke at lokasjonen var byttet.
 
 Resultatet vises i en boble under knappen: hva som ble hørt, og en linje per kommando.
 Stopper på første feil; kommandoene før feilen er allerede utført.
+
+## Lokasjon på navn: der brukeren står
+
+Talekommandoer brukes i felt. Et rent navnesøk ga treff på et likt navn langt unna
+(«Vika» finnes mange steder), så oppslaget går nå slik (`finnLokalitet()` i `tale.js`):
+
+1. **Når opptaket starter**, hentes et ferskt GPS-punkt og lokalitetene innen 2 km
+   (`fetchAoSites`, flettet med egne private). Det skjer mens brukeren snakker.
+2. **Stedsnavnene sendes til Gemini** (`lokaliteter`, maks 150) som ordliste, så et talt
+   navn tolkes som skrivemåten på en lokalitet i nærheten. Klienten venter maks 4 s på
+   hentingen før lyden sendes; er den ikke klar, sendes lyden uten navn.
+3. **Lokal matching** (`matchNaerLokalitet()`): eksakt → starter med → et ord starter med
+   → inneholder → feilhørt (Levenshtein, minst 75 % likt). Best likhet vinner, ved lik
+   likhet den nærmeste.
+4. **Ellers navnesøket**, men bare treff innen 5 km (`MAKS_AVSTAND_M`). Ingen treff gir
+   «Fant ingen lokasjon «X» innen 5 km», aldri en lokalitet langt unna.
+
+Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 
 ## Regler
 
@@ -46,7 +64,7 @@ Stopper på første feil; kommandoene før feilen er allerede utført.
   (`velgLokalitet`, `velgAktivitet`, `naermesteLokalitet`, `finnObsAaOke`) er dekket av
   `tests/unit/tale.test.js`. `main.js` gir den `settLokalitet`, `registrer`, `lagre` og
   `oppdaterSkjema`, så den eier ikke `appState` selv.
-- **`POST /api/tale-kommando`** — `{lyd: base64, mime, aktiviteter}` → `{ok, hort,
+- **`POST /api/tale-kommando`** — `{lyd: base64, mime, aktiviteter, lokaliteter}` → `{ok, hort,
   kommandoer, modell}`. Serveren tolker bare, den registrerer aldri noe. Kvote 60 kall per
   10 min per IP. Feil gir `{ok: false, error}`. Body-tak 5 MB, lyd maks 3 MB.
 - **`src/tale.py`** — sender lyden rett til Gemini (`generateContent` med `inlineData`),

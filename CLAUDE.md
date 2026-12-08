@@ -92,7 +92,7 @@ The `Handler` class routes requests:
 - `/` → `public/index.html`
 - `/api/species?search=X` → proxies to artsobservasjoner.no (HTML scraping + JSON extraction)
 - `/api/reverse?lat=X&lon=Y` → proxies to Nominatim for reverse geocoding
-- `/api/tale-kommando` (POST) → talekommandoer (beta, v1.75.x): `{lyd: base64, mime, aktiviteter}`
+- `/api/tale-kommando` (POST) → talekommandoer (beta, v1.75.x): `{lyd: base64, mime, aktiviteter, lokaliteter}`
   → `{ok, hort, kommandoer}`. Lyden går rett til Gemini (`src/tale.py`) med artslista i instruksen
   og JSON-skjema. Serveren tolker bare — `public/js/tale.js` slår opp lokalitet/art og registrerer.
   Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
