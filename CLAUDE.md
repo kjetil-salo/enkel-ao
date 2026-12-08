@@ -92,6 +92,13 @@ The `Handler` class routes requests:
 - `/` → `public/index.html`
 - `/api/species?search=X` → proxies to artsobservasjoner.no (HTML scraping + JSON extraction)
 - `/api/reverse?lat=X&lon=Y` → proxies to Nominatim for reverse geocoding
+- `/api/tale-kommando` (POST) → talekommandoer (beta, v1.75.x): `{lyd: base64, mime, aktiviteter}`
+  → `{ok, hort, kommandoer}`. Lyden går rett til Gemini (`src/tale.py`) med artslista i instruksen
+  og JSON-skjema. Serveren tolker bare — `public/js/tale.js` slår opp lokalitet/art og registrerer.
+  Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
+  Se `docs/talekommandoer.md`
+- `/api/ao-status` (GET) → `{nede, status}` for det gule «AO er nede»-banneret (`src/ao_status.py`,
+  `public/js/ao-status.js`). Mellomlagret for hele serveren: 60 s oppe, 15 s nede. Se `docs/ao-nede-banner.md`
 - `/api/stedsnavn?lat=X&lon=Y` → navneforslag til ny lokalitet fra Kartverkets stedsnavn (v1.72.1),
   vist som knapper under navnefeltet i ➕-dialogen og ved nål på kartet (`public/js/stedsnavn.js`).
   Fyller aldri feltet uten trykk. Administrative navn, gatenavn og tunneler filtreres bort.
@@ -555,6 +562,15 @@ Pure ES6 modules with no framework:
   - **Full funksjonell beskrivelse:** `docs/offline-kart-og-nettverksmodus.md`. Fire
     designvalg er merket uavklart der (zoom-nivåene, hva opportunistisk lagring er ment å
     være, og om noe er halvferdig) — de bør fylles ut av den som tok dem
+- `tale.js` — talekommandoer (beta, av som standard, `taleKommandoer_v1` øverst i Innstillinger):
+  «ny lokasjon X», «sett lokasjon nærmeste», «to gråmåke næringssøkende», «legg til to gråmåker».
+  Art legges alltid på gjeldende lokasjon, ellers feil. «Legg til» gjetter aldri: flere rader med
+  arten og ingen aktivitet sagt → brukeren må si aktiviteten (`finnObsAaOke()`)
+  - **Knappen og boblen flyttes til `<body>`**: `.card` har `backdrop-filter` i mørkt tema, og da
+    blir kortet referanse for `position: fixed` — knappen rullet med siden på iPhone (v1.75.3).
+    Test fast-posisjonerte elementer i mørkt tema og WebKit. Se `docs/talekommandoer.md`
+- `ao-status.js` — gult banner øverst når AO er nede (forsiden, profil, «Tidligere sendt»),
+  kan lukkes, forsvinner av seg selv når AO er oppe igjen. Se `docs/ao-nede-banner.md`
 - `modal-tastatur.js` — holder feltet og Lagre synlig over skjermtastaturet i modalene
   (v1.73.1). iOS krymper ikke layout-viewporten, så `inset:0`-modaler havnet under
   tastaturet og verktøylinja i iOS 26. Fester modalen til `visualViewport` mens
@@ -940,6 +956,8 @@ publiseringsveien testes (regel 3).
   - Aktiverer lokalt navnesøk og avstandssortering i autocomplete uten innlogging
   - Fylles med `tools/import_ao_locations.py` (~487k norske lokasjoner, 78 MB)
 - `SUPABASE_URL`, `SUPABASE_KEY` (optional logging)
+- `GEMINI_API_KEY` (valgfri) — talekommandoer (`src/tale.py`). Uten den svarer `/api/tale-kommando`
+  at tale ikke er satt opp. Foreløpig lånt fra ask-ao. `GEMINI_TALEMODELLER` overstyrer modellkjeden
 - `ADMIN_STI` (valgfri) — fast hemmelig sti til admin-sidene. Utelatt genereres den og
   lagres i `ADMIN_STI_FIL` (default `/data/admin_sti.txt`, docker-volum)
   - Erstatter `STATS_KEY`, som hadde standardverdien `'salo'` i klartekst i et offentlig
