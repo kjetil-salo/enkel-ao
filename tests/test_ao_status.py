@@ -36,10 +36,21 @@ def test_timeout_er_nede(monkeypatch):
     assert ao_status.hent_status(1000)['nede'] is True
 
 
-def test_mellomlagres(monkeypatch):
+def test_mellomlagres_kortere_naar_nede(monkeypatch):
     _nullstill()
     kall = []
     monkeypatch.setattr(httpx, 'get', lambda *a, **k: kall.append(1) or _R(502))
+    ao_status.hent_status(1000)
+    ao_status.hent_status(1010)
+    assert len(kall) == 1
+    ao_status.hent_status(1000 + ao_status.STATUS_TTL_NEDE + 1)
+    assert len(kall) == 2
+
+
+def test_mellomlagres_lenge_naar_oppe(monkeypatch):
+    _nullstill()
+    kall = []
+    monkeypatch.setattr(httpx, 'get', lambda *a, **k: kall.append(1) or _R(200))
     ao_status.hent_status(1000)
     ao_status.hent_status(1030)
     assert len(kall) == 1

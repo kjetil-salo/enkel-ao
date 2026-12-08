@@ -1,7 +1,7 @@
 """Er Artsobservasjoner oppe? (2026-12-08)
 
-Én lett GET mot AOs forside, mellomlagret i STATUS_TTL sekunder for HELE serveren —
-uansett hvor mange brukere som spør, går det høyst ett kall i minuttet mot AO.
+Én lett GET mot AOs forside, mellomlagret for HELE serveren — uansett hvor mange
+brukere som spør: høyst ett kall i minuttet mot AO når den er oppe, fire når den er nede.
 
 Nede = 5xx eller ingen forbindelse. En 4xx er ikke «nede» (AO svarer, bare ikke på
 det vi ba om). Brukes av det gule banneret i appen (ao-status.js).
@@ -16,6 +16,8 @@ import time
 import httpx
 
 STATUS_TTL = 60
+# Nede: sjekk oftere, så banneret forsvinner raskt når AO er tilbake
+STATUS_TTL_NEDE = 15
 TIMEOUT = 6.0
 
 _lock = threading.Lock()
@@ -35,7 +37,8 @@ def _sjekk() -> dict:
 def hent_status(naa: float | None = None) -> dict:
     naa = time.time() if naa is None else naa
     with _lock:
-        if _cache['svar'] is not None and naa - _cache['ts'] < STATUS_TTL:
+        ttl = STATUS_TTL_NEDE if (_cache['svar'] or {}).get('nede') else STATUS_TTL
+        if _cache['svar'] is not None and naa - _cache['ts'] < ttl:
             return {**_cache['svar'], 'sjekket': _cache['ts']}
     svar = _sjekk()
     with _lock:

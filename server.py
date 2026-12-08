@@ -2226,7 +2226,7 @@ class Handler(SimpleHTTPRequestHandler):
             logger.warning(f"Talekommando feilet: {e}")
             self._send_json({'ok': False, 'error': 'Talegjenkjenningen svarte ikke'})
             return
-        logger.info(f"Talekommando ({svar['modell']}): {svar['hort']!r} → {svar['kommandoer']}")
+        logger.info(f"Talekommando ({svar['modell']}): {[k.get('type') for k in svar['kommandoer']]}")
         self._send_json({'ok': True, **svar})
 
     def _handle_ao_create_site_post(self):

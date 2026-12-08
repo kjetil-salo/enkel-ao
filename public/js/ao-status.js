@@ -1,13 +1,16 @@
 /**
  * Gult banner øverst når Artsobservasjoner er nede (2026-12-08).
  *
- * Spør /api/ao-status (serveren mellomlagrer i 60 s, så dette koster AO høyst
- * ett kall i minuttet totalt). Lukkes banneret, holder det seg borte til AO har
- * vært oppe igjen og går ned på nytt. I Offline-modus spørres det aldri.
+ * Spør /api/ao-status hvert 2. minutt, og hvert 20. sekund mens AO er nede, så
+ * banneret forsvinner raskt når AO virker igjen. Serveren mellomlagrer svaret
+ * (60 s når oppe, 15 s når nede), så AO får høyst fire kall i minuttet totalt.
+ * Lukkes banneret, holder det seg borte til AO har vært oppe igjen og går ned på nytt. I Offline-modus spørres det aldri.
  */
 
 const LUKKET_KEY = 'aoNedeLukket_v1';
 const INTERVALL_MS = 2 * 60 * 1000;
+// Når AO er nede, spør oftere: banneret skal bort så snart AO virker igjen
+const INTERVALL_NEDE_MS = 20 * 1000;
 
 function erOffline() {
   try { return localStorage.getItem('network_mode_v1') === 'offline'; } catch { return false; }
@@ -58,12 +61,18 @@ export async function sjekkAoStatus() {
   return aoErNede;
 }
 
+let timer = null;
+function planleggNeste() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    if (document.visibilityState === 'visible') await sjekkAoStatus();
+    planleggNeste();
+  }, aoErNede ? INTERVALL_NEDE_MS : INTERVALL_MS);
+}
+
 export function initAoStatus() {
-  sjekkAoStatus();
-  setInterval(() => {
-    if (document.visibilityState === 'visible') sjekkAoStatus();
-  }, INTERVALL_MS);
+  sjekkAoStatus().then(planleggNeste);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') sjekkAoStatus();
+    if (document.visibilityState === 'visible') sjekkAoStatus().then(planleggNeste);
   });
 }

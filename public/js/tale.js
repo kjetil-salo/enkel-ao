@@ -162,10 +162,18 @@ export function initTale(ctx) {
   const knapp = document.getElementById('tale-knapp');
   const boble = document.getElementById('tale-boble');
   if (!knapp) return;
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    knapp.hidden = true;
-    return;
-  }
+  const stottet = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  // Av som standard; slås på øverst i Innstillinger (taleKommandoer_v1)
+  const visKnapp = () => {
+    let paa = false;
+    try { paa = localStorage.getItem('taleKommandoer_v1') === '1'; } catch { /* */ }
+    knapp.hidden = !(stottet && paa);
+    if (knapp.hidden && boble) boble.hidden = true;
+  };
+  visKnapp();
+  // Tilbake fra innstillinger via bfcache kjører ikke init på nytt
+  window.addEventListener('pageshow', visKnapp);
+  if (!stottet) return;
 
   let opptak = null;
   let stoppTimer = null;
