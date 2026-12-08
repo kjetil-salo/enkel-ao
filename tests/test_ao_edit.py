@@ -1003,3 +1003,81 @@ def test_avvik_etter_lagring_logger_hva_som_ble_sendt(monkeypatch, caplog):
     assert f"('{S}Quantity', '670')" in linje
     assert 'AO har 200' in linje
     assert 'RequestVerificationToken' not in linje
+
+
+# ---------------------------------------------------------------------------
+# Flagg: usikker artsbestemming, ikke spontan, interessant kommentar
+# ---------------------------------------------------------------------------
+
+def test_flagg_urort_sendes_som_i_skjemaet():
+    """Ingen flagg-endring: avkrysset `true`+`false`, uavkrysset bare `false`."""
+    body = _body(html=ao_edit_form.lag_skjema(flagg_paa=('NoteOfInterest',)))
+    assert _verdier(body, S + 'NoteOfInterest') == ['true', 'false']
+    assert _verdier(body, S + 'UnsureDetermination') == ['false']
+
+
+def test_flagg_kan_settes_paa():
+    body = _body(endringer={'flagg': {'interesting': True, 'uncertain': True}})
+    assert _verdier(body, S + 'NoteOfInterest') == ['true', 'false']
+    assert _verdier(body, S + 'UnsureDetermination') == ['true', 'false']
+    assert _verdier(body, S + 'Unspontaneous') == ['false']
+
+
+def test_flagg_kan_slaas_av():
+    body = _body(html=ao_edit_form.lag_skjema(flagg_paa=('Unspontaneous', 'NoteOfInterest')),
+                 endringer={'flagg': {'notSpontaneous': False}})
+    assert _verdier(body, S + 'Unspontaneous') == ['false']
+    assert _verdier(body, S + 'NoteOfInterest') == ['true', 'false']
+
+
+def test_ikke_gjenfunnet_roeres_ikke():
+    body = _body(html=ao_edit_form.lag_skjema(flagg_paa=('NotRecovered',)),
+                 endringer={'flagg': {'interesting': True}})
+    assert _verdier(body, S + 'NotRecovered') == ['true', 'false']
+
+
+@pytest.mark.parametrize('flagg', [{}, {'ukjent': True}, {'interesting': 'true'}, ['interesting']])
+def test_ugyldige_flagg_avvises(flagg):
+    with pytest.raises(AoEditError):
+        _body(endringer={'flagg': flagg})
+
+
+def test_manglende_flaggfelt_kaster_framfor_aa_gjette():
+    html = ao_edit_form.lag_skjema().replace(
+        f'<input name="{S}NoteOfInterest" type="hidden" value="false"/>', '')
+    with pytest.raises(AoEditError, match='NoteOfInterest'):
+        _body(html=html, endringer={'flagg': {'interesting': True}})
+
+
+def test_flagg_leses_fra_rad():
+    rad = _rad(UnsureDetermination=True, Unspontaneous='False',
+               CommentIconHtml="<span class='UI-Icon-16 UI-Icon-16-SpecialInfo commenticon'></span>")
+    assert ao_edit.flagg_fra_rad(rad) == {
+        'uncertain': True, 'notSpontaneous': False, 'interesting': True}
+
+
+def test_blaa_ikon_er_ikke_interessant_og_manglende_felt_er_ukjent():
+    rad = _rad(CommentIconHtml="<span class='UI-Icon-16 UI-Icon-16-Info commenticon'></span>")
+    assert ao_edit.flagg_fra_rad(rad) == {
+        'uncertain': None, 'notSpontaneous': None, 'interesting': False}
+
+
+def test_bekreft_ser_satt_flagg():
+    funn = dict(FUNN, flagg={'uncertain': False, 'notSpontaneous': False, 'interesting': False})
+    res = ao_edit.bekreft(None, 1, funn, {'flagg': {'interesting': True}},
+                          hent_rad=lambda _: _rad(
+                              UnsureDetermination=False, Unspontaneous=False,
+                              CommentIconHtml="<span class='UI-Icon-16-SpecialInfo'></span>"))
+    assert res['bekreftet'] is True
+
+
+def test_bekreft_fanger_urort_flagg_som_forsvant():
+    """Et flagg som nulles ved lagring av noe annet skal gi avvik, ikke passere."""
+    funn = dict(FUNN, flagg={'uncertain': True, 'notSpontaneous': False, 'interesting': True})
+    res = ao_edit.bekreft(None, 1, funn, {'quantity': '3'},
+                          hent_rad=lambda _: _rad(
+                              UnsureDetermination=False, Unspontaneous=False,
+                              CommentIconHtml="<span class='UI-Icon-16-Info'></span>"))
+    assert res['bekreftet'] is False
+    assert any('Usikker' in a for a in res['avvik'])
+    assert any('Interessant' in a for a in res['avvik'])

@@ -4,7 +4,7 @@ vi.mock('../../public/js/species_offline.js', () => ({ searchOfflineSpecies: vi.
 vi.mock('../../public/js/api.js', () => ({ fetchAoSites: vi.fn() }));
 vi.mock('../../public/js/location.js', () => ({ mergeAoSitesWithPrivateCache: (s) => s }));
 
-const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke, matchNaerLokalitet } = await import('../../public/js/tale.js');
+const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke, matchNaerLokalitet, radiusTekst } = await import('../../public/js/tale.js');
 
 describe('velgLokalitet', () => {
   const res = [{ value: 'Solheimsviken nord' }, { value: 'Solheimsviken' }, { value: 'Nordnes' }];
@@ -86,5 +86,13 @@ describe('matchNaerLokalitet', () => {
   });
   it('null når ingenting ligner', () => {
     expect(matchNaerLokalitet('Trondheim', sites, pos)).toBeNull();
+  });
+});
+
+describe('radiusTekst', () => {
+  it('meter under 1 km, ellers km med komma', () => {
+    expect(radiusTekst(800)).toBe('800 m');
+    expect(radiusTekst(1000)).toBe('1 km');
+    expect(radiusTekst(1500)).toBe('1,5 km');
   });
 });

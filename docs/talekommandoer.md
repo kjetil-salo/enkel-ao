@@ -1,6 +1,6 @@
 # Talekommandoer (beta)
 
-Innført i v1.75.0–v1.75.4 (08.12.2026). Lokasjon i nærheten og «flytt til» i v1.75.6. Av som standard, slås på øverst i Innstillinger
+Innført i v1.75.0–v1.75.4 (08.12.2026). Lokasjon i nærheten og «flytt til» i v1.75.6, samme radius som «Hent lokasjoner» i v1.76.0. Av som standard, slås på øverst i Innstillinger
 («🎙️ Talekommandoer (beta)», `localStorage.taleKommandoer_v1 = '1'`).
 
 Erstatter ikke den gamle prototypen vurdert i `stemmestyring-vurdering.md`, som brukte
@@ -11,7 +11,7 @@ som får artslista som ordliste, og appen gjetter aldri når noe er tvetydig.
 
 | Sagt | Kommando | Hva appen gjør |
 |---|---|---|
-| «ny lokasjon Solheimsviken», «bytt lokasjon til …», «flytt til …», «gå til …» | `lokasjon`, `navn` | Leter blant lokalitetene innen 2 km først, så i `/api/ao-autocomplete` — aldri noe over 5 km unna, se under |
+| «ny lokasjon Solheimsviken», «bytt lokasjon til …», «flytt til …», «gå til …» | `lokasjon`, `navn` | Leter blant lokalitetene innenfor «Hent lokasjoner»-radiusen først, så i `/api/ao-autocomplete` — aldri noe utenfor radiusen, se under |
 | «sett lokasjon nærmeste» | `lokasjon`, `naermeste: true` | Ferskt GPS-punkt, `fetchAoSites` innen 1 km, deretter 3 km, kortest avstand vinner |
 | «to gråmåke næringssøkende» | `art`, `antall`, `aktivitet` | Registrerer på gjeldende lokasjon via vanlig `commitObservation()` |
 | «… og tre sidensvans overflygende» | flere `art` | Utføres i rekkefølge |
@@ -28,16 +28,18 @@ Stopper på første feil; kommandoene før feilen er allerede utført.
 Talekommandoer brukes i felt. Et rent navnesøk ga treff på et likt navn langt unna
 («Vika» finnes mange steder), så oppslaget går nå slik (`finnLokalitet()` i `tale.js`):
 
-1. **Når opptaket starter**, hentes et ferskt GPS-punkt og lokalitetene innen 2 km
-   (`fetchAoSites`, flettet med egne private). Det skjer mens brukeren snakker.
+1. **Når opptaket starter**, hentes et ferskt GPS-punkt og lokalitetene innenfor radiusen
+   (`fetchAoSites`, flettet med egne private). Det skjer mens brukeren snakker. Radiusen er
+   den samme som slideren for «Hent lokasjoner» (`appState.currentAoSizeMeters`, 500 m–3 km,
+   standard 1 km) — stemmen har ingen egen.
 2. **Stedsnavnene sendes til Gemini** (`lokaliteter`, maks 150) som ordliste, så et talt
    navn tolkes som skrivemåten på en lokalitet i nærheten. Klienten venter maks 4 s på
    hentingen før lyden sendes; er den ikke klar, sendes lyden uten navn.
 3. **Lokal matching** (`matchNaerLokalitet()`): eksakt → starter med → et ord starter med
    → inneholder → feilhørt (Levenshtein, minst 75 % likt). Best likhet vinner, ved lik
    likhet den nærmeste.
-4. **Ellers navnesøket**, men bare treff innen 5 km (`MAKS_AVSTAND_M`). Ingen treff gir
-   «Fant ingen lokasjon «X» innen 5 km», aldri en lokalitet langt unna.
+4. **Ellers navnesøket**, men bare treff innenfor samme radius. Ingen treff gir
+   «Fant ingen lokasjon «X» innen 1 km» (radiusen), aldri en lokalitet langt unna.
 
 Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 

@@ -2,14 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.75.6';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.76.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.75.6';
+import { t } from './i18n.js?v=v1.76.0';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.75.6';
-import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.75.6';
+import { lagretProsjekt } from './project-picker.js?v=v1.76.0';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.76.0';
 import { initPillSortering } from './pill-sortering.js';
 
 /**

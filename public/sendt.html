@@ -269,6 +269,10 @@
       .em-fast { font-size: 0.8rem; color: var(--muted, #9ca3af); margin: 0 0 14px;
                  padding-top: 10px; border-top: 1px solid var(--border, #334155); }
       .em-rad-par { display: flex; gap: 8px; }
+      .em-flagg { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+      .em-flagg label { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+      .em-flagg input { width: 18px; height: 18px; margin: 0; }
+      .em-flagg label.ukjent { opacity: 0.5; }
       .em-rad-par .em-rad { flex: 1; }
 
       /* Artssøk: inputfelt med trefliste under. */
@@ -462,6 +466,12 @@
             <textarea id="em-kommentar" rows="2"></textarea>
           </div>
 
+          <div class="em-flagg" id="em-flagg">
+            <label><input type="checkbox" data-flagg="uncertain"> Usikker artsbestemming</label>
+            <label><input type="checkbox" data-flagg="notSpontaneous"> Ikke spontan</label>
+            <label><input type="checkbox" data-flagg="interesting"> Interessant kommentar</label>
+          </div>
+
           <div class="em-rad">
             <span class="em-etikett">Medobservatører</span>
             <div id="em-medobs-liste" class="gruppe-medobs-liste"></div>
@@ -559,12 +569,12 @@
     <script type="module">
       import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, activityBokmalName, speciesDisplayName } from '/js/storage.js';
       import { openShareDialog } from '/js/share.js';
-      import { initAoStatus } from '/js/ao-status.js?v=v1.75.6';
+      import { initAoStatus } from '/js/ao-status.js?v=v1.76.0';
       initAoStatus();
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.
-      import { t as tr, applyTranslations } from '/js/i18n.js?v=v1.75.6';
+      import { t as tr, applyTranslations } from '/js/i18n.js?v=v1.76.0';
 
       applyTranslations();
       document.title = tr('sendt.title');
@@ -582,11 +592,11 @@
       // (v1.59.7). En cachet gammel kopi ville gitt TypeError i det slideren eller
       // zoomen brukes — eller SyntaxError som stopper hele denne modulen. Se
       // «Versjonering» i CLAUDE.md (v1.53.15).
-      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.75.6';
-      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.75.6';
-      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.75.6';
-      import { sokArter } from '/js/species-search.js?v=v1.75.6';
-      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.75.6';
+      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.76.0';
+      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.76.0';
+      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.76.0';
+      import { sokArter } from '/js/species-search.js?v=v1.76.0';
+      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.76.0';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
       const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni',
@@ -1167,6 +1177,7 @@
       const emAlder = document.getElementById('em-alder');
       const emKjonn = document.getElementById('em-kjonn');
       const emKommentar = document.getElementById('em-kommentar');
+      const emFlagg = [...document.querySelectorAll('#em-flagg input[data-flagg]')];
       const emFast = document.getElementById('em-fast');
       // Medobservatører: dagens liste forhåndsvelges. Endres den, sendes hele
       // den nye lista som «erstatt» — det du ser i vinduet er det som lagres.
@@ -1498,6 +1509,7 @@
           opprinneligArt: f0.taxon_id, opprinneligArtNavn: funn.taxonName,
           opprinneligAlder: f0.age_navn || '', opprinneligKjonn: f0.gender_navn || '',
           opprinneligKommentar: f0.comment || '',
+          opprinneligFlagg: f0.flagg || {},
           opprinneligMedobs: aliasNokkel(res.coobservers || []),
           nyArt: null,
         };
@@ -1537,6 +1549,15 @@
         emAlderRort = false;
         emKjonnRort = false;
         emKommentar.value = emOkt.opprinneligKommentar;
+        // Flagg AO ikke oppga verdi for (null) kan ikke vises riktig, og
+        // låses derfor — ellers kunne et urørt «av» slått av et ekte «på».
+        for (const boks of emFlagg) {
+          const verdi = emOkt.opprinneligFlagg[boks.dataset.flagg];
+          boks.checked = verdi === true;
+          boks.disabled = typeof verdi !== 'boolean';
+          boks.parentElement.classList.toggle('ukjent', boks.disabled);
+          boks.parentElement.title = boks.disabled ? 'Artsobservasjoner oppga ikke denne verdien' : '';
+        }
 
         // Det vi IKKE endrer her skal stå synlig, så ingen tror det er glemt.
         emFast.textContent = `Dato, tid og lokalitet endres ikke her: `
@@ -1597,6 +1618,13 @@
         const normKommentar = (s) => String(s || '').replace(/\r\n?/g, '\n').trim();
         const kommentar = normKommentar(emKommentar.value);
         if (kommentar !== normKommentar(emOkt.opprinneligKommentar)) endringer.comment = kommentar;
+        const flagg = {};
+        for (const boks of emFlagg) {
+          if (!boks.disabled && boks.checked !== emOkt.opprinneligFlagg[boks.dataset.flagg]) {
+            flagg[boks.dataset.flagg] = boks.checked;
+          }
+        }
+        if (Object.keys(flagg).length) endringer.flagg = flagg;
         if (emMedobsSok.value.trim()) {
           emSettStatus('Velg et treff i AO-søket eller trykk «Legg til» før du lagrer.', 'feil');
           emMedobsSok.focus();

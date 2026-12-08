@@ -21,9 +21,9 @@ import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
 
 const MAKS_SEK = 12;
-// Lokasjon på navn: let først blant lokalitetene rundt brukeren, aldri langt unna.
-const NAER_RADIUS_M = 2000;
-const MAKS_AVSTAND_M = 5000;
+// Lokasjon på navn bruker samme radius som «Hent lokasjoner» (slideren, 500 m–3 km),
+// så stemmen aldri finner noe lenger unna enn appen ellers ville foreslått.
+const STANDARD_RADIUS_M = 1000;
 const MAKS_STEDSNAVN_TIL_GEMINI = 150;
 
 function normaliser(s) {
@@ -139,27 +139,32 @@ export function matchNaerLokalitet(navn, sites, posisjon = null) {
   return beste;
 }
 
-/** Lokalitetene innen NAER_RADIUS_M rundt et ferskt GPS-punkt. Kastes aldri. */
-async function hentNaerLokaliteter(fallbackPosisjon) {
+/** Ren funksjon: «800 m» / «1,5 km». */
+export function radiusTekst(m) {
+  return m >= 1000 ? `${String(Math.round(m / 100) / 10).replace('.', ',')} km` : `${Math.round(m)} m`;
+}
+
+/** Lokalitetene innen `radius` rundt et ferskt GPS-punkt. Kastes aldri. */
+async function hentNaerLokaliteter(fallbackPosisjon, radius) {
   try {
     const pos = await hentGps(fallbackPosisjon);
-    if (!pos) return { posisjon: null, sites: [] };
+    if (!pos) return { posisjon: null, sites: [], radius };
     const sites = mergeAoSitesWithPrivateCache(
-      await fetchAoSites(pos.lat, pos.lon, NAER_RADIUS_M), pos, NAER_RADIUS_M);
-    return { posisjon: pos, sites };
+      await fetchAoSites(pos.lat, pos.lon, radius), pos, radius);
+    return { posisjon: pos, sites, radius };
   } catch (e) {
     console.warn('[TALE] Fant ikke lokaliteter i nærheten', e);
-    return { posisjon: null, sites: [] };
+    return { posisjon: null, sites: [], radius };
   }
 }
 
 /**
- * Lokasjon på navn. I felt er man DER: let blant lokalitetene innen 2 km, så i
- * navnesøket, men godta aldri noe lenger unna enn MAKS_AVSTAND_M. Bare uten
- * posisjon (PC) brukes navnesøket fritt, som før.
+ * Lokasjon på navn. I felt er man DER: let blant lokalitetene innenfor radiusen,
+ * så i navnesøket, men godta aldri noe utenfor radiusen. Bare uten posisjon (PC)
+ * brukes navnesøket fritt, som før.
  */
 async function finnLokalitet(navn, naer) {
-  const { posisjon, sites } = naer;
+  const { posisjon, sites, radius } = naer;
   const treff = matchNaerLokalitet(navn, sites, posisjon);
   if (treff) return { navn: treff.site.name, id: treff.site.id ?? null, avstand: treff.avstand };
 
@@ -169,7 +174,7 @@ async function finnLokalitet(navn, naer) {
   const data = await svar.json();
   let resultater = data.results || [];
   if (posisjon) {
-    resultater = resultater.filter(r => typeof r._distance === 'number' && r._distance <= MAKS_AVSTAND_M);
+    resultater = resultater.filter(r => typeof r._distance === 'number' && r._distance <= radius);
   }
   const lok = velgLokalitet(navn, resultater);
   return lok ? { navn: lok.value, id: lok.id ?? null, avstand: lok._distance ?? null } : null;
@@ -294,6 +299,10 @@ export function initTale(ctx) {
   // Hentes mens brukeren snakker: stedsnavnene går til Gemini som ordliste
   let naerHenting = null;
   let naerSvar = null;
+  const radius = () => {
+    const r = Number(ctx.state.currentAoSizeMeters);
+    return Number.isFinite(r) && r > 0 ? r : STANDARD_RADIUS_M;
+  };
 
   function visBoble(tekst, feil = false) {
     if (!boble) return;
@@ -334,7 +343,7 @@ export function initTale(ctx) {
       }
       await behandle(blob, type);
     };
-    naerHenting = hentNaerLokaliteter(ctx.state.currentPosition);
+    naerHenting = hentNaerLokaliteter(ctx.state.currentPosition, radius());
     opptak.start();
     settTilstand('opptak');
     visBoble('Lytter … trykk igjen når du er ferdig');
@@ -349,7 +358,7 @@ export function initTale(ctx) {
       const aktiviteter = Array.from(ctx.dom.activitySelect?.options || [])
         .filter(o => o.value !== '').map(o => o.textContent.trim());
       // Vent kort på lokalitetene rundt oss; trege svar skal ikke holde igjen talen
-      const tom = { posisjon: null, sites: [] };
+      const tom = { posisjon: null, sites: [], radius: radius() };
       const naer = await Promise.race([
         naerHenting || Promise.resolve(tom),
         new Promise(r => setTimeout(() => r(null), 4000)),
@@ -403,11 +412,11 @@ export function initTale(ctx) {
       const navn = (k.navn || '').trim();
       if (!navn) return { feil: true, tekst: '❌ Hørte ikke navnet på lokasjonen' };
       // Var nærhentingen for treg i stad, vent på den nå — et oppslag uten posisjon kan bomme med mil
-      const naer = naerSvar || await (naerHenting || hentNaerLokaliteter(ctx.state.currentPosition));
+      const naer = naerSvar || await (naerHenting || hentNaerLokaliteter(ctx.state.currentPosition, radius()));
       if (naer.posisjon) ctx.state.currentPosition = naer.posisjon;
       const lok = await finnLokalitet(navn, naer);
       if (!lok) {
-        const hvor = naer.posisjon ? ` innen ${MAKS_AVSTAND_M / 1000} km` : '';
+        const hvor = naer.posisjon ? ` innen ${radiusTekst(naer.radius)}` : '';
         return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
       }
       ctx.settLokalitet(lok.navn, lok.id);

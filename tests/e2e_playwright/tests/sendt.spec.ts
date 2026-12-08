@@ -234,6 +234,27 @@ test('endre åpner eksisterende skjema og oppdaterer raden uten å endre folding
   await expect(page.locator('.sted-gruppe[open]')).toHaveCount(1);
 });
 
+test('endre viser flaggene og sender bare de som faktisk endres', async ({ page }) => {
+  await aapne(page);
+  await page.route('**/api/ao-sighting-details', route => route.fulfill({
+    json: { ok: true, funn: { quantity: '12', activity_navn: 'Stasjonær', taxon_id: 1,
+      flagg: { uncertain: true, notSpontaneous: null, interesting: false } } },
+  }));
+  let sendt: object | null = null;
+  await page.route('**/api/ao-sighting-save', async route => {
+    sendt = route.request().postDataJSON().endringer;
+    await route.fulfill({ json: { ok: true, bekreftet: true, ao: { Quantity: '12' } } });
+  });
+  await page.locator('#funn-1 [data-endre]').click();
+  await expect(page.locator('[data-flagg="uncertain"]')).toBeChecked();
+  // Ukjent verdi fra AO: låst, så et urørt «av» aldri kan slå av et ekte «på».
+  await expect(page.locator('[data-flagg="notSpontaneous"]')).toBeDisabled();
+  await page.getByLabel('Interessant kommentar').check();
+  await page.locator('#em-lagre').click();
+  await expect(page.locator('#em-kvittering')).toBeVisible();
+  expect(sendt).toEqual({ flagg: { interesting: true } });
+});
+
 test('endre viser dagens medobservatører og sender bare en faktisk endring', async ({ page }) => {
   await aapne(page);
   await page.route('**/api/ao-sighting-details', route => route.fulfill({

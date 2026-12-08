@@ -192,3 +192,24 @@ Medobservatører sendes som `endringer.coobservers = {mode, aliases}`:
 
 Feltkartleggingen av `SightingViewModel.Observers[N]` og UI-et står i
 `docs/sendt-kompakt-design.md` («Lagring av medobservatører»).
+
+### Flagg: usikker, ikke spontan, interessant kommentar (06.12.2026)
+
+`endringer.flagg = {uncertain?, notSpontaneous?, interesting?}` med bare de
+flaggene brukeren faktisk endret (bool). `funn.flagg` i detalj-svaret gir dagens
+verdi, eller `null` når AO ikke oppga den (da låses boksen i dialogen).
+
+| App-nøkkel | Skjemafelt (`…Sighting.*`) | Lest fra funnlista |
+|---|---|---|
+| `uncertain` | `UnsureDetermination` | `UnsureDetermination` (`True`/`False`) |
+| `notSpontaneous` | `Unspontaneous` | `Unspontaneous` (`True`/`False`) |
+| `interesting` | `NoteOfInterest` | `CommentIconHtml`: `UI-Icon-16-SpecialInfo` = rød «i» = på, `UI-Icon-16-Info` = blå = av |
+
+- Feltnavnene er målt i AOs rapportskjema (`/SubmitSighting/Report`, ren GET).
+  Hvert er et ASP.NET-par: checkbox `true` + skjult `false`. Mangler det skjulte
+  feltet i redigeringsskjemaet, kaster `bygg_save_body()`
+- `bekreft()` sjekker ALLE kjente flagg etter lagring, også urørte. Hvis AO ikke
+  rendrer `checked` i rå HTML (ikke målt på et avkrysset funn), ville enhver
+  redigering nullet flaggene — det gir da et synlig avvik i stedet for å passere
+- `NotRecovered` (ikke gjenfunnet) og `NotPresent` (ikke funnet) er utelatt: funnlista
+  oppgir dem ikke, og de sendes videre urørt fra skjemaet

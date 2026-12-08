@@ -52,7 +52,7 @@ def _select(name, options, selected=None):
 
 
 def lag_skjema(taxon_id='4397', quantity='3', dato='25.10.2026 00:00:00',
-               start_tid='15:52', site_id_tom=True):
+               start_tid='15:52', site_id_tom=True, flagg_paa=()):
     """Bygg et redigeringsskjema som ligner AOs, med de målte særegenhetene."""
     d = []
     a = d.append
@@ -140,6 +140,13 @@ def lag_skjema(taxon_id='4397', quantity='3', dato='25.10.2026 00:00:00',
     a(f'<input name="{V}Observers[0].IsSelected" type="checkbox" checked value="true"/>')
     a(f'<input name="{V}Observers[0].IsSelected" type="hidden" value="false"/>')
     a(f'<input name="{V}Observers[0].User" type="hidden" value="15969"/>')
+
+    # Flagg-checkboxer som ASP.NET-par, målt i AOs rapportskjema 06.12.2026.
+    # `flagg_paa` er korte feltnavn som skal rendres avkrysset.
+    for kort in ('UnsureDetermination', 'Unspontaneous', 'NoteOfInterest', 'NotRecovered'):
+        mark = ' checked="checked"' if kort in flagg_paa else ''
+        a(f'<input id="x_{kort}" name="{S}{kort}" type="checkbox"{mark} value="true"/>')
+        a(f'<input name="{S}{kort}" type="hidden" value="false"/>')
 
     # Uavhuket checkbox — skal ikke sendes
     a('<input name="DontClearOnSave" type="checkbox" value="true"/>')

@@ -139,6 +139,11 @@ def valider_endringer(endringer):
         raise AoEditError('Siden er utdatert. Last den inn på nytt og prøv igjen.')
     if 'coobservers' in endringer:
         valider_medobs_endring(endringer['coobservers'])
+    if 'flagg' in endringer:
+        flagg = endringer['flagg']
+        if (not isinstance(flagg, dict) or not flagg
+                or any(k not in FLAGG or not isinstance(v, bool) for k, v in flagg.items())):
+            raise AoEditError('Ugyldige avkrysningsfelt.')
 
 
 # ---------------------------------------------------------------------------
@@ -229,6 +234,54 @@ def _tidsrom_fra_rad(rad):
     if len(deler) == 2 and all(_TID_RE.fullmatch(d) for d in deler):
         return tuple(deler)
     return None
+
+
+# ---------------------------------------------------------------------------
+# Avkrysningsflagg (usikker artsbestemming, ikke spontan, interessant kommentar)
+# ---------------------------------------------------------------------------
+# Appens nøkkel (samme navn som på obs-objektet) → AOs feltnavn i skjemaet.
+# Feltnavnene er målt i AOs rapportskjema 06.12.2026; redigeringsskjemaet er
+# samme partial. Hvert flagg er et ASP.NET-par: `<input type=checkbox
+# value=true>` fulgt av `<input type=hidden value=false>`.
+#
+# «Ikke gjenfunnet» (NotRecovered) og «Ikke funnet» (NotPresent) er bevisst
+# utelatt: AOs funnliste sier ikke hva de står på, så dialogen ville gjettet.
+FLAGG = {
+    'uncertain': _S + 'UnsureDetermination',
+    'notSpontaneous': _S + 'Unspontaneous',
+    'interesting': _S + 'NoteOfInterest',
+}
+FLAGG_NAVN = {
+    'uncertain': 'Usikker artsbestemming',
+    'notSpontaneous': 'Ikke spontan',
+    'interesting': 'Interessant kommentar',
+}
+# Funnlista har ikke NoteOfInterest som eget felt. AO viser det som en RØD
+# info-ikon i kommentarkolonnen: klassen `UI-Icon-16-SpecialInfo`, mot den blå
+# `UI-Icon-16-Info` (fargene sjekket i AOs ikonark 06.12.2026).
+_INTERESSANT_IKON = 'UI-Icon-16-SpecialInfo'
+
+
+def _bool_fra_ao(verdi):
+    """AOs `True`/`False` (bool eller streng) → bool, ellers None («vet ikke»)."""
+    if isinstance(verdi, bool):
+        return verdi
+    tekst = str(verdi or '').strip().casefold()
+    if tekst == 'true':
+        return True
+    if tekst == 'false':
+        return False
+    return None
+
+
+def flagg_fra_rad(rad):
+    """Les flaggene fra en grid-rad. `None` for et flagg AO ikke oppga."""
+    ikon = rad.get('CommentIconHtml')
+    return {
+        'uncertain': _bool_fra_ao(rad.get('UnsureDetermination')),
+        'notSpontaneous': _bool_fra_ao(rad.get('Unspontaneous')),
+        'interesting': (_INTERESSANT_IKON in ikon) if isinstance(ikon, str) and ikon else None,
+    }
 
 # Felt som MÅ finnes i skjemaet. Mangler ett, er skjemaet ikke det vi tror — da er
 # det tryggere å kaste enn å poste en body som stille tømmer et felt hos AO.
@@ -561,6 +614,14 @@ def bygg_save_body(html, funn, endringer=None):
         medobs_blokk = _medobs_felt(_nye_medobs_rader(_medobs_rader(felt),
                                                       endringer['coobservers']))
 
+    # Flagg: hvert felt må ha sitt skjulte `false`-felt, ellers er skjemaet ikke
+    # det vi tror. Avkrysset = `true` FØR `false`, slik nettleseren sender paret.
+    flagg_ny = {FLAGG[k]: v for k, v in (endringer.get('flagg') or {}).items()}
+    for navn in flagg_ny:
+        if (navn, 'false') not in {(n, v) for n, v, _ in felt}:
+            raise AoEditError('Redigeringsskjemaet fra AO mangler avkrysningsfeltet '
+                              + navn.rsplit('.', 1)[-1] + '.')
+
     select_verdier = dict(SELECT_DEFAULTS)
     select_verdier[_S + 'Activity'] = str(aktivitet)
     select_verdier[_S + 'Stage'] = str(alder)
@@ -577,6 +638,14 @@ def bygg_save_body(html, funn, endringer=None):
             if 'medobs' not in brukt:
                 brukt.add('medobs')
                 ut.extend(medobs_blokk)
+            continue
+
+        if navn in flagg_ny:
+            if verdi == 'false':
+                if flagg_ny[navn]:
+                    ut.append((navn, 'true'))
+                ut.append((navn, 'false'))
+            # Ellers: den avkryssede `true`-en fra skjemaet — erstattes over.
             continue
 
         if navn in overstyr:
@@ -1138,6 +1207,18 @@ def bekreft(client, sighting_id, funn, endringer, hent_rad=None):
     if 'coobservers' in endringer:
         avvik.extend(_medobs_avvik(rad, endringer['coobservers']))
 
+    # ALLE kjente flagg sjekkes, også de brukeren ikke rørte: et flagg som
+    # forsvinner ved lagring av noe annet skal ikke passere i stillhet.
+    ventet_flagg = dict(funn.get('flagg') or {})
+    ventet_flagg.update(endringer.get('flagg') or {})
+    fikk_flagg = flagg_fra_rad(rad)
+    for nokkel, ventet in ventet_flagg.items():
+        fikk = fikk_flagg.get(nokkel)
+        if ventet is None or fikk is None or ventet == fikk:
+            continue
+        avvik.append(f'{FLAGG_NAVN[nokkel]}: ba om {"på" if ventet else "av"}, '
+                     f'AO har {"på" if fikk else "av"}')
+
     return {'bekreftet': not avvik, 'ao': ao, 'avvik': avvik}
 
 
@@ -1187,6 +1268,7 @@ def funn_fra_rad(rad):
         'gender_navn': rad.get('GenderName'),
         'comment': rad.get('PublicComment') or '',
         'iso_date': iso,
+        'flagg': flagg_fra_rad(rad),
         # Kun til VISNING i den lese-only detalje-responsen — bygg_save_body()
         # leser aldri denne, kun endringer.get('quantity').
         'quantity': rad.get('Quantity'),
