@@ -13,6 +13,10 @@
     <meta name="theme-color" content="#0f172a" />
     <title>Enkel-AO – rask fugleregistrering til Artsobservasjoner</title>
     <meta name="description" content="Rask digital feltnotatbok for fugleobservasjoner. Registrer art, antall og aktivitet på sekunder – og publiser rett til Artsobservasjoner.no. Fungerer offline." />
+    <link rel="canonical" href="https://ao.efugl.no/" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"Enkel-AO","url":"https://ao.efugl.no/","applicationCategory":"UtilitiesApplication","operatingSystem":"iOS, Android, nettleser","inLanguage":"nb","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"NOK"},"description":"Gratis app for å registrere fugleobservasjoner i felt og sende dem rett til Artsobservasjoner.no. Virker uten dekning."}
+    </script>
     <!-- Deling på sosiale medier -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Enkel-AO" />
@@ -672,7 +676,7 @@
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
-    <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
+    <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/om.html" style="color:var(--accent);text-decoration:none;">Om</a>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
       const VERSION = 'v1.75.4';
       document.getElementById('version').textContent = VERSION;

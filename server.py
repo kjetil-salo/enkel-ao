@@ -2936,6 +2936,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         """Legg til Cache-Control headers for å unngå aggressive mobilcache."""
+        # Staging skal aldri havne i søkemotorer og konkurrere med prod
+        if APP_NAME_SUFFIX:
+            self.send_header('X-Robots-Tag', 'noindex, nofollow')
         # Respekter eksplisitt satt Cache-Control (f.eks. no-store på 404)
         if getattr(self, '_cache_header_set', False):
             self._cache_header_set = False
