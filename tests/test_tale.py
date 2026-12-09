@@ -117,7 +117,7 @@ def test_tomt_svar_proves_med_reservemodellen(monkeypatch):
     assert '/billig:' in kall[0][0] and '/sterk:' in kall[1][0]
     # Begge kallene til regnskapet, og lengden på lyden fra det første
     assert [f['modell'] for f in svar['forsok']] == ['billig', 'sterk']
-    assert svar['forsok'][0]['lydsek'] == 3.5
+    assert svar['forsok'][0]['lydsek'] == 4.5
     assert svar['bruk']['modell'] == 'sterk' and svar['bruk']['ut'] == 40
 
 
@@ -153,5 +153,5 @@ def test_rens_hort_fjerner_tidskoder(inn, ut):
 
 
 def test_lydsekunder():
-    assert tale.lydsekunder({'promptTokensDetails': [{'modality': 'AUDIO', 'tokenCount': 64}]}) == 2.0
+    assert tale.lydsekunder({'promptTokensDetails': [{'modality': 'AUDIO', 'tokenCount': 50}]}) == 2.0
     assert tale.lydsekunder({}) is None

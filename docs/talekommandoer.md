@@ -82,7 +82,7 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 - **Aktivitetene** sendes fra klienten (tekstene i aktivitetsvalget), så Gemini svarer med
   ord som finnes i lista.
 - **Personvern:** loggen får bare kommandotypene, modellene som ble brukt, lydens størrelse
-  i KB og lengde i sekunder (fra Geminis lydtokens, 32 per sekund) — aldri hva som ble sagt.
+  i KB og lengde i sekunder (fra Geminis lydtokens, målt til ~25 per sekund) — aldri hva som ble sagt.
   Lengden skiller et tomt eller avkuttet opptak fra en modell som hørte feil.
 
 ## Fallgruver vi gikk i

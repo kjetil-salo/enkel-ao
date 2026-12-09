@@ -221,8 +221,9 @@ def rens_hort(tekst) -> str:
 
 
 def lydsekunder(bruk: dict) -> float | None:
-    """Lydens lengde etter Geminis egen telling (32 tokens per sekund), ellers None."""
+    """Lydens lengde fra Geminis lydtokens, ellers None. Målt 09.12.2026: 2 s stillhet
+    ga 51 tokens, altså ~25 per sekund (ikke 32 som eldre dokumentasjon sier)."""
     for d in bruk.get('promptTokensDetails') or []:
         if d.get('modality') == 'AUDIO':
-            return round(d.get('tokenCount', 0) / 32, 1)
+            return round(d.get('tokenCount', 0) / 25, 1)
     return None
