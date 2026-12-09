@@ -73,10 +73,17 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 - **`src/tale.py`** — sender lyden rett til Gemini (`generateContent` med `inlineData`),
   med JSON-skjema (`responseSchema`) og eksempler i instruksen. Samme modellkjede som
   ask-ao (`GEMINI_TALEMODELLER`, standard `gemini-3.1-flash-lite,gemini-3.5-flash-lite`),
-  neste modell prøves ved feil. Dekket av `tests/test_tale.py`.
+  neste modell prøves ved feil. Svarer modellen uten en eneste kommando, prøves
+  reservemodellen én gang (`GEMINI_TALEMODELL_RESERVE`, standard `gemini-3.5-flash`, tom =
+  av). Den billige modellen kan finne på en transkripsjon når den ikke tyder lyden — feltfunn
+  09.12.2026: «gå til oslo s og legg til en bydue» kom tilbake som en undertekstfil om en
+  video. Tidskoder («00:01.000 --> 00:04.000») fjernes fra `hort` før den vises (`rens_hort`).
+  Hvert modellkall føres i AI-regnskapet. Dekket av `tests/test_tale.py`.
 - **Aktivitetene** sendes fra klienten (tekstene i aktivitetsvalget), så Gemini svarer med
   ord som finnes i lista.
-- **Personvern:** loggen får bare kommandotypene, ikke hva som ble sagt.
+- **Personvern:** loggen får bare kommandotypene, modellene som ble brukt, lydens størrelse
+  i KB og lengde i sekunder (fra Geminis lydtokens, 32 per sekund) — aldri hva som ble sagt.
+  Lengden skiller et tomt eller avkuttet opptak fra en modell som hørte feil.
 
 ## Fallgruver vi gikk i
 

@@ -957,7 +957,7 @@ publiseringsveien testes (regel 3).
   - Fylles med `tools/import_ao_locations.py` (~487k norske lokasjoner, 78 MB)
 - `SUPABASE_URL`, `SUPABASE_KEY` (optional logging)
 - `GEMINI_API_KEY` (valgfri) — talekommandoer (`src/tale.py`). Uten den svarer `/api/tale-kommando`
-  at tale ikke er satt opp. Foreløpig lånt fra ask-ao. `GEMINI_TALEMODELLER` overstyrer modellkjeden
+  at tale ikke er satt opp. Foreløpig lånt fra ask-ao. `GEMINI_TALEMODELLER` overstyrer modellkjeden, `GEMINI_TALEMODELL_RESERVE` (standard `gemini-3.5-flash`) prøves når svaret er uten kommandoer
 - `ADMIN_STI` (valgfri) — fast hemmelig sti til admin-sidene. Utelatt genereres den og
   lagres i `ADMIN_STI_FIL` (default `/data/admin_sti.txt`, docker-volum)
   - Erstatter `STATS_KEY`, som hadde standardverdien `'salo'` i klartekst i et offentlig

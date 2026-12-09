@@ -58,6 +58,7 @@ def test_neste_modell_ved_feil(monkeypatch):
     Klient, kall = _klient([_Svar(503, {}), _Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
     monkeypatch.setattr(httpx, 'Client', Klient)
     monkeypatch.setattr(tale, 'MODELLER', ['a', 'b'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', '')
     assert tale.tolk(b'lyd', 'audio/webm', [], 'n')['modell'] == 'b'
     assert len(kall) == 2
 
@@ -77,6 +78,7 @@ def test_artslista_er_lastet():
 
 def test_stedsnavn_i_naerheten_og_flytt_til_i_instruksen(monkeypatch):
     Klient, kall = _klient([_Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', '')
     monkeypatch.setattr(httpx, 'Client', Klient)
     tale.tolk(b'lyd', 'audio/webm', [], 'nokkel', lokaliteter=['Solheimsviken', 'Nordnes'])
     instruks = kall[0][1]['systemInstruction']['parts'][0]['text']
@@ -90,5 +92,66 @@ def test_tolk_gir_tokens_og_tid_til_regnskapet(monkeypatch):
     data['usageMetadata'] = {'promptTokenCount': 3000, 'candidatesTokenCount': 25}
     Klient, _ = _klient([_Svar(200, data)])
     monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'RESERVEMODELL', '')
     svar = tale.tolk(b'lyd', 'audio/webm', [], 'n')
     assert svar['bruk']['inn'] == 3000 and svar['bruk']['ut'] == 25 and svar['bruk']['ms'] >= 0
+
+
+def test_tomt_svar_proves_med_reservemodellen(monkeypatch):
+    """Feltfunn 09.12.2026: den billige modellen hørte en undertekstfil i stedet for kommandoen."""
+    tomt = _gemini(json.dumps({'hort': '00:01.000 --> 00:04.000: og da må vi også legge til en video',
+                               'kommandoer': []}))
+    tomt['usageMetadata'] = {'promptTokenCount': 900, 'candidatesTokenCount': 20,
+                             'promptTokensDetails': [{'modality': 'TEXT', 'tokenCount': 800},
+                                                     {'modality': 'AUDIO', 'tokenCount': 112}]}
+    riktig = _gemini(json.dumps({'hort': 'gå til oslo s og legg til en bydue', 'kommandoer': [
+        {'type': 'lokasjon', 'navn': 'Oslo S'}, {'type': 'leggtil', 'art': 'bydue', 'antall': 1}]}))
+    riktig['usageMetadata'] = {'promptTokenCount': 900, 'candidatesTokenCount': 40}
+    Klient, kall = _klient([_Svar(200, tomt), _Svar(200, riktig)])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert svar['modell'] == 'sterk'
+    assert [k['type'] for k in svar['kommandoer']] == ['lokasjon', 'leggtil']
+    assert '/billig:' in kall[0][0] and '/sterk:' in kall[1][0]
+    # Begge kallene til regnskapet, og lengden på lyden fra det første
+    assert [f['modell'] for f in svar['forsok']] == ['billig', 'sterk']
+    assert svar['forsok'][0]['lydsek'] == 3.5
+    assert svar['bruk']['modell'] == 'sterk' and svar['bruk']['ut'] == 40
+
+
+def test_reservemodellen_brukes_ikke_naar_kommandoer_ble_funnet(monkeypatch):
+    Klient, kall = _klient([_Svar(200, _gemini(json.dumps(
+        {'hort': 'en kråke', 'kommandoer': [{'type': 'art', 'art': 'kråke'}]})))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    assert tale.tolk(b'lyd', 'audio/mp4', [], 'n')['modell'] == 'billig'
+    assert len(kall) == 1
+
+
+def test_feilende_reserve_beholder_forste_svar(monkeypatch):
+    Klient, _ = _klient([_Svar(200, _gemini('{"hort": "mumling", "kommandoer": []}')), _Svar(503, {})])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert svar['modell'] == 'billig' and svar['hort'] == 'mumling'
+
+
+@pytest.mark.parametrize('inn, ut', [
+    ('00:01.000 --> 00:04.000: og da må vi også legge til en video', 'og da må vi også legge til en video'),
+    ('00:00,500 --> 00:02,100 to gråmåke', 'to gråmåke'),
+    ('1:02:03.4 hei', 'hei'),
+    ('legg til 2 gråmåker', 'legg til 2 gråmåker'),
+    ('klokka 12:30 så vi to kråker', 'klokka 12:30 så vi to kråker'),
+    (None, ''),
+])
+def test_rens_hort_fjerner_tidskoder(inn, ut):
+    assert tale.rens_hort(inn) == ut
+
+
+def test_lydsekunder():
+    assert tale.lydsekunder({'promptTokensDetails': [{'modality': 'AUDIO', 'tokenCount': 64}]}) == 2.0
+    assert tale.lydsekunder({}) is None

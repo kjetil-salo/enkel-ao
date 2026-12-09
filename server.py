@@ -2230,9 +2230,15 @@ class Handler(SimpleHTTPRequestHandler):
             logger.warning(f"Talekommando feilet: {e}")
             self._send_json({'ok': False, 'error': 'Talegjenkjenningen svarte ikke'})
             return
-        bruk = svar.pop('bruk', None) or {}
-        stats_store.log_ai(bruker, 'tale', svar['modell'], bruk.get('inn', 0), bruk.get('ut', 0), bruk.get('ms', 0))
-        logger.info(f"Talekommando ({svar['modell']}, {bruk.get('ms', 0)} ms): "
+        svar.pop('bruk', None)
+        forsok = svar.pop('forsok', None) or []
+        for f in forsok:
+            stats_store.log_ai(bruker, 'tale', f['modell'], f.get('inn', 0), f.get('ut', 0), f.get('ms', 0))
+        # Aldri hva som ble sagt — bare størrelse, lengde, modeller og kommandotyper
+        modeller = ' → '.join(f"{f['modell']} {f.get('ms', 0)} ms" for f in forsok)
+        lydsek = next((f['lydsek'] for f in forsok if f.get('lydsek') is not None), None)
+        logger.info(f"Talekommando ({modeller}; lyd {len(lyd) // 1024} KB"
+                    f"{f', {lydsek} s' if lydsek is not None else ''}): "
                     f"{[k.get('type') for k in svar['kommandoer']]}")
         self._send_json({'ok': True, **svar})
 

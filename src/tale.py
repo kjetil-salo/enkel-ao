@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -24,6 +25,10 @@ ARTSFIL = Path(__file__).resolve().parent.parent / 'public' / 'data' / 'norske_a
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/{modell}:generateContent'
 MODELLER = [m.strip() for m in os.environ.get(
     'GEMINI_TALEMODELLER', 'gemini-3.1-flash-lite,gemini-3.5-flash-lite').split(',') if m.strip()]
+# Svarer den vanlige modellen uten en eneste kommando, prøves denne én gang til. Den
+# billige modellen kan finne på en transkripsjon når den ikke tyder lyden (feltfunn
+# 09.12.2026: «gå til oslo s …» ble til en undertekstfil om en video).
+RESERVEMODELL = os.environ.get('GEMINI_TALEMODELL_RESERVE', 'gemini-3.5-flash').strip()
 MAKS_LYD_BYTES = 3 * 1024 * 1024
 TILLATTE_MIME = ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac')
 
@@ -99,7 +104,7 @@ Aktivitet skal være en av disse, eller null hvis ingen ble sagt:
 {aktiviteter}
 
 Forstår du ikke det som ble sagt, gi tom liste og legg det du hørte i "hort".
-Legg alltid ordrett transkripsjon i "hort".
+Legg alltid ordrett transkripsjon i "hort", som ren tekst uten tidskoder.
 """
 
 SKJEMA = {
@@ -151,34 +156,73 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
             'responseSchema': SKJEMA,
         },
     }
+    forsok = []
+
+    def kall(klient, modell):
+        """Ett modellkall. Svarer (resultat, None) eller (None, feiltekst)."""
+        t0 = time.monotonic()
+        try:
+            r = klient.post(GEMINI_URL.format(modell=modell), json=kropp,
+                            headers={'x-goog-api-key': nokkel})
+        except httpx.HTTPError as e:
+            return None, f'{modell}: {type(e).__name__}'
+        if r.status_code != 200:
+            return None, f'{modell}: HTTP {r.status_code}'
+        try:
+            data = r.json()
+            deler = data['candidates'][0]['content'].get('parts', [])
+            svar = json.loads(''.join(d.get('text', '') for d in deler))
+        except (KeyError, IndexError, ValueError):
+            return None, f'{modell}: uventet svar'
+        bruk = data.get('usageMetadata') or {}
+        # Til AI-regnskapet og loggen; tokens slik Gemini rapporterer dem. Sendes ikke
+        # til klienten. lydsek gjør det mulig å se om opptaket i det hele tatt hadde lyd.
+        forsok.append({'modell': modell,
+                       'inn': bruk.get('promptTokenCount', 0),
+                       'ut': bruk.get('candidatesTokenCount', 0) + bruk.get('thoughtsTokenCount', 0),
+                       'ms': round((time.monotonic() - t0) * 1000),
+                       'lydsek': lydsekunder(bruk)})
+        return {
+            'hort': rens_hort(svar.get('hort')),
+            'kommandoer': [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)],
+            'modell': modell,
+        }, None
+
     siste = 'ingen modeller'
+    resultat = None
     with httpx.Client(timeout=timeout) as klient:
         for modell in MODELLER:
-            t0 = time.monotonic()
-            try:
-                r = klient.post(GEMINI_URL.format(modell=modell), json=kropp,
-                                headers={'x-goog-api-key': nokkel})
-            except httpx.HTTPError as e:
-                siste = f'{modell}: {type(e).__name__}'
-                continue
-            if r.status_code != 200:
-                siste = f'{modell}: HTTP {r.status_code}'
-                continue
-            try:
-                data = r.json()
-                deler = data['candidates'][0]['content'].get('parts', [])
-                svar = json.loads(''.join(d.get('text', '') for d in deler))
-            except (KeyError, IndexError, ValueError):
-                siste = f'{modell}: uventet svar'
-                continue
-            bruk = data.get('usageMetadata') or {}
-            return {
-                'hort': str(svar.get('hort') or ''),
-                'kommandoer': [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)],
-                'modell': modell,
-                # Til AI-regnskapet; tokens slik Gemini rapporterer dem. Sendes ikke til klienten.
-                'bruk': {'inn': bruk.get('promptTokenCount', 0),
-                         'ut': bruk.get('candidatesTokenCount', 0) + bruk.get('thoughtsTokenCount', 0),
-                         'ms': round((time.monotonic() - t0) * 1000)},
-            }
-    raise RuntimeError(siste)
+            resultat, siste = kall(klient, modell)
+            if resultat:
+                break
+        if resultat and not resultat['kommandoer'] and RESERVEMODELL \
+                and RESERVEMODELL != resultat['modell']:
+            reserve, _ = kall(klient, RESERVEMODELL)
+            # Reserven er den sterkeste modellen: dens «hørte» er det beste vi har,
+            # også når den heller ikke fant noen kommando.
+            if reserve:
+                resultat = reserve
+    if not resultat:
+        raise RuntimeError(siste)
+    resultat['bruk'] = next(f for f in reversed(forsok) if f['modell'] == resultat['modell'])
+    resultat['forsok'] = forsok
+    return resultat
+
+
+_TIDSKODE = re.compile(r'\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}')
+
+
+def rens_hort(tekst) -> str:
+    """Fjern undertekst-tidskoder («00:01.000 --> 00:04.000:») fra det modellen hørte."""
+    t = str(tekst or '')
+    t = re.sub(rf'{_TIDSKODE.pattern}\s*-->\s*{_TIDSKODE.pattern}\s*:?', ' ', t)
+    t = _TIDSKODE.sub(' ', t)
+    return re.sub(r'\s+', ' ', t).strip(' :-')
+
+
+def lydsekunder(bruk: dict) -> float | None:
+    """Lydens lengde etter Geminis egen telling (32 tokens per sekund), ellers None."""
+    for d in bruk.get('promptTokensDetails') or []:
+        if d.get('modality') == 'AUDIO':
+            return round(d.get('tokenCount', 0) / 32, 1)
+    return None
