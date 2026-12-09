@@ -3377,6 +3377,28 @@ body.theme-clean .loc-pinned {
   white-space: pre-line;
 }
 .tale-boble.feil { border-color: var(--color-error); }
+/* Resultatet av et opptak: større og tydeligere enn en vanlig statusbeskjed */
+.tale-boble.resultat {
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 12px 16px;
+  border-width: 2px;
+  border-color: var(--color-accent);
+  cursor: pointer;
+}
+.tale-boble.resultat.feil { border-color: var(--color-error); }
+.tale-boble-hort {
+  font-size: 0.95rem;
+  font-style: italic;
+  opacity: 0.8;
+  margin-bottom: 6px;
+}
+.tale-boble-linje {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  padding: 3px 0;
+}
+.tale-boble-linje + .tale-boble-linje { border-top: 1px solid var(--color-border); }
 .tale-boble[hidden] { display: none; }
 .tale-splash {
   position: fixed;

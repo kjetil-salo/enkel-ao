@@ -308,9 +308,48 @@ export function initTale(ctx) {
     if (!boble) return;
     boble.textContent = tekst;
     boble.classList.toggle('feil', feil);
+    boble.classList.remove('resultat');
     boble.hidden = !tekst;
     clearTimeout(boble._t);
     if (tekst) boble._t = setTimeout(() => { boble.hidden = true; }, feil ? 7000 : 5000);
+  }
+
+  // Resultatet av et opptak: det som ble hørt øverst, så én tydelig linje per
+  // kommando. Står lenger jo flere linjer, så man rekker å lese gjennom en hel
+  // artsliste. Trykk lukker.
+  function visResultat(hort, linjer, feil = false) {
+    if (!boble) return;
+    boble.textContent = '';
+    boble.classList.toggle('feil', feil);
+    boble.classList.add('resultat');
+    if (hort) {
+      const h = document.createElement('div');
+      h.className = 'tale-boble-hort';
+      h.textContent = `Hørte: «${hort}»`;
+      boble.appendChild(h);
+    }
+    for (const linje of linjer) {
+      const l = document.createElement('div');
+      l.className = 'tale-boble-linje';
+      l.textContent = linje;
+      boble.appendChild(l);
+    }
+    boble.hidden = false;
+    clearTimeout(boble._t);
+    const ms = Math.min(20000, (feil ? 7000 : 5000) + 1500 * linjer.length);
+    boble._t = setTimeout(() => { boble.hidden = true; }, ms);
+  }
+  if (boble) boble.addEventListener('click', () => { clearTimeout(boble._t); boble.hidden = true; });
+
+  // Når alt som ble sagt er registrert, skal artsfeltet være tomt og klart for
+  // neste art. Går via input-hendelsen, så skjemaet nullstilles nøyaktig som når
+  // man sletter teksten selv (valgt art, antall, aktivitet, sjeldenhetsboks).
+  function tomArtsfelt() {
+    const input = ctx.dom.input;
+    if (!input || !input.value) return;
+    input.dataset.pendingClear = 'false';
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   // Stor nedtelling midt på skjermen mens opptaket går: kakediagrammet fylles fra
@@ -417,19 +456,18 @@ export function initTale(ctx) {
         return;
       }
       if (!data.kommandoer || !data.kommandoer.length) {
-        visBoble(`Forsto ikke: «${data.hort || '…'}»`, true);
+        visResultat(data.hort || '…', ['❓ Forsto ikke hva du ville'], true);
         return;
       }
       const meldinger = [];
+      let feil = false;
       for (const k of data.kommandoer) {
         const res = await utfor(k);
         meldinger.push(res.tekst);
-        if (res.feil) {
-          visBoble(`«${data.hort}»\n${meldinger.join('\n')}`, true);
-          return;
-        }
+        if (res.feil) { feil = true; break; }
       }
-      visBoble(`«${data.hort}»\n${meldinger.join('\n')}`);
+      if (data.kommandoer.some(k => k.type === 'art' || k.type === 'leggtil')) tomArtsfelt();
+      visResultat(data.hort, meldinger, feil);
     } catch (e) {
       console.error('[TALE]', e);
       visBoble('Talegjenkjenningen svarte ikke', true);

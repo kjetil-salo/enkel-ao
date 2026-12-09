@@ -1,4 +1,4 @@
-import { postAoMedFornyelse } from './api.js?v=v1.76.3';
+import { postAoMedFornyelse } from './api.js?v=v1.76.4';
 /**
  * Henting og caching av AO-meldinger (innboks + driftsvarsler) fra
  * `/api/ao-messages`. Delt av profil.html (fullstendig seksjon med lenker
