@@ -62,7 +62,8 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 ## Arkitektur
 
 - **`public/js/tale.js`** — knapp, opptak (`MediaRecorder`, maks 12 s, trykk igjen for å
-  stoppe), kall til serveren og utføring av kommandoene. Rene funksjoner
+  stoppe), en stor nedtelling midt på skjermen mens opptaket går (kakediagram 0–360°,
+  sekunder igjen i midten, trykk på den stopper — v1.76.2), kall til serveren og utføring av kommandoene. Rene funksjoner
   (`velgLokalitet`, `velgAktivitet`, `naermesteLokalitet`, `finnObsAaOke`) er dekket av
   `tests/unit/tale.test.js`. `main.js` gir den `settLokalitet`, `registrer`, `lagre` og
   `oppdaterSkjema`, så den eier ikke `appState` selv.

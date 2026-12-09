@@ -313,6 +313,41 @@ export function initTale(ctx) {
     if (tekst) boble._t = setTimeout(() => { boble.hidden = true; }, feil ? 7000 : 5000);
   }
 
+  // Stor nedtelling midt på skjermen mens opptaket går: kakediagrammet fylles fra
+  // 0 til 360 grader over MAKS_SEK, så man ser hvor mye tid som er igjen. Trykk på
+  // den stopper opptaket — et stort mål er lettere å treffe i felt enn knappen.
+  let nedtelling = null;
+  let nedtellingRaf = 0;
+  function visNedtelling() {
+    if (!nedtelling) {
+      nedtelling = document.createElement('button');
+      nedtelling.type = 'button';
+      nedtelling.className = 'tale-nedtelling';
+      nedtelling.setAttribute('aria-label', 'Stopp opptak');
+      nedtelling.innerHTML = '<span class="tale-nedtelling-kake"><span class="tale-nedtelling-tall"></span></span>'
+        + '<span class="tale-nedtelling-tekst">Trykk for å stoppe</span>';
+      nedtelling.addEventListener('click', () => {
+        if (opptak && opptak.state === 'recording') opptak.stop();
+      });
+      document.body.appendChild(nedtelling);
+    }
+    const tall = nedtelling.querySelector('.tale-nedtelling-tall');
+    const start = performance.now();
+    const tegn = () => {
+      const brukt = Math.min(1, (performance.now() - start) / (MAKS_SEK * 1000));
+      nedtelling.style.setProperty('--tale-vinkel', `${brukt * 360}deg`);
+      tall.textContent = String(Math.max(0, Math.ceil(MAKS_SEK * (1 - brukt))));
+      if (brukt < 1) nedtellingRaf = requestAnimationFrame(tegn);
+    };
+    cancelAnimationFrame(nedtellingRaf);
+    tegn();
+    nedtelling.hidden = false;
+  }
+  function skjulNedtelling() {
+    cancelAnimationFrame(nedtellingRaf);
+    if (nedtelling) nedtelling.hidden = true;
+  }
+
   function settTilstand(t) {
     knapp.dataset.tilstand = t;
     knapp.setAttribute('aria-label', t === 'opptak' ? 'Stopp opptak' : 'Talekommando');
@@ -333,6 +368,7 @@ export function initTale(ctx) {
     opptak.onstop = async () => {
       strom.getTracks().forEach(t => t.stop());
       clearTimeout(stoppTimer);
+      skjulNedtelling();
       const type = (opptak.mimeType || mime || 'audio/webm');
       opptak = null;
       const blob = new Blob(biter, { type });
@@ -347,6 +383,7 @@ export function initTale(ctx) {
     opptak.start();
     settTilstand('opptak');
     visBoble('Lytter … trykk igjen når du er ferdig');
+    visNedtelling();
     stoppTimer = setTimeout(() => opptak && opptak.state === 'recording' && opptak.stop(), MAKS_SEK * 1000);
   }
 

@@ -3402,6 +3402,50 @@ body.theme-clean .loc-pinned {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
+/* Nedtelling mens opptaket går: et stort kakediagram over alt annet som fylles fra
+   0 til 360 grader. Vinkelen settes av tale.js i --tale-vinkel. */
+.tale-nedtelling {
+  position: fixed;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border: none;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --tale-vinkel: 0deg;
+}
+.tale-nedtelling[hidden] { display: none; }
+.tale-nedtelling-kake {
+  width: min(56vw, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: conic-gradient(var(--color-error) var(--tale-vinkel), rgba(255, 255, 255, 0.2) 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.tale-nedtelling-tall {
+  font-size: min(18vw, 72px);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.tale-nedtelling-tekst {
+  font-size: var(--font-base);
+  font-weight: 600;
+}
 @media (prefers-reduced-motion: reduce) {
   .tale-knapp[data-tilstand="opptak"] { animation: none; }
   .tale-splash { animation: none; transition: none; }
