@@ -52,6 +52,10 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 - **Arten må finnes eksakt** i den lokale artslista (`searchOfflineSpecies`, ikke grupper).
   Gemini får alle artsnavnene i instruksen og skal svare med navnet slik det står der,
   også når det sies i flertall («gråmåker» → «gråmåke»).
+- **Vanlige arter går foran.** Artsnavnene sorteres etter `antallFunn` og deles i
+  «vanlige» (topp 150, `ANTALL_VANLIGE`, ned til ~40 000 funn) og «sjeldne». Instruksen
+  sier at modellen skal velge den vanligste ved tvil mellom navn som ligner i lyd, og en
+  sjelden art bare når navnet er tydelig sagt. Alle arter står fortsatt i lista.
 - **«Legg til» gjetter aldri** (`finnObsAaOke()` i `tale.js`). Kandidater er usendte rader
   (`!sentTs`) med arten på gjeldende lokasjon:
   - sagt aktivitet → bare rader med den aktiviteten

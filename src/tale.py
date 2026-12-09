@@ -33,15 +33,26 @@ RESERVEMODELL = os.environ.get('GEMINI_TALEMODELL_RESERVE', 'gemini-3.5-flash').
 MAKS_LYD_BYTES = 3 * 1024 * 1024
 TILLATTE_MIME = ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac')
 
+# Så mange av de mest registrerte artene står i «vanlige» i instruksen. Topp 150 går ned til
+# ~40 000 funn i AO (steinvender); resten er arter man sjelden får se.
+ANTALL_VANLIGE = 150
+
 _artsnavn: list[str] | None = None
 
 
 def artsnavn() -> list[str]:
+    """Artsnavnene, sortert etter antall funn i AO (vanligst først).
+
+    Rekkefølgen er et signal til modellen: hører den noe uklart, skal den heller
+    velge kjøttmeis enn en sjelden art som ligner i lyd.
+    """
     global _artsnavn
     if _artsnavn is None:
         try:
             data = json.loads(ARTSFIL.read_text(encoding='utf-8'))
-            _artsnavn = [a['norwegian'] for a in data if a.get('norwegian') and not a.get('erGruppe')]
+            arter = [a for a in data if a.get('norwegian') and not a.get('erGruppe')]
+            arter.sort(key=lambda a: -(a.get('antallFunn') or 0))
+            _artsnavn = [a['norwegian'] for a in arter]
         except (OSError, ValueError, KeyError):
             _artsnavn = []
     return _artsnavn
@@ -97,8 +108,15 @@ Eksempler:
 En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
 («ny lokasjon nordnes, to gråmåke, en kråke»). Gi da flere elementer.
 
-Artsnavn skal skrives nøyaktig slik de står i denne lista:
-{arter}
+Artsnavn skal skrives nøyaktig slik de står i listene under. Begge er sortert etter hvor
+vanlig arten er i Norge, vanligst først. Er du i tvil mellom to navn som ligner i lyd,
+velg det vanligste. Velg en sjelden art bare når navnet er tydelig sagt.
+
+Vanlige arter:
+{vanlige}
+
+Sjeldne arter:
+{sjeldne}
 
 Stedsnavn i nærheten av brukeren (brukeren står i felt, og mener nesten alltid ett av
 disse). Ligner det som ble sagt på et av dem, bruk navnet nøyaktig slik det står her:
@@ -144,7 +162,8 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     som et av dem og ikke som et likt navn et helt annet sted i landet.
     """
     instruks = INSTRUKS.format(
-        arter=', '.join(artsnavn()),
+        vanlige=', '.join(artsnavn()[:ANTALL_VANLIGE]),
+        sjeldne=', '.join(artsnavn()[ANTALL_VANLIGE:]),
         aktiviteter=', '.join(aktiviteter) or '(ingen)',
         lokaliteter=', '.join(lokaliteter or []) or '(ukjent)',
     )

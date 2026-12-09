@@ -76,6 +76,24 @@ def test_artslista_er_lastet():
     assert 'gråmåke' in navn and len(navn) > 300
 
 
+def test_artslista_er_sortert_etter_hvor_vanlig_arten_er():
+    navn = tale.artsnavn()
+    # Kjøttmeis (600 000+ funn) skal stå foran mestersanger (en håndfull)
+    assert navn.index('kjøttmeis') < navn.index('mestersanger')
+    assert navn.index('kjøttmeis') < tale.ANTALL_VANLIGE <= navn.index('mestersanger')
+
+
+def test_instruksen_skiller_vanlige_og_sjeldne_arter(monkeypatch):
+    Klient, kall = _klient([_Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', '')
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
+    instruks = kall[0][1]['systemInstruction']['parts'][0]['text']
+    vanlige, sjeldne = instruks.split('Vanlige arter:')[1].split('Sjeldne arter:')
+    assert 'kjøttmeis' in vanlige and 'mestersanger' not in vanlige
+    assert 'mestersanger' in sjeldne
+
+
 def test_stedsnavn_i_naerheten_og_flytt_til_i_instruksen(monkeypatch):
     Klient, kall = _klient([_Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
     monkeypatch.setattr(tale, 'RESERVEMODELL', '')
