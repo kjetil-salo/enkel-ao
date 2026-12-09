@@ -1078,4 +1078,10 @@ Ved ny versjon, gjør alltid følgende:
    hver linje skal være verdt å lese. «Nyhetsvindu om offline-kartet» var en slik
    verdiløs linje (v1.60.7, fjernet): at vi har laget et nyhetsvindu er måten vi
    forteller om endringene på, ikke en endring i seg selv
+   - **Vær kritisk, og skriv for brukeren, ikke for utvikleren.** Én dag med mange
+     små versjoner på samme tema blir ÉN oppføring, ikke én per versjon — slå sammen
+     med den forrige oppføringen samme dag i stedet for å legge til en ny. Interne ting
+     (modellvalg, logging, retry, cache, refaktorering) hører ikke hjemme der; bare det
+     brukeren merker. Hold hver linje kort. Den 9.12.2026 ble fem oppføringer om
+     talekommandoer slått sammen til én etterpå, fordi de sa for mye om for lite
 6. Oppdater relevant dokumentasjon i `docs/` hvis funksjonalitet er endret
