@@ -538,7 +538,7 @@ export function initTale(ctx) {
       endringer?.nye.push(state.observations[0]);
       const akt = dom.activitySelect?.selectedOptions?.[0];
       const aktTekst = akt && akt.value !== '' ? ` ${akt.textContent.trim().toLowerCase()}` : '';
-      return { tekst: `✅ ${antall} ${art.taxonName}${aktTekst} @ ${sted}` };
+      return { tekst: `✅ ${antall} ${art.taxonName}${aktTekst}` };
     }
     if (k.type === 'leggtil') {
       const sted = (ctx.state.currentPlaceName || '').trim();
@@ -564,7 +564,7 @@ export function initTale(ctx) {
         return { feil: true, tekst: '❌ Klarte ikke å lagre' };
       }
       endringer?.okt.push({ obs, fra });
-      return { tekst: `➕ ${art.taxonName}: ${fra ?? '?'} → ${obs.count} @ ${sted}` };
+      return { tekst: `➕ ${art.taxonName}: ${fra ?? '?'} → ${obs.count}` };
     }
     return { feil: true, tekst: `❌ Ukjent kommando` };
   }
