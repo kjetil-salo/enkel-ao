@@ -21,35 +21,35 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-pattedyr-og-ao-v3',
+  id: 'desember-2026-tale-v1',
   items: [
     {
-      title: '🏆 Se dine sjeldneste arter',
-      body: 'Under «Artsobservasjoner» i ⋯-menyen trykker du på artstallet ditt, totalt '
-        + 'eller i år. Velg «Sjeldneste først», så står perlene dine øverst, med hvor få '
-        + 'funn arten har i Norge. De sjeldne står i rødt.',
+      title: '🎙️ Snakk inn funnene (beta)',
+      body: 'Slå på «Talekommandoer» øverst i Innstillinger, trykk på mikrofonen og si '
+        + 'for eksempel «flytt til Solheimsviken, to gråmåke næringssøkende». Appen bytter '
+        + 'til lokaliteten nær deg og legger funnet i lista. «Legg til en gråmåke» øker '
+        + 'antallet. Den forstår ny lokasjon og nye funn, og det er det som er i beta nå. '
+        + 'Kanskje kommer det mer senere.',
       image: {
-        src: '/img/nyhet-sjeldne-arter.jpg',
-        alt: 'En fotograf med telelinse på svaberg tar bilde av en oter på en tangstein '
-          + 'like ved. Under: lista «Mine fuglearter» sortert med sjeldneste først.',
+        src: '/img/nyhet-tale.jpg',
+        alt: 'En begeistret fuglekikker ved sjøen snakker inn i mobilen. På skjermen har appen '
+          + 'byttet til Solheimsviken og registrert to gråmåker etter en talekommando.',
       },
     },
     {
-      title: '🦦 Nå kan du rapportere pattedyr (beta)',
-      body: 'Oter i fjæra, mår over veien, hjort i lyngen? Trykk på fuglelogoen oppe til '
-        + 'venstre, så er du på pattedyrsiden. Funnene legges på dine egne private '
-        + 'lokaliteter, og du lager en ny rett i kartet. Laget av Espen og Kjetil i '
-        + 'samarbeid – si fra om noe skurrer.',
+      title: '🟡 Når Artsobservasjoner er nede',
+      body: 'Da får du et gult varsel øverst. Du kan registrere som vanlig og sende når '
+        + 'AO er oppe igjen.',
     },
     {
-      title: '🔔 Få beskjed når du får melding fra Artsobservasjoner (beta)',
-      body: 'Får du en melding eller et varsel fra Artsobservasjoner, sier telefonen fra, '
-        + 'også når appen er lukket. Slå det på under «Varsler» i Innstillinger. På iPhone '
-        + 'må appen ligge på hjemskjermen.',
+      title: '🗺️ Se alle funnene dine på kart',
+      body: 'Trykk «Vis alle på kart» øverst i lista. Hver lokalitet får en sirkel med '
+        + 'antall funn. Takk til Espen!',
     },
     {
-      title: '⚡ Kjappere',
-      body: 'Appen snakker smidigere med Artsobservasjoner, så det meste går raskere.',
+      title: '↩️ Trykket feil? Angre',
+      body: 'Etter hver registrering har du et par sekunder på å trykke «Angre». Da er '
+        + 'funnet tilbake i skjemaet, klart til å rettes.',
     },
   ],
 };
