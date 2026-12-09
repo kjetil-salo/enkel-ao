@@ -165,6 +165,12 @@ body.theme-light .mode-pill.after-mode {
   visibility: hidden;
 }
 
+/* Hybrid er standard og trenger ingen plass i toppraden. Pillen vises bare
+   når modusen avviker, og åpner da valget i ⋯-menyen. */
+.offline-toggle-pill.is-hybrid {
+  display: none;
+}
+
 .offline-toggle-pill.is-online {
   background: rgba(59, 130, 246, 0.14);
   border-color: rgba(59, 130, 246, 0.55);

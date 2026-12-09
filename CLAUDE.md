@@ -538,7 +538,7 @@ Pure ES6 modules with no framework:
     640/0.4 → 480/0.32 → 400/0.28) til resultatet er under ~50 KB, fra `obs.photo` — atskilt
     fra den større AO-kvalitets-thumbnailen `edit.html` lager
 - `offline-db.js` / `offline-area.js` — offline-kart og nettverksmodus (v1.60.0)
-  - Tre modi i toppraden, standard **Hybrid**: Online (alltid nett), Hybrid (nett først,
+  - Tre modi, valgt i ⋯-menyen (v1.76.11; pillen i toppraden vises bare utenom Hybrid), standard **Hybrid**: Online (alltid nett), Hybrid (nett først,
     cache når det feiler), Offline (kun cache, **null nettverkskall** — målt 0 mot 12
     flis-forespørsler i de to andre). Valget ligger i `network_mode_v1` og deles med
     service workeren via `NETWORK_MODE_CACHE_URL`

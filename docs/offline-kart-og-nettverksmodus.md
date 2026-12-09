@@ -15,9 +15,17 @@ Funksjonell beskrivelse av offline-laget som kom i v1.60.0. Koden ligger i
 
 ## Tre nettverksmodi
 
-Knappen i toppraden sykler `Online → Hybrid → Offline → Online`. Valget ligger
-i `localStorage` under `network_mode_v1`, og **standard er Hybrid**
+Modusen velges i en radioliste nederst i ⋯-menyen (`#nettverk-valg`). Valget
+ligger i `localStorage` under `network_mode_v1`, og **standard er Hybrid**
 (`DEFAULT_NETWORK_MODE`).
+
+Fram til v1.76.11 sto en pille i toppraden som syklet `Online → Hybrid →
+Offline` ved hvert trykk. Den ble brukt lite og tok plass fra appnavnet, så
+valget flyttet inn i menyen. **Pillen (`#offline-mode-toggle`) finnes fortsatt,
+men vises bare når modusen avviker fra Hybrid** (`.is-hybrid { display: none }`),
+og et trykk åpner menyen i stedet for å bytte. Grunnen er at Offline huskes
+mellom økter og sperrer flere sider: en bruker som har glemt at hen står i
+Offline, ville ellers oppfattet appen som ødelagt.
 
 | Modus | Kartfliser | Lokaliteter |
 |---|---|---|
@@ -35,8 +43,8 @@ går utenom JS-en.
 ### Hva offline-modus sperrer
 
 `main.js` deaktiverer de nettverksavhengige inngangene og viser «Ikke
-tilgjengelig i offline-modus!» ved klikk: **Fellestur**, **Tidligere sendt** og
-**Mine delinger**. Kartknappen for å hente nye lokaliteter er også av.
+tilgjengelig i offline-modus!» ved klikk: **Fellestur**, **Tidligere sendt**,
+**Mine delinger** og **Artsobservasjoner** (⋯-menyen). Kartknappen for å hente nye lokaliteter er også av.
 
 **Sending til AO er ikke sperret, men krever et bevisst valg.** Trykker du
 «Send til AO» i offline-modus, spør appen først om nettverket likevel skal

@@ -306,6 +306,65 @@ header {
   }
 }
 
+/* Nettverksmodus som radiolista nederst i ⋯-menyen. Overstyrer radoppsettet
+   menypunktene ellers får (flex, 44 px, hover-bakgrunn): her er det hver
+   label som er trykkflaten, ikke hele gruppa. */
+.header-menu-links > .header-menu-nettverk {
+  display: block;
+  min-height: 0;
+  margin: var(--space-xs) 0 0;
+  padding: var(--space-xs) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-color-medium);
+  border-radius: 0;
+}
+
+.header-menu-links > .header-menu-nettverk:hover {
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* float tar legend ut av rammen, så skillelinja går helt over. */
+.header-menu-nettverk legend {
+  float: left;
+  width: 100%;
+  padding: var(--space-xs) var(--space-md) 0;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.header-menu-nettverk label {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.header-menu-nettverk label:hover {
+  background: var(--color-accent-soft);
+}
+
+.header-menu-nettverk input {
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.header-menu-nettverk label > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.header-menu-nettverk small {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
 .title {
   font-size: var(--font-md);
   font-weight: var(--font-weight-semibold);

@@ -524,6 +524,37 @@ describe('nettverksmodus-knapp (#offline-mode-toggle) flimmerfri hydrering og pe
   });
 });
 
+describe('nettverksvalget i ⋯-menyen', () => {
+  it('updateOfflineModeUI krysser av radioknappen for lagret modus', async () => {
+    localStorage.clear();
+    const mainModule = await import('../../public/js/main.js');
+    document.body.innerHTML = `
+      <button id="offline-mode-toggle"><span id="offline-mode-toggle-text"></span></button>
+      <input type="radio" name="nettverksmodus" value="online">
+      <input type="radio" name="nettverksmodus" value="hybrid">
+      <input type="radio" name="nettverksmodus" value="offline">
+    `;
+    const valgt = () => document.querySelector('input[name="nettverksmodus"]:checked')?.value;
+    for (const modus of ['offline', 'online', 'hybrid']) {
+      setNetworkMode(modus);
+      mainModule.updateOfflineModeUI();
+      expect(valgt()).toBe(modus);
+      expect(document.getElementById('offline-mode-toggle').classList.contains(`is-${modus}`)).toBe(true);
+    }
+  });
+
+  it('index.html har tre radioknapper i menyen og skjuler pillen i Hybrid', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'public/index.html'), 'utf-8');
+    const meny = indexHtml.match(/<details class="header-menu"[\s\S]*?<\/details>/)[0];
+    const verdier = [...meny.matchAll(/name="nettverksmodus" value="(\w+)"/g)].map((m) => m[1]);
+    expect(verdier).toEqual(['online', 'hybrid', 'offline']);
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'public/css/4-components.css'), 'utf-8');
+    expect(css).toMatch(/\.offline-toggle-pill\.is-hybrid\s*\{\s*display:\s*none;/);
+  });
+});
+
 describe('deaktivering av Fellestur, Tidligere sendt og Mine delinger i offline-modus', () => {
   let uiModule;
   let mainModule;

@@ -4,7 +4,7 @@
  */
 
 import { getObservationPlaceKey } from './visits.js';
-import { speciesDisplayName } from './storage.js?v=v1.76.10';
+import { speciesDisplayName } from './storage.js?v=v1.76.11';
 
 const MANEDER = [
   'januar', 'februar', 'mars', 'april', 'mai', 'juni',

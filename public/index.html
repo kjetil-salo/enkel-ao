@@ -29,7 +29,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.76.10" />
+    <link rel="stylesheet" href="style.css?v=v1.76.11" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -46,7 +46,7 @@
                  modusbytte — satte den textContent på selve pillen, ville
                  bytte-ikonet blitt slettet med det samme. -->
             <button type="button" class="pill mode-pill" id="mode-pill" title="Klikk for å bytte mellom Felt og Etterregistrering" aria-label="Modus: Felt. Trykk for å bytte til Etterregistrering."><span id="mode-pill-text">Felt</span><span class="mode-pill-short" aria-hidden="true">Etterreg.</span><svg class="mode-pill-swap" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h14"/><path d="M13.5 4.5 17.5 8.5 13.5 12.5"/><path d="M21 15.5H7"/><path d="M10.5 11.5 6.5 15.5 10.5 19.5"/></svg></button>
-            <button type="button" class="pill offline-toggle-pill" id="offline-mode-toggle" title="Bytt mellom Online, Hybrid og Offline-modus" aria-pressed="mixed" aria-label="Nettverksmodus: Hybrid. Trykk for å bytte til Offline."><span id="offline-mode-toggle-text"></span></button>
+            <button type="button" class="pill offline-toggle-pill" id="offline-mode-toggle" title="Nettverksmodus" aria-label="Nettverksmodus. Trykk for å endre."><span id="offline-mode-toggle-text"></span></button>
             <script>
               (function() {
                 var mode = 'hybrid';
@@ -73,21 +73,18 @@
                   if (mode === 'offline') {
                     if (toggleText) toggleText.textContent = '📴 Offline';
                     toggleBtn.className = 'pill offline-toggle-pill is-offline';
-                    toggleBtn.setAttribute('aria-pressed', 'true');
-                    toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Offline. Trykk for å byta til Online.' : 'Nettverksmodus: Offline. Trykk for å bytte til Online.');
-                    toggleBtn.title = nn ? 'Nettverksmodus: Offline (berre lokalt mellomlager). Trykk for å byta til Online.' : 'Nettverksmodus: Offline (kun lokalt mellomlager). Trykk for å bytte til Online.';
+                                        toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Offline. Trykk for å endre.' : 'Nettverksmodus: Offline. Trykk for å endre.');
+                    toggleBtn.title = nn ? 'Nettverksmodus: Offline (berre lokalt mellomlager). Trykk for å endre.' : 'Nettverksmodus: Offline (kun lokalt mellomlager). Trykk for å endre.';
                   } else if (mode === 'online') {
                     if (toggleText) toggleText.textContent = '🌐 Online';
                     toggleBtn.className = 'pill offline-toggle-pill is-online';
-                    toggleBtn.setAttribute('aria-pressed', 'false');
-                    toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Online. Trykk for å byta til Hybrid.' : 'Nettverksmodus: Online. Trykk for å bytte til Hybrid.');
-                    toggleBtn.title = nn ? 'Nettverksmodus: Online (hentar alltid ferskaste data). Trykk for å byta til Hybrid.' : 'Nettverksmodus: Online (henter alltid ferskeste data). Trykk for å bytte til Hybrid.';
+                                        toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Online. Trykk for å endre.' : 'Nettverksmodus: Online. Trykk for å endre.');
+                    toggleBtn.title = nn ? 'Nettverksmodus: Online (hentar alltid ferskaste data). Trykk for å endre.' : 'Nettverksmodus: Online (henter alltid ferskeste data). Trykk for å endre.';
                   } else {
                     if (toggleText) toggleText.textContent = '🔄 Hybrid';
                     toggleBtn.className = 'pill offline-toggle-pill is-hybrid';
-                    toggleBtn.setAttribute('aria-pressed', 'mixed');
-                    toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Hybrid. Trykk for å byta til Offline.' : 'Nettverksmodus: Hybrid. Trykk for å bytte til Offline.');
-                    toggleBtn.title = nn ? 'Nettverksmodus: Hybrid (lokalt mellomlager fyrst, nettverk ved behov). Trykk for å byta til Offline.' : 'Nettverksmodus: Hybrid (lokalt mellomlager først, nettverk ved behov). Trykk for å bytte til Offline.';
+                                        toggleBtn.setAttribute('aria-label', nn ? 'Nettverksmodus: Hybrid. Trykk for å endre.' : 'Nettverksmodus: Hybrid. Trykk for å endre.');
+                    toggleBtn.title = nn ? 'Nettverksmodus: Hybrid (lokalt mellomlager fyrst, nettverk ved behov). Trykk for å endre.' : 'Nettverksmodus: Hybrid (lokalt mellomlager først, nettverk ved behov). Trykk for å endre.';
                   }
                 }
                 var fellesturHeaderBtn = document.getElementById('fellestur-header-btn');
@@ -150,6 +147,18 @@
                 <a href="/varsler.html" class="varsler-meny-lenke"><span class="header-menu-icon" aria-hidden="true" id="varsler-meny-ikon">🔕</span><span data-i18n="index.varsler_link">Varsler</span></a>
                 <a href="/help.html"><span class="header-menu-icon" aria-hidden="true">📖</span><span data-i18n="index.help_link">Hjelp</span></a>
                 <a href="/settings.html"><span class="header-menu-icon" aria-hidden="true">⚙️</span><span data-i18n="settings.title">Innstillinger</span></a>
+                <!-- Nettverksmodus sto før som en pille i toppraden som syklet
+                     Online → Hybrid → Offline ved hvert trykk. Den brukes sjelden,
+                     så valget bor her. Pillen i raden vises bare når modusen
+                     avviker fra standard (Hybrid): Offline sperrer flere sider og
+                     huskes mellom økter, og må ikke kunne glemmes. Pillen åpner
+                     denne lista. Se docs/offline-kart-og-nettverksmodus.md. -->
+                <fieldset class="header-menu-nettverk" id="nettverk-valg">
+                  <legend data-i18n="index.network.legend">Nettverk</legend>
+                  <label><input type="radio" name="nettverksmodus" value="online"><span><span data-i18n="index.network.online">🌐 Online</span><small data-i18n="index.network.online_hint">Henter alltid ferskeste data</small></span></label>
+                  <label><input type="radio" name="nettverksmodus" value="hybrid"><span><span data-i18n="index.network.hybrid">🔄 Hybrid (anbefalt)</span><small data-i18n="index.network.hybrid_hint">Bruker lagrede data når nettet svikter</small></span></label>
+                  <label><input type="radio" name="nettverksmodus" value="offline"><span><span data-i18n="index.network.offline">📴 Offline</span><small data-i18n="index.network.offline_hint">Ingen nettbruk, kun nedlastede områder</small></span></label>
+                </fieldset>
               </nav>
             </details>
           </div>
@@ -165,7 +174,7 @@
         <script type="module">
           // Toppraden trappes ned bare så mye som faktisk trengs. Se
           // header-plass.js for hvorfor dette ikke kan gjøres i ren CSS.
-          import { tilpassHeader } from '/js/header-plass.js?v=v1.76.10';
+          import { tilpassHeader } from '/js/header-plass.js?v=v1.76.11';
 
           const appHeader = document.querySelector('.app-header');
 
@@ -665,20 +674,20 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.76.10"></script>
+    <script type="module" src="/js/main.js?v=v1.76.11"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
       // en endret /sw.js kan bli liggende i edge-cachen og aldri nå installerte apper.
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
-      const VERSION = 'v1.76.10';
+      const VERSION = 'v1.76.11';
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
     <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/om.html" style="color:var(--accent);text-decoration:none;">Om</a>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
-      const VERSION = 'v1.76.10';
+      const VERSION = 'v1.76.11';
       document.getElementById('version').textContent = VERSION;
     </script>
 
@@ -745,7 +754,7 @@
     </style>
     <script type="module">
       import { loadMedobs, saveMedobs, refreshMedobsFromServer } from './js/storage.js';
-      import { t } from './js/i18n.js?v=v1.76.10';
+      import { t } from './js/i18n.js?v=v1.76.11';
 
       const modal = document.getElementById('medobs-modal');
       const tbody = document.getElementById('medobs-modal-tbody');
@@ -1207,8 +1216,8 @@
       }
     </style>
     <script type="module">
-      import { initPhotoPicker } from './js/photo-picker.js?v=v1.76.10';
-      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.76.10';
+      import { initPhotoPicker } from './js/photo-picker.js?v=v1.76.11';
+      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.76.11';
 
       const extraModal = document.getElementById('extra-fields-modal');
       const extraOpenBtn = document.getElementById('extra-fields-open-btn');

@@ -17,9 +17,13 @@ for (const width of [320, 360, 390, 430, 599]) {
   test(`headeren holder én rad på ${width}px i begge moduser og innloggingstilstander`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
+    // Nettverkspillen vises bare utenom Hybrid, så Offline er tilfellet som
+    // faktisk tar plass i raden.
+    for (const nett of ['hybrid', 'offline']) {
     for (const after of [false, true]) {
       for (const online of [false, true]) {
-        await page.evaluate(({ after, online }) => {
+        await page.evaluate(({ after, online, nett }) => {
+          localStorage.setItem('network_mode_v1', nett);
           localStorage.setItem('afterRegistrationMode', after ? '1' : '0');
           if (online) {
             localStorage.setItem('ao_username', 'KS');
@@ -28,7 +32,7 @@ for (const width of [320, 360, 390, 430, 599]) {
             localStorage.removeItem('ao_username');
             localStorage.removeItem('ao_password');
           }
-        }, { after, online });
+        }, { after, online, nett });
         await page.reload();
         await expect(page.locator('#ao-status-dot')).toHaveText(online ? 'KS' : /^Logg inn$/i);
         await expect(page.locator('#mode-pill')).toHaveAccessibleName(
@@ -40,9 +44,10 @@ for (const width of [320, 360, 390, 430, 599]) {
           const controls = ['#mode-pill', '#offline-mode-toggle', '#ao-status-dot', '.header-menu summary'].map(selector => {
             const box = header.querySelector(selector)!.getBoundingClientRect();
             return { x: box.x, y: box.y, width: box.width, height: box.height, right: box.right };
-          });
+          }).filter(box => box.width > 0);
           return { height: rect.height, y: rect.y, controls };
         });
+        expect(boxes.controls.length).toBe(nett === 'hybrid' ? 3 : 4);
         expect(boxes.height).toBe(44);
         for (const box of boxes.controls) {
           expect(box.y).toBe(boxes.y);
@@ -56,8 +61,32 @@ for (const width of [320, 360, 390, 430, 599]) {
         }
       }
     }
+    }
   });
+
 }
+
+test('nettverksmodus velges i ⋯-menyen, og Offline-pillen åpner valget', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const pille = page.locator('#offline-mode-toggle');
+  await expect(pille).toBeHidden();
+
+  await page.locator('#header-menu summary').click();
+  await page.getByRole('radio', { name: /Offline/ }).check();
+  await expect(page.locator('#header-menu')).not.toHaveAttribute('open', '');
+  await expect(pille).toBeVisible();
+  await expect(pille).toContainText('Offline');
+  expect(await page.evaluate(() => localStorage.getItem('network_mode_v1'))).toBe('offline');
+
+  await pille.click();
+  const hybrid = page.getByRole('radio', { name: /Hybrid/ });
+  await expect(hybrid).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Offline/ })).toBeChecked();
+  await hybrid.check();
+  await expect(pille).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('network_mode_v1'))).toBe('hybrid');
+});
 
 test('mobilmenyen ligger over skjemaet og kan lukkes med Escape og trykk utenfor', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
