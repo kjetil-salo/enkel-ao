@@ -200,3 +200,35 @@ def test_ukjente_arter_og_artsforslag():
     assert tale.ukjente_arter([{'type': 'art', 'art': 'gråspov'}, {'type': 'art', 'art': 'Svartbak'},
                                {'type': 'lokasjon', 'navn': 'Gråspov'}]) == ['gråspov']
     assert tale.artsforslag('storspov')[0] == 'storspove'
+
+
+@pytest.mark.parametrize('inn, ut', [
+    ('gråspurver', 'gråspurv'), ('gråspurvene', 'gråspurv'), ('hettemåker', 'hettemåke'),
+    ('kråkene', 'kråke'), ('kjøttmeiser', 'kjøttmeis'), ('Gråspurv', 'gråspurv'),
+    ('gråspov', 'gråspov'),  # ikke en bøyning av noe i lista: urørt, til reserven
+])
+def test_rett_boyning(inn, ut):
+    assert tale.rett_boyning(inn) == ut
+
+
+def test_boyd_artsnavn_rettes_uten_reserve(monkeypatch):
+    """Feltfunn 09.12.2026: «gråspurver» kostet et reservekall på 11 s."""
+    Klient, kall = _klient([_Svar(200, _gemini(json.dumps({'hort': 'to gråspurver', 'kommandoer': [
+        {'type': 'leggtil', 'art': 'gråspurver', 'antall': 2}]})))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert len(kall) == 1 and svar['kommandoer'][0]['art'] == 'gråspurv'
+
+
+def test_reserven_tenker_lite_og_grunnen_logges(monkeypatch):
+    tomt = _gemini('{"hort": "", "kommandoer": []}')
+    Klient, kall = _klient([_Svar(200, tomt), _Svar(200, tomt)])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert 'thinkingConfig' not in kall[0][1]['generationConfig']
+    assert kall[1][1]['generationConfig']['thinkingConfig'] == {'thinkingLevel': 'low'}
+    assert [f['grunn'] for f in svar['forsok']] == [None, 'tomt svar']

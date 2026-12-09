@@ -94,6 +94,11 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   tapt fordi utføringen stoppet ved første feil. Nå stopper den bare ved lokasjonsfeil
   (`stopp: true`), der alt etterpå ville havnet på feil sted. En `enum` med alle 604
   artsnavn i `responseSchema` ble prøvd og avvist av Gemini (HTTP 400, «too much branching»).
+  Bøyde artsnavn («gråspurver», «hettemåkene») rettes lokalt før kontrollen
+  (`rett_boyning`, bare når en avskrelt endelse gir et eksakt navn i lista), så de koster
+  ikke et reservekall. Reserven kjører med `thinkingConfig.thinkingLevel = 'low'`: med
+  standard tenking brukte den ~1500 tenketokens og 10,9 s, med «low» 2,3 s og samme svar
+  (målt 09.12.2026). Loggen viser hvorfor reserven ble brukt («tomt svar»/«ukjent art»).
   Hvert modellkall føres i AI-regnskapet. Dekket av `tests/test_tale.py`.
 - **Aktivitetene** sendes fra klienten (tekstene i aktivitetsvalget), så Gemini svarer med
   ord som finnes i lista.

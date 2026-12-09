@@ -162,13 +162,19 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     }
     forsok = []
 
-    def kall(klient, modell, merknad=None):
+    def kall(klient, modell, merknad=None, grunn=None):
         """Ett modellkall. Svarer (resultat, None) eller (None, feiltekst)."""
         t0 = time.monotonic()
         body = kropp
         if merknad:
             body = {**kropp, 'contents': [{'role': 'user', 'parts': [
                 *kropp['contents'][0]['parts'], {'text': merknad}]}]}
+        if grunn:
+            # Reserven skal rette opp, ikke resonnere: med standard tenking brukte
+            # gemini-3.5-flash ~1500 tenketokens og 10,9 s, med «low» 0 og 2,3 s —
+            # samme svar (målt 09.12.2026)
+            body = {**body, 'generationConfig': {**kropp['generationConfig'],
+                                                 'thinkingConfig': {'thinkingLevel': 'low'}}}
         try:
             r = klient.post(GEMINI_URL.format(modell=modell), json=body,
                             headers={'x-goog-api-key': nokkel})
@@ -185,14 +191,18 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
         bruk = data.get('usageMetadata') or {}
         # Til AI-regnskapet og loggen; tokens slik Gemini rapporterer dem. Sendes ikke
         # til klienten. lydsek gjør det mulig å se om opptaket i det hele tatt hadde lyd.
-        forsok.append({'modell': modell,
+        forsok.append({'modell': modell, 'grunn': grunn,
                        'inn': bruk.get('promptTokenCount', 0),
                        'ut': bruk.get('candidatesTokenCount', 0) + bruk.get('thoughtsTokenCount', 0),
                        'ms': round((time.monotonic() - t0) * 1000),
                        'lydsek': lydsekunder(bruk)})
+        kommandoer = [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)]
+        for k in kommandoer:
+            if k.get('type') in ('art', 'leggtil') and k.get('art'):
+                k['art'] = rett_boyning(str(k['art']))
         return {
             'hort': rens_hort(svar.get('hort')),
-            'kommandoer': [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)],
+            'kommandoer': kommandoer,
             'modell': modell,
         }, None
 
@@ -211,7 +221,8 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
                 navn = ', '.join(f'«{n}»' for n in ukjente)
                 merknad = (f'Merk: {navn} står ikke i artslista. Bruk navnet i lista som '
                            'ligner mest på det som ble sagt.')
-            reserve, _ = kall(klient, RESERVEMODELL, merknad)
+            reserve, _ = kall(klient, RESERVEMODELL, merknad,
+                              grunn='ukjent art' if ukjente else 'tomt svar')
             # Reserven er den sterkeste modellen: dens svar er det beste vi har, også når
             # den heller ikke fant noen kommando — men aldri et svar med flere ukjente arter.
             if reserve and (not resultat['kommandoer'] or reserve['kommandoer']) \
@@ -237,6 +248,29 @@ def ukjente_arter(kommandoer: list[dict]) -> list[str]:
         if k.get('type') in ('art', 'leggtil') and navn and navn.lower() not in kjente and navn not in ut:
             ut.append(navn)
     return ut
+
+
+# Bøyningsendelser som kan skrelles av et artsnavn («gråspurver», «hettemåkene»), lengste først
+_ENDELSER = ('ene', 'ane', 'er', 'ar', 'en', 'et', 'a', 'r', 'e')
+
+
+def rett_boyning(navn: str) -> str:
+    """Bøyd form av et artsnavn → navnet slik det står i lista, ellers uendret.
+
+    Bare når det å skrelle av en endelse gir et EKSAKT navn i lista — det er bøyning,
+    ikke gjetting. Sparer et kall til reservemodellen (målt 2+11 s mot 2 s).
+    """
+    kjente = {n.lower(): n for n in artsnavn()}
+    n = navn.strip().lower()
+    if not kjente or n in kjente:
+        return kjente.get(n, navn)
+    for e in _ENDELSER:
+        if n.endswith(e) and n[:-len(e)] in kjente:
+            return kjente[n[:-len(e)]]
+        # «hettemåker» → «hettemåke»: bare endelsen uten e-en tas bort
+        if n.endswith(e) and e.startswith('e') and n[:-len(e) + 1] in kjente:
+            return kjente[n[:-len(e) + 1]]
+    return navn
 
 
 def artsforslag(navn: str, antall: int = 3) -> list[str]:
