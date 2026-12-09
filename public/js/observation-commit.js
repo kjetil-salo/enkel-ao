@@ -2,14 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.76.4';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.76.5';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.76.4';
+import { t } from './i18n.js?v=v1.76.5';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.76.4';
-import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.76.4';
+import { lagretProsjekt } from './project-picker.js?v=v1.76.5';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.76.5';
 import { initPillSortering } from './pill-sortering.js';
 
 /**
@@ -116,7 +116,11 @@ function utkastSignatur(state, dom) {
   ]);
 }
 
-export function commitObservation(state, dom, callbacks) {
+/**
+ * `valg.stille`: ingen egen bekreftelse med Angre. Brukt av talekommandoer, som viser
+ * én samlet bekreftelse for alt som ble sagt i stedet for ett vindu per art.
+ */
+export function commitObservation(state, dom, callbacks, valg = {}) {
   const place = (dom.placeInput && dom.placeInput.value.trim()) || state.currentPlaceName.trim();
   if (!place) {
     showToast(t('observations.validation.place'));
@@ -345,6 +349,7 @@ export function commitObservation(state, dom, callbacks) {
   if (obs.rarityWarning) {
     try { celebrateRareFind(obs.species.taxonName); } catch { /* Feiring er kosmetisk. */ }
   }
+  if (valg.stille) return;
   showToast(t('registration.added', {
     count: count == null ? '' : `${count} `,
     art: artNavnToast,

@@ -3360,70 +3360,18 @@ body.theme-clean .loc-pinned {
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
   50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
 }
-.tale-boble {
-  position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 68px);
-  right: 12px;
-  z-index: 900;
-  width: max-content;
-  max-width: min(320px, calc(100vw - 24px));
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--color-card-bg);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  font-size: var(--font-base);
-  white-space: pre-line;
-}
-.tale-boble.feil { border-color: var(--color-error); }
-/* Resultatet av et opptak: større og tydeligere enn en vanlig statusbeskjed */
-.tale-boble.resultat {
-  max-width: min(420px, calc(100vw - 24px));
-  padding: 12px 16px;
-  border-width: 2px;
-  border-color: var(--color-accent);
-  cursor: pointer;
-}
-.tale-boble.resultat.feil { border-color: var(--color-error); }
-.tale-boble-hort {
-  font-size: 0.95rem;
+.tale-resultat-hort {
+  font-size: 0.8em;
   font-style: italic;
   opacity: 0.8;
   margin-bottom: 6px;
 }
-.tale-boble-linje {
-  font-size: 1.1rem;
+.tale-resultat-linje {
   font-weight: 700;
   line-height: 1.35;
   padding: 3px 0;
 }
-.tale-boble-linje + .tale-boble-linje { border-top: 1px solid var(--color-border); }
-.tale-boble[hidden] { display: none; }
-.tale-splash {
-  position: fixed;
-  top: 40%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 9000;
-  max-width: calc(100vw - 32px);
-  padding: 18px 24px;
-  border-radius: 14px;
-  background: var(--color-accent);
-  color: #fff;
-  font-size: 1.35rem;
-  font-weight: 700;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-  animation: tale-splash-inn 0.25s ease-out;
-  transition: opacity 0.45s ease;
-}
-.tale-splash.ut { opacity: 0; }
-@keyframes tale-splash-inn {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
+.tale-resultat-linje + .tale-resultat-linje { border-top: 1px solid rgba(128, 128, 128, 0.35); }
 /* Nedtelling mens opptaket går: et stort kakediagram over alt annet som fylles fra
    0 til 360 grader. Vinkelen settes av tale.js i --tale-vinkel. */
 .tale-nedtelling {
@@ -3470,7 +3418,6 @@ body.theme-clean .loc-pinned {
 }
 @media (prefers-reduced-motion: reduce) {
   .tale-knapp[data-tilstand="opptak"] { animation: none; }
-  .tale-splash { animation: none; transition: none; }
 }
 
 /* === AO er nede (js/ao-status.js) === */

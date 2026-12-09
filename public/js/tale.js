@@ -11,8 +11,8 @@
  *
  * Kommandoene utføres i rekkefølge. En art legges ALLTID på gjeldende lokasjon;
  * er det ingen, er det en feil — vi gjetter aldri en lokasjon.
- * Registreringen går gjennom vanlig commitObservation(), så Angre, besøk og
- * lagring virker som ved et trykk.
+ * Registreringen går gjennom vanlig commitObservation() (besøk og lagring som ved et
+ * trykk), men stille: talen viser én samlet bekreftelse med Angre for hele opptaket.
  */
 
 import { searchOfflineSpecies } from './species_offline.js';
@@ -76,18 +76,6 @@ export function velgAktivitet(talt, options) {
     || liste.find(o => normaliser(o.textContent).startsWith(n))
     || liste.find(o => n.startsWith(normaliser(o.textContent)))
     || null;
-}
-
-/** Stor, kortvarig beskjed midt på skjermen — et lokasjonsbytte skal ikke gå upåaktet hen. */
-function visSplash(tekst) {
-  document.querySelector('.tale-splash')?.remove();
-  const el = document.createElement('div');
-  el.className = 'tale-splash';
-  el.setAttribute('role', 'status');
-  el.textContent = tekst;
-  document.body.appendChild(el);
-  setTimeout(() => el.classList.add('ut'), 2200);
-  setTimeout(() => el.remove(), 2700);
 }
 
 /** Levenshtein-avstand, for stedsnavn som er hørt litt feil («Solheimsvika»/«Solheimsviken»). */
@@ -258,12 +246,10 @@ async function finnArt(navn) {
  */
 export function initTale(ctx) {
   const knapp = document.getElementById('tale-knapp');
-  const boble = document.getElementById('tale-boble');
   if (!knapp) return;
-  // Flytt knapp og boble ut i <body>: .card har backdrop-filter (mørkt tema), og da
+  // Flytt knappen ut i <body>: .card har backdrop-filter (mørkt tema), og da
   // blir kortet referansen for position: fixed — knappen rullet med siden på iPhone.
   document.body.appendChild(knapp);
-  if (boble) document.body.appendChild(boble);
 
   // Knappen er position: fixed. Rett under topplinja når den er synlig (så den
   // ikke dekker ⋯-menyen), ellers helt øverst — den skal alltid være synlig.
@@ -272,7 +258,6 @@ export function initTale(ctx) {
     // getBoundingClientRect er alt i viewport-koordinater (safe-area inkludert)
     const underHeader = Math.round(header ? header.getBoundingClientRect().bottom + 6 : 0);
     knapp.style.top = `max(calc(env(safe-area-inset-top, 0px) + 8px), ${underHeader}px)`;
-    if (boble) boble.style.top = `max(calc(env(safe-area-inset-top, 0px) + 68px), ${underHeader + 60}px)`;
   };
   plasser();
   window.addEventListener('scroll', plasser, { passive: true });
@@ -286,7 +271,6 @@ export function initTale(ctx) {
     let paa = false;
     try { paa = localStorage.getItem('taleKommandoer_v1') === '1'; } catch { /* */ }
     knapp.hidden = !(stottet && paa);
-    if (knapp.hidden && boble) boble.hidden = true;
   };
   visKnapp();
   // Tilbake fra innstillinger via bfcache kjører ikke init på nytt
@@ -304,42 +288,37 @@ export function initTale(ctx) {
     return Number.isFinite(r) && r > 0 ? r : STANDARD_RADIUS_M;
   };
 
-  function visBoble(tekst, feil = false) {
-    if (!boble) return;
-    boble.textContent = tekst;
-    boble.classList.toggle('feil', feil);
-    boble.classList.remove('resultat');
-    boble.hidden = !tekst;
-    clearTimeout(boble._t);
-    if (tekst) boble._t = setTimeout(() => { boble.hidden = true; }, feil ? 7000 : 5000);
+  // All tilbakemelding går i appens vanlige registreringsvindu (showToast), så
+  // talen ikke gir et eget vindu i tillegg til registreringsbekreftelsen.
+  const FEILFARGE = 'var(--color-error)';
+  function visBoble(tekst, feil = false, varighet = null) {
+    ctx.visToast(tekst, { raw: true, borderColor: feil ? FEILFARGE : null, duration: varighet ?? (feil ? 5000 : 2500) });
   }
 
-  // Resultatet av et opptak: det som ble hørt øverst, så én tydelig linje per
-  // kommando. Står lenger jo flere linjer, så man rekker å lese gjennom en hel
-  // artsliste. Trykk lukker.
-  function visResultat(hort, linjer, feil = false) {
-    if (!boble) return;
-    boble.textContent = '';
-    boble.classList.toggle('feil', feil);
-    boble.classList.add('resultat');
+  // Resultatet av et opptak: det som ble hørt øverst, så én linje per kommando.
+  // Står lenger jo flere linjer, så man rekker å lese en hel artsliste.
+  // Angre fjerner alt opptaket registrerte (ikke et eventuelt lokasjonsbytte).
+  function visResultat(hort, linjer, feil, angre) {
+    const innhold = document.createElement('div');
+    innhold.className = 'tale-resultat';
     if (hort) {
       const h = document.createElement('div');
-      h.className = 'tale-boble-hort';
+      h.className = 'tale-resultat-hort';
       h.textContent = `Hørte: «${hort}»`;
-      boble.appendChild(h);
+      innhold.appendChild(h);
     }
     for (const linje of linjer) {
       const l = document.createElement('div');
-      l.className = 'tale-boble-linje';
+      l.className = 'tale-resultat-linje';
       l.textContent = linje;
-      boble.appendChild(l);
+      innhold.appendChild(l);
     }
-    boble.hidden = false;
-    clearTimeout(boble._t);
-    const ms = Math.min(20000, (feil ? 7000 : 5000) + 1500 * linjer.length);
-    boble._t = setTimeout(() => { boble.hidden = true; }, ms);
+    ctx.visToast(innhold, {
+      borderColor: feil ? FEILFARGE : 'var(--color-success)',
+      duration: Math.min(20000, (feil ? 7000 : 5000) + 1500 * linjer.length),
+      onUndo: angre || undefined,
+    });
   }
-  if (boble) boble.addEventListener('click', () => { clearTimeout(boble._t); boble.hidden = true; });
 
   // Når alt som ble sagt er registrert, skal artsfeltet være tomt og klart for
   // neste art. Går via input-hendelsen, så skjemaet nullstilles nøyaktig som når
@@ -421,7 +400,6 @@ export function initTale(ctx) {
     naerHenting = hentNaerLokaliteter(ctx.state.currentPosition, radius());
     opptak.start();
     settTilstand('opptak');
-    visBoble('Lytter … trykk igjen når du er ferdig');
     visNedtelling();
     stoppTimer = setTimeout(() => opptak && opptak.state === 'recording' && opptak.stop(), MAKS_SEK * 1000);
   }
@@ -429,7 +407,7 @@ export function initTale(ctx) {
   async function behandle(blob, mime) {
     opptatt = true;
     settTilstand('tenker');
-    visBoble('Tolker …');
+    visBoble('Tolker …', false, 30000);
     try {
       const aktiviteter = Array.from(ctx.dom.activitySelect?.options || [])
         .filter(o => o.value !== '').map(o => o.textContent.trim());
@@ -461,13 +439,17 @@ export function initTale(ctx) {
       }
       const meldinger = [];
       let feil = false;
+      endringer = { nye: [], okt: [] };
       for (const k of data.kommandoer) {
         const res = await utfor(k);
         meldinger.push(res.tekst);
         if (res.feil) { feil = true; break; }
       }
       if (data.kommandoer.some(k => k.type === 'art' || k.type === 'leggtil')) tomArtsfelt();
-      visResultat(data.hort, meldinger, feil);
+      const gjort = endringer;
+      endringer = null;
+      const kanAngres = gjort.nye.length || gjort.okt.length;
+      visResultat(data.hort, meldinger, feil, kanAngres ? () => angre(gjort) : null);
     } catch (e) {
       console.error('[TALE]', e);
       visBoble('Talegjenkjenningen svarte ikke', true);
@@ -477,13 +459,35 @@ export function initTale(ctx) {
     }
   }
 
+  // Det et opptak har registrert, så Angre kan ta alt tilbake
+  let endringer = null;
+
+  function angre({ nye, okt }) {
+    if (ctx.sendingPagar?.()) return;
+    const obsListe = ctx.state.observations;
+    // Bare det som fortsatt ligger usendt i lista
+    const fjern = nye.filter(o => obsListe.includes(o) && !o.sentTs);
+    const tilbake = okt.filter(({ obs }) => obsListe.includes(obs) && !obs.sentTs);
+    const foer = { liste: [...obsListe], antall: tilbake.map(({ obs }) => obs.count) };
+    for (const o of fjern) obsListe.splice(obsListe.indexOf(o), 1);
+    for (const { obs, fra } of tilbake) obs.count = fra;
+    if (ctx.lagre() === false) {
+      obsListe.splice(0, obsListe.length, ...foer.liste);
+      tilbake.forEach(({ obs }, i) => { obs.count = foer.antall[i]; });
+      ctx.lagre();
+      visBoble('❌ Klarte ikke å angre', true);
+      return;
+    }
+    const antall = fjern.length + tilbake.length;
+    visBoble(`↩︎ Angret ${antall === 1 ? 'én registrering' : `${antall} registreringer`}`);
+  }
+
   async function utfor(k) {
     if (k.type === 'lokasjon' && k.naermeste) {
       const res = await finnNaermeste(ctx.state.currentPosition);
       if (res.feil) return { feil: true, tekst: `❌ ${res.feil}` };
       ctx.state.currentPosition = res.posisjon;
       ctx.settLokalitet(res.site.name, res.site.id ?? null);
-      visSplash(`📍 Byttet til ${res.site.name}`);
       return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)` };
     }
     if (k.type === 'lokasjon') {
@@ -498,7 +502,6 @@ export function initTale(ctx) {
         return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
       }
       ctx.settLokalitet(lok.navn, lok.id);
-      visSplash(`📍 Byttet til ${lok.navn}`);
       const unna = Number.isFinite(lok.avstand) ? ` (${Math.round(lok.avstand)} m unna)` : '';
       return { tekst: `📍 ${lok.navn}${unna}` };
     }
@@ -528,10 +531,11 @@ export function initTale(ctx) {
         }
       }
       const før = state.observations.length;
-      ctx.registrer();
+      ctx.registrer({ stille: true });
       if (state.observations.length === før) {
         return { feil: true, tekst: `❌ Klarte ikke å registrere ${art.taxonName}` };
       }
+      endringer?.nye.push(state.observations[0]);
       const akt = dom.activitySelect?.selectedOptions?.[0];
       const aktTekst = akt && akt.value !== '' ? ` ${akt.textContent.trim().toLowerCase()}` : '';
       return { tekst: `✅ ${antall} ${art.taxonName}${aktTekst} @ ${sted}` };
@@ -559,6 +563,7 @@ export function initTale(ctx) {
         obs.count = fra;
         return { feil: true, tekst: '❌ Klarte ikke å lagre' };
       }
+      endringer?.okt.push({ obs, fra });
       return { tekst: `➕ ${art.taxonName}: ${fra ?? '?'} → ${obs.count} @ ${sted}` };
     }
     return { feil: true, tekst: `❌ Ukjent kommando` };

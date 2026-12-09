@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.76.4';
+import { t } from './i18n.js?v=v1.76.5';
 
 /**
  * Flash en knapp med suksessmelding
@@ -33,6 +33,7 @@ export const MODE_SPLASH_DURATION_MS = DEFAULT_TOAST_DURATION_MS * 2; // 3000 ms
  * @param {Object} options - Valgfrie alternativer
  * @param {Function} options.onUndo - Callback for undo-knapp
  * @param {number} options.duration - Varighet i ms (default: 1500)
+ *   (`msg` kan også være en DOM-node med ferdig oppbygd innhold)
  * @param {boolean} options.raw - Vis meldingen uten automatisk "registrert"-suffix
  * @param {string} options.borderColor - Overstyr rammefargen (f.eks. advarsel)
  */
@@ -90,7 +91,11 @@ export function showToast(msg, options = {}) {
 
   // Sett tekst og border
   const textSpan = document.createElement('span');
-  if (raw) {
+  if (typeof Node !== 'undefined' && msg instanceof Node) {
+    // Ferdig oppbygd innhold, f.eks. flere linjer fra en talekommando
+    textSpan.appendChild(msg);
+    toast.style.borderColor = '#3b82f6';
+  } else if (raw) {
     textSpan.textContent = msg;
     toast.style.borderColor = '#3b82f6';
   } else if (typeof msg === 'string' && msg.startsWith('Du må')) {
