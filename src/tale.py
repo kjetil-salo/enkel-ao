@@ -13,6 +13,7 @@ Serveren registrerer aldri noe selv.
 from __future__ import annotations
 
 import base64
+import difflib
 import json
 import os
 import re
@@ -68,6 +69,9 @@ Kommandoer:
 
 Artsnavn sies ofte i flertall eller bøyd form («gråmåker», «sidensvanser», «kråkene»).
 Gjør dem alltid om til navnet slik det står i lista («gråmåke», «sidensvans», «kråke»).
+
+VIKTIG: "art" skal ALLTID være et navn som står ordrett i artslista under. Finn aldri på et
+navn («gråspov» finnes ikke). Velg det navnet i lista som ligner mest på det som ble sagt.
 
 VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
 antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
@@ -158,11 +162,15 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     }
     forsok = []
 
-    def kall(klient, modell):
+    def kall(klient, modell, merknad=None):
         """Ett modellkall. Svarer (resultat, None) eller (None, feiltekst)."""
         t0 = time.monotonic()
+        body = kropp
+        if merknad:
+            body = {**kropp, 'contents': [{'role': 'user', 'parts': [
+                *kropp['contents'][0]['parts'], {'text': merknad}]}]}
         try:
-            r = klient.post(GEMINI_URL.format(modell=modell), json=kropp,
+            r = klient.post(GEMINI_URL.format(modell=modell), json=body,
                             headers={'x-goog-api-key': nokkel})
         except httpx.HTTPError as e:
             return None, f'{modell}: {type(e).__name__}'
@@ -195,18 +203,45 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
             resultat, siste = kall(klient, modell)
             if resultat:
                 break
-        if resultat and not resultat['kommandoer'] and RESERVEMODELL \
+        ukjente = ukjente_arter(resultat['kommandoer']) if resultat else []
+        if resultat and (not resultat['kommandoer'] or ukjente) and RESERVEMODELL \
                 and RESERVEMODELL != resultat['modell']:
-            reserve, _ = kall(klient, RESERVEMODELL)
-            # Reserven er den sterkeste modellen: dens «hørte» er det beste vi har,
-            # også når den heller ikke fant noen kommando.
-            if reserve:
+            merknad = None
+            if ukjente:
+                navn = ', '.join(f'«{n}»' for n in ukjente)
+                merknad = (f'Merk: {navn} står ikke i artslista. Bruk navnet i lista som '
+                           'ligner mest på det som ble sagt.')
+            reserve, _ = kall(klient, RESERVEMODELL, merknad)
+            # Reserven er den sterkeste modellen: dens svar er det beste vi har, også når
+            # den heller ikke fant noen kommando — men aldri et svar med flere ukjente arter.
+            if reserve and (not resultat['kommandoer'] or reserve['kommandoer']) \
+                    and len(ukjente_arter(reserve['kommandoer'])) <= len(ukjente):
                 resultat = reserve
     if not resultat:
         raise RuntimeError(siste)
+    # Navn som fortsatt ikke er arter: foreslå de nærmeste, klienten gjetter aldri selv
+    resultat['forslag'] = {n: artsforslag(n) for n in ukjente_arter(resultat['kommandoer'])}
     resultat['bruk'] = next(f for f in reversed(forsok) if f['modell'] == resultat['modell'])
     resultat['forsok'] = forsok
     return resultat
+
+
+def ukjente_arter(kommandoer: list[dict]) -> list[str]:
+    """Artsnavn i kommandoene som ikke står i artslista (modellen har funnet på et navn)."""
+    kjente = {n.lower() for n in artsnavn()}
+    if not kjente:
+        return []
+    ut = []
+    for k in kommandoer:
+        navn = str(k.get('art') or '').strip()
+        if k.get('type') in ('art', 'leggtil') and navn and navn.lower() not in kjente and navn not in ut:
+            ut.append(navn)
+    return ut
+
+
+def artsforslag(navn: str, antall: int = 3) -> list[str]:
+    """De artsnavnene i lista som ligner mest på `navn`, til «mente du …»."""
+    return difflib.get_close_matches(navn.lower(), artsnavn(), n=antall, cutoff=0.6)
 
 
 _TIDSKODE = re.compile(r'\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}')

@@ -87,6 +87,13 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   av). Den billige modellen kan finne på en transkripsjon når den ikke tyder lyden — feltfunn
   09.12.2026: «gå til oslo s og legg til en bydue» kom tilbake som en undertekstfil om en
   video. Tidskoder («00:01.000 --> 00:04.000») fjernes fra `hort` før den vises (`rens_hort`).
+  Det samme skjer når svaret har et artsnavn som ikke står i artslista (`ukjente_arter`):
+  reserven får en merknad om hvilke navn som ikke finnes. Står navnet fortsatt ikke i lista,
+  får klienten `forslag` (`artsforslag`, difflib) og viser «mente du …» — den gjetter aldri
+  selv. Feltfunn 09.12.2026: «gråspov» gjentatte ganger, og hele resten av setningen gikk
+  tapt fordi utføringen stoppet ved første feil. Nå stopper den bare ved lokasjonsfeil
+  (`stopp: true`), der alt etterpå ville havnet på feil sted. En `enum` med alle 604
+  artsnavn i `responseSchema` ble prøvd og avvist av Gemini (HTTP 400, «too much branching»).
   Hvert modellkall føres i AI-regnskapet. Dekket av `tests/test_tale.py`.
 - **Aktivitetene** sendes fra klienten (tekstene i aktivitetsvalget), så Gemini svarer med
   ord som finnes i lista.

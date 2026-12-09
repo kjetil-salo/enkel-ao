@@ -440,10 +440,15 @@ export function initTale(ctx) {
       const meldinger = [];
       let feil = false;
       endringer = { nye: [], okt: [] };
+      forslag = data.forslag || {};
       for (const k of data.kommandoer) {
         const res = await utfor(k);
         meldinger.push(res.tekst);
-        if (res.feil) { feil = true; break; }
+        if (!res.feil) continue;
+        feil = true;
+        // En ukjent art skal ikke ta med seg resten av setningen. Bare når lokasjonen
+        // er feil, stopper vi: da ville alt etterpå havnet på feil sted.
+        if (res.stopp) break;
       }
       if (data.kommandoer.some(k => k.type === 'art' || k.type === 'leggtil')) tomArtsfelt();
       const gjort = endringer;
@@ -461,6 +466,13 @@ export function initTale(ctx) {
 
   // Det et opptak har registrert, så Angre kan ta alt tilbake
   let endringer = null;
+  // Serverens «mente du …» for artsnavn som ikke står i lista
+  let forslag = {};
+  const ukjentArt = (navn) => {
+    const mente = forslag[navn];
+    const hint = mente && mente.length ? ` — mente du ${mente.join(', ')}?` : '';
+    return { feil: true, tekst: `❌ Fant ikke arten «${navn || '?'}»${hint}` };
+  };
 
   function angre({ nye, okt }) {
     if (ctx.sendingPagar?.()) return;
@@ -485,21 +497,21 @@ export function initTale(ctx) {
   async function utfor(k) {
     if (k.type === 'lokasjon' && k.naermeste) {
       const res = await finnNaermeste(ctx.state.currentPosition);
-      if (res.feil) return { feil: true, tekst: `❌ ${res.feil}` };
+      if (res.feil) return { feil: true, stopp: true, tekst: `❌ ${res.feil}` };
       ctx.state.currentPosition = res.posisjon;
       ctx.settLokalitet(res.site.name, res.site.id ?? null);
       return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)` };
     }
     if (k.type === 'lokasjon') {
       const navn = (k.navn || '').trim();
-      if (!navn) return { feil: true, tekst: '❌ Hørte ikke navnet på lokasjonen' };
+      if (!navn) return { feil: true, stopp: true, tekst: '❌ Hørte ikke navnet på lokasjonen' };
       // Var nærhentingen for treg i stad, vent på den nå — et oppslag uten posisjon kan bomme med mil
       const naer = naerSvar || await (naerHenting || hentNaerLokaliteter(ctx.state.currentPosition, radius()));
       if (naer.posisjon) ctx.state.currentPosition = naer.posisjon;
       const lok = await finnLokalitet(navn, naer);
       if (!lok) {
         const hvor = naer.posisjon ? ` innen ${radiusTekst(naer.radius)}` : '';
-        return { feil: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
+        return { feil: true, stopp: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
       }
       ctx.settLokalitet(lok.navn, lok.id);
       const unna = Number.isFinite(lok.avstand) ? ` (${Math.round(lok.avstand)} m unna)` : '';
@@ -507,9 +519,9 @@ export function initTale(ctx) {
     }
     if (k.type === 'art') {
       const sted = (ctx.state.currentPlaceName || '').trim();
-      if (!sted) return { feil: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
+      if (!sted) return { feil: true, stopp: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
       const art = await finnArt(k.art);
-      if (!art) return { feil: true, tekst: `❌ Fant ikke arten «${k.art || '?'}»` };
+      if (!art) return ukjentArt(k.art);
       const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
 
       const { state, dom } = ctx;
@@ -542,9 +554,9 @@ export function initTale(ctx) {
     }
     if (k.type === 'leggtil') {
       const sted = (ctx.state.currentPlaceName || '').trim();
-      if (!sted) return { feil: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
+      if (!sted) return { feil: true, stopp: true, tekst: '❌ Ingen lokasjon valgt — si «ny lokasjon …» først' };
       const art = await finnArt(k.art);
-      if (!art) return { feil: true, tekst: `❌ Fant ikke arten «${k.art || '?'}»` };
+      if (!art) return ukjentArt(k.art);
       const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
       const treff = finnObsAaOke(ctx.state.observations, art.taxonName, sted, k.aktivitet);
       if (treff.tvetydig) {

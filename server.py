@@ -2235,11 +2235,12 @@ class Handler(SimpleHTTPRequestHandler):
         for f in forsok:
             stats_store.log_ai(bruker, 'tale', f['modell'], f.get('inn', 0), f.get('ut', 0), f.get('ms', 0))
         # Aldri hva som ble sagt — bare størrelse, lengde, modeller og kommandotyper
+        ukjent = f", {len(svar['forslag'])} ukjent art" if svar.get('forslag') else ''
         modeller = ' → '.join(f"{f['modell']} {f.get('ms', 0)} ms" for f in forsok)
         lydsek = next((f['lydsek'] for f in forsok if f.get('lydsek') is not None), None)
         logger.info(f"Talekommando ({modeller}; lyd {len(lyd) // 1024} KB"
                     f"{f', {lydsek} s' if lydsek is not None else ''}): "
-                    f"{[k.get('type') for k in svar['kommandoer']]}")
+                    f"{[k.get('type') for k in svar['kommandoer']]}{ukjent}")
         self._send_json({'ok': True, **svar})
 
     def _handle_ao_create_site_post(self):

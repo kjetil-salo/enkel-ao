@@ -155,3 +155,48 @@ def test_rens_hort_fjerner_tidskoder(inn, ut):
 def test_lydsekunder():
     assert tale.lydsekunder({'promptTokensDetails': [{'modality': 'AUDIO', 'tokenCount': 50}]}) == 2.0
     assert tale.lydsekunder({}) is None
+
+
+def test_ukjent_art_proves_med_reserven_og_merknad(monkeypatch):
+    """Feltfunn 09.12.2026: modellen svarte «gråspov», som ikke finnes, og resten gikk tapt."""
+    feil = _gemini(json.dumps({'hort': 'en gråspov og to svartbak', 'kommandoer': [
+        {'type': 'leggtil', 'art': 'gråspov', 'antall': 1}, {'type': 'art', 'art': 'svartbak', 'antall': 2}]}))
+    riktig = _gemini(json.dumps({'hort': 'en storspove og to svartbak', 'kommandoer': [
+        {'type': 'leggtil', 'art': 'storspove', 'antall': 1}, {'type': 'art', 'art': 'svartbak', 'antall': 2}]}))
+    Klient, kall = _klient([_Svar(200, feil), _Svar(200, riktig)])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert svar['modell'] == 'sterk'
+    assert [k['art'] for k in svar['kommandoer']] == ['storspove', 'svartbak']
+    assert svar['forslag'] == {}
+    merknad = kall[1][1]['contents'][0]['parts'][-1]['text']
+    assert '«gråspov»' in merknad
+    assert len(kall[0][1]['contents'][0]['parts']) == 2  # første kall uten merknad
+
+
+def test_ukjent_art_som_reserven_heller_ikke_finner_gir_forslag(monkeypatch):
+    svar_ = _gemini(json.dumps({'hort': 'en gråspov', 'kommandoer': [{'type': 'art', 'art': 'gråspov', 'antall': 1}]}))
+    Klient, _ = _klient([_Svar(200, svar_), _Svar(200, svar_)])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert 'småspove' in svar['forslag']['gråspov']
+
+
+def test_kjente_arter_gir_ingen_reserve_og_ingen_forslag(monkeypatch):
+    Klient, kall = _klient([_Svar(200, _gemini(json.dumps(
+        {'hort': 'to svartbak', 'kommandoer': [{'type': 'art', 'art': 'svartbak', 'antall': 2}]})))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['billig'])
+    monkeypatch.setattr(tale, 'RESERVEMODELL', 'sterk')
+    svar = tale.tolk(b'lyd', 'audio/mp4', [], 'n')
+    assert len(kall) == 1 and svar['forslag'] == {}
+
+
+def test_ukjente_arter_og_artsforslag():
+    assert tale.ukjente_arter([{'type': 'art', 'art': 'gråspov'}, {'type': 'art', 'art': 'Svartbak'},
+                               {'type': 'lokasjon', 'navn': 'Gråspov'}]) == ['gråspov']
+    assert tale.artsforslag('storspov')[0] == 'storspove'
