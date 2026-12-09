@@ -369,7 +369,10 @@ export function initTale(ctx) {
       const svar = await fetch('/api/tale-kommando', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lyd: await tilBase64(blob), mime: mime.split(';')[0], aktiviteter, lokaliteter }),
+        body: JSON.stringify({
+          lyd: await tilBase64(blob), mime: mime.split(';')[0], aktiviteter, lokaliteter,
+          bruker: localStorage.getItem('ao_username') || '',  // til AI-regnskapet på /stats
+        }),
       });
       const data = await svar.json();
       if (!data.ok) {

@@ -201,3 +201,35 @@ def test_statistikksiden_escaper_ip_og_user_agent():
     )
     assert '<img' not in html
     assert '&lt;img src=x onerror=alert(1)&gt;' in html
+
+
+def test_ai_regnskap_per_bruker_og_paa_siden(monkeypatch, tmp_path):
+    """Hvert modellkall føres på AO-brukernavnet; siden viser tokens totalt og per bruker."""
+    monkeypatch.setenv('DB_PATH', str(tmp_path / 'stats.db'))
+    import importlib
+    from src import sqlite_log
+    from src.html_templates import generate_stats_page
+    importlib.reload(sqlite_log)
+
+    sqlite_log.log_ai('Kjetils', 'tale', 'gemini', 3000, 20, 1400)
+    sqlite_log.log_ai('kjetils', 'tale', 'gemini', 3100, 30, 1600)
+    sqlite_log.log_ai('', 'tale', 'gemini', 100, 10, 900)
+
+    ai = sqlite_log.get_ai_regnskap()
+    kjetils, ukjent = ai['brukere']
+    assert kjetils['bruker'] == 'kjetils' and kjetils['tokens'] == kjetils['tokens_i_dag'] == 6150
+    assert kjetils['funksjoner'] == {'tale': 2}
+    assert ukjent['bruker'] == 'ukjent'
+    assert ai['svartid'] == [('tale', 'gemini', 3, 1400, 1600)]
+
+    html = generate_stats_page([], {}, 0, ai=ai)
+    assert 'AI-tokens per bruker' in html and 'kjetils' in html and '6 260 AI-tokens i dag' in html
+
+
+def test_ai_navn_escapes_paa_siden():
+    from src.html_templates import generate_stats_page
+    ai = {'brukere': [{'bruker': '<script>', 'kall_i_dag': 0, 'tokens_i_dag': 0, 'kall_30d': 1, 'tokens_30d': 5,
+                       'kall': 1, 'tokens': 5, 'funksjoner': {'tale': 1}}], 'svartid': []}
+    html = generate_stats_page([], {}, 0, ai=ai)
+    seksjon = html.split('AI-tokens per bruker')[1].split('</table>')[0]
+    assert '&lt;script&gt;' in seksjon and '<script>' not in seksjon

@@ -25,8 +25,46 @@ def _js_streng(verdi) -> str:
     return _json.dumps(str(verdi)).replace('</', '<\\/')
 
 
-def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None, per_browser=None, total_unique_ips=0, source="Supabase", total_unique_devices=0, exports=None, trend_30d=None, trend_7d=None, unique_devices_per_day=None, unique_users_per_week=None, exports_per_day=None):
+def _tall(n) -> str:
+    return f"{n or 0:,}".replace(",", "\u00a0")
+
+
+def _ai_seksjon(ai) -> str:
+    """AI-tokens totalt og per bruker, og svartiden. Tom streng når regnskapet ikke kan leses."""
+    if ai is None:
+        return ''
+    brukere = ai.get('brukere') or []
+    rad = (f'<div class="stat-row" style="font-size:1.1em;">'
+           f'<span>🤖 {_tall(sum(b["tokens_i_dag"] for b in brukere))} AI-tokens i dag</span>'
+           f'<span>{_tall(sum(b["tokens_30d"] for b in brukere))} siste 30 dager</span>'
+           f'<span>{_tall(sum(b["tokens"] for b in brukere))} totalt</span></div>')
+    if not brukere:
+        return rad + '<div class="section-title">AI-tokens per bruker</div><p>Ingen AI-kall ennå.</p>'
+    linjer = ''.join(
+        f'<tr><td>{_html.escape(b["bruker"])}</td><td>{_tall(b["tokens_i_dag"])}</td><td>{_tall(b["tokens_30d"])}</td>'
+        f'<td>{_tall(b["tokens"])}</td><td>{_tall(b["kall_30d"])}</td>'
+        f'<td>{_html.escape(" · ".join(f"{f} {n}" for f, n in sorted(b["funksjoner"].items(), key=lambda x: -x[1])))}</td></tr>'
+        for b in brukere)
+    tider = ''.join(
+        f'<tr><td>{_html.escape(f)}</td><td>{_html.escape(m)}</td><td>{n}</td>'
+        f'<td>{med / 1000:.1f} s</td><td>{p90 / 1000:.1f} s</td></tr>'
+        for f, m, n, med, p90 in ai.get('svartid') or [])
+    return f"""{rad}
+        <div class="section-title">AI-tokens per bruker</div>
+        <table>
+            <tr><th>Bruker</th><th>I dag</th><th>30 dager</th><th>Totalt</th><th>Kall 30d</th><th>Fordelt 30d</th></tr>
+            {linjer}
+        </table>
+        <div class="section-title">AI-svartid siste 30 dager</div>
+        <table>
+            <tr><th>Funksjon</th><th>Modell</th><th>Kall</th><th>Median</th><th>90 %</th></tr>
+            {tider}
+        </table>"""
+
+
+def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None, per_browser=None, total_unique_ips=0, source="Supabase", total_unique_devices=0, exports=None, trend_30d=None, trend_7d=None, unique_devices_per_day=None, unique_users_per_week=None, exports_per_day=None, ai=None):
     """Generer statistikk-side med data fra enten Supabase eller in-memory."""
+    ai_section = _ai_seksjon(ai)
     per_device = per_device or {}
     per_os = per_os or {}
     per_browser = per_browser or {}
@@ -311,6 +349,7 @@ def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None,
             <span>🏠 {bilde_etterpa} i etterkant</span>
         </div>
 
+        {ai_section}
         {chartjs_load}
         {weekly_section}
         {unique_section}

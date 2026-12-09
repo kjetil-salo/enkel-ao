@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import time
 from pathlib import Path
 
 import httpx
@@ -153,6 +154,7 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     siste = 'ingen modeller'
     with httpx.Client(timeout=timeout) as klient:
         for modell in MODELLER:
+            t0 = time.monotonic()
             try:
                 r = klient.post(GEMINI_URL.format(modell=modell), json=kropp,
                                 headers={'x-goog-api-key': nokkel})
@@ -163,14 +165,20 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
                 siste = f'{modell}: HTTP {r.status_code}'
                 continue
             try:
-                deler = r.json()['candidates'][0]['content'].get('parts', [])
+                data = r.json()
+                deler = data['candidates'][0]['content'].get('parts', [])
                 svar = json.loads(''.join(d.get('text', '') for d in deler))
             except (KeyError, IndexError, ValueError):
                 siste = f'{modell}: uventet svar'
                 continue
+            bruk = data.get('usageMetadata') or {}
             return {
                 'hort': str(svar.get('hort') or ''),
                 'kommandoer': [k for k in (svar.get('kommandoer') or []) if isinstance(k, dict)],
                 'modell': modell,
+                # Til AI-regnskapet; tokens slik Gemini rapporterer dem. Sendes ikke til klienten.
+                'bruk': {'inn': bruk.get('promptTokenCount', 0),
+                         'ut': bruk.get('candidatesTokenCount', 0) + bruk.get('thoughtsTokenCount', 0),
+                         'ms': round((time.monotonic() - t0) * 1000)},
             }
     raise RuntimeError(siste)

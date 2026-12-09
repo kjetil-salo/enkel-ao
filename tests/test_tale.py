@@ -83,3 +83,12 @@ def test_stedsnavn_i_naerheten_og_flytt_til_i_instruksen(monkeypatch):
     assert 'Solheimsviken, Nordnes' in instruks
     for frase in ('bytt lokasjon til', 'flytt til', 'gå til'):
         assert frase in instruks
+
+
+def test_tolk_gir_tokens_og_tid_til_regnskapet(monkeypatch):
+    data = _gemini(json.dumps({'hort': 'to gråmåke', 'kommandoer': []}))
+    data['usageMetadata'] = {'promptTokenCount': 3000, 'candidatesTokenCount': 25}
+    Klient, _ = _klient([_Svar(200, data)])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    svar = tale.tolk(b'lyd', 'audio/webm', [], 'n')
+    assert svar['bruk']['inn'] == 3000 and svar['bruk']['ut'] == 25 and svar['bruk']['ms'] >= 0

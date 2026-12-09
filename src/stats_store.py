@@ -62,6 +62,24 @@ def log_export(export_type: str) -> bool:
     return ok
 
 
+def log_ai(bruker: str, funksjon: str, modell: str, inn: int, ut: int, ms: int = 0) -> bool:
+    """Ett modellkall i AI-regnskapet. Bare SQLite: regnskapet hører til der AI-en kjører."""
+    try:
+        return sqlite_log.log_ai(bruker, funksjon, modell, inn, ut, ms)
+    except Exception as e:
+        logger.warning(f"[stats] AI-logging feilet: {e}")
+        return False
+
+
+def get_ai_regnskap():
+    """AI-regnskapet fra SQLite, eller None når det ikke kan leses."""
+    try:
+        return sqlite_log.get_ai_regnskap()
+    except Exception as e:
+        logger.warning(f"[stats] AI-regnskapet kunne ikke leses: {e}")
+        return None
+
+
 def get_stats():
     """Hent aggregert statistikk.
 

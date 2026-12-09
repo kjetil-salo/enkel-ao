@@ -2218,6 +2218,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             aktiviteter = [str(a)[:60] for a in (data.get('aktiviteter') or [])][:80]
             lokaliteter = [str(n)[:80] for n in (data.get('lokaliteter') or [])][:200]
+            # AO-brukernavnet fra enheten, til AI-regnskapet. Oppgitt av klienten og ikke
+            # verifisert — godt nok til å se hvem som bruker hva, ikke til tilgangskontroll.
+            bruker = str(data.get('bruker') or '')[:80]
         except (ValueError, binascii.Error, TypeError):
             self._send_json({'ok': False, 'error': 'Ugyldig forespørsel'}, status=400)
             return
@@ -2227,7 +2230,10 @@ class Handler(SimpleHTTPRequestHandler):
             logger.warning(f"Talekommando feilet: {e}")
             self._send_json({'ok': False, 'error': 'Talegjenkjenningen svarte ikke'})
             return
-        logger.info(f"Talekommando ({svar['modell']}): {[k.get('type') for k in svar['kommandoer']]}")
+        bruk = svar.pop('bruk', None) or {}
+        stats_store.log_ai(bruker, 'tale', svar['modell'], bruk.get('inn', 0), bruk.get('ut', 0), bruk.get('ms', 0))
+        logger.info(f"Talekommando ({svar['modell']}, {bruk.get('ms', 0)} ms): "
+                    f"{[k.get('type') for k in svar['kommandoer']]}")
         self._send_json({'ok': True, **svar})
 
     def _handle_ao_create_site_post(self):
@@ -2396,6 +2402,7 @@ class Handler(SimpleHTTPRequestHandler):
                 unique_devices_per_day=stats.get("unique_devices_per_day"),
                 unique_users_per_week=stats.get("unique_users_per_week"),
                 exports_per_day=stats.get("exports_per_day"),
+                ai=stats_store.get_ai_regnskap(),
             )
         else:
             # Fallback til in-memory statistikk

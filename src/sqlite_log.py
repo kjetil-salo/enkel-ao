@@ -44,6 +44,21 @@ def init_db():
                 ts    DATETIME DEFAULT (datetime('now'))
             )
         """)
+        # AI-regnskapet: ett modellkall per rad, med AO-brukernavnet i klartekst.
+        # Tokens som leverandøren rapporterer dem, og svartiden i ms.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ai_bruk (
+                id       INTEGER PRIMARY KEY AUTOINCREMENT,
+                bruker   TEXT NOT NULL,
+                funksjon TEXT NOT NULL,
+                modell   TEXT NOT NULL,
+                inn      INTEGER NOT NULL,
+                ut       INTEGER NOT NULL,
+                ms       INTEGER NOT NULL DEFAULT 0,
+                ts       DATETIME DEFAULT (datetime('now'))
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_ai_bruk_ts ON ai_bruk(ts)")
         conn.commit()
 
 
@@ -74,6 +89,57 @@ def log_export(export_type: str) -> bool:
     except Exception as e:
         logger.warning(f"[SQLite] Feil ved logging av eksport: {e}")
         return False
+
+
+def log_ai(bruker: str, funksjon: str, modell: str, inn: int, ut: int, ms: int = 0) -> bool:
+    """Ett modellkall i AI-regnskapet. Tom bruker føres som «ukjent»."""
+    try:
+        with _lock:
+            with _connect() as conn:
+                conn.execute(
+                    "INSERT INTO ai_bruk (bruker, funksjon, modell, inn, ut, ms) VALUES (?,?,?,?,?,?)",
+                    ((bruker or '').strip().lower()[:80] or 'ukjent', funksjon, modell, int(inn), int(ut), int(ms)))
+                conn.commit()
+        return True
+    except Exception as e:
+        logger.warning(f"[SQLite] Feil ved logging av AI-bruk: {e}")
+        return False
+
+
+def get_ai_regnskap() -> dict:
+    """Tokens (inn + ut) og kall per bruker i dag, siste 30 dager og totalt, med fordeling
+    på funksjon siste 30 dager, og svartid per funksjon og modell siste 30 dager.
+    Tidene er UTC, som resten av tabellene her."""
+    with _connect() as conn:
+        rader = conn.execute("""
+            SELECT bruker, funksjon,
+                   SUM(date(ts) = date('now')), SUM(CASE WHEN date(ts) = date('now') THEN inn + ut ELSE 0 END),
+                   SUM(ts >= datetime('now', '-30 days')),
+                   SUM(CASE WHEN ts >= datetime('now', '-30 days') THEN inn + ut ELSE 0 END),
+                   COUNT(*), SUM(inn + ut)
+            FROM ai_bruk GROUP BY bruker, funksjon
+        """).fetchall()
+        tider = conn.execute("""
+            SELECT funksjon, modell, ms FROM ai_bruk
+            WHERE ts >= datetime('now', '-30 days') AND ms > 0 ORDER BY funksjon, modell, ms
+        """).fetchall()
+    brukere: dict[str, dict] = {}
+    for bruker, funksjon, kall_dag, tok_dag, kall_30, tok_30, kall, tok in rader:
+        b = brukere.setdefault(bruker, {'bruker': bruker, 'kall_i_dag': 0, 'tokens_i_dag': 0, 'kall_30d': 0,
+                                        'tokens_30d': 0, 'kall': 0, 'tokens': 0, 'funksjoner': {}})
+        for k, v in (('kall_i_dag', kall_dag), ('tokens_i_dag', tok_dag), ('kall_30d', kall_30),
+                     ('tokens_30d', tok_30), ('kall', kall), ('tokens', tok)):
+            b[k] += v or 0
+        if kall_30:
+            b['funksjoner'][funksjon] = kall_30
+    grupper: dict[tuple, list[int]] = {}
+    for funksjon, modell, ms in tider:
+        grupper.setdefault((funksjon, modell), []).append(ms)
+    return {
+        'brukere': sorted(brukere.values(), key=lambda b: (-b['tokens_30d'], -b['tokens'])),
+        'svartid': [(f, m, len(v), v[len(v) // 2], v[min(len(v) - 1, int(len(v) * 0.9))])
+                    for (f, m), v in grupper.items()],
+    }
 
 
 def get_stats() -> dict:
