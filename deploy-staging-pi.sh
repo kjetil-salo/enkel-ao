@@ -5,6 +5,10 @@
 # samme mønster som dagens-funn-staging på Pi-en. Stedssøk bruker en egen
 # SQLite-kopi i data/staging-locations.db, slik at staging ikke skriver til
 # produksjonens shared-locations. Kopien klargjøres før første utrulling.
+#
+# Bruk:
+#   ./deploy-staging-pi.sh             # kjører pytest + vitest først (standard)
+#   ./deploy-staging-pi.sh --uten-test # hopper over testene, for raske runder på staging
 
 set -e
 
@@ -16,9 +20,24 @@ source "$SOURCE_DIR/deploy.env"
 : "${PI_STAGING_DIR:?Sett PI_STAGING_DIR i deploy.env}"
 PI_DIR="$PI_STAGING_DIR"
 
-echo "🧪 Kjører tester..."
-python3 -m pytest --maxfail=3
-npm test
+KJOR_TESTER=1
+for arg in "$@"; do
+  case "$arg" in
+    --uten-test) KJOR_TESTER=0 ;;
+    *) echo "Ukjent valg: $arg (bruk --uten-test)"; exit 1 ;;
+  esac
+done
+
+if [ "$KJOR_TESTER" = 1 ]; then
+  echo "🧪 Kjører tester..."
+  # .venv har pytest; systemets python3 har det ikke alltid
+  PYTHON="python3"
+  [ -x "$SOURCE_DIR/.venv/bin/python" ] && PYTHON="$SOURCE_DIR/.venv/bin/python"
+  "$PYTHON" -m pytest --maxfail=3
+  npm test
+else
+  echo "⚠️  Hopper over testene (--uten-test)"
+fi
 
 echo "📤 Synker filer til Pi (staging)..."
 rsync -av --delete \

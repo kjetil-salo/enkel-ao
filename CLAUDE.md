@@ -48,6 +48,7 @@ docker-compose up --build  # Run with mock Nominatim (safe for load testing)
 
 # Deploy til Pi-staging (egen mappe, database, lokalitetskopi og port)
 ./deploy-staging-pi.sh     # Kjører pytest+npm test (vitest) selv, deretter https://aos.efugl.no
+./deploy-staging-pi.sh --uten-test  # Samme uten testene (raske runder på staging)
 ```
 
 ### Lokasjons-DB import (kjøres ved behov, ~40 min)
