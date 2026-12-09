@@ -1023,6 +1023,12 @@ fortsettelse av det forrige temaet. Spør: «er dette en justering av det vi all
 jobbet med, eller noe som får sin egen overskrift i changelogen?» Usikker → spør
 brukeren i stedet for å anta patch.
 
+**Bruk `tools/bump-versjon.sh vX.Y.Z`** (`--tørt` viser hva som endres). Det gjør punkt 1–4
+under i én operasjon: VERSION i `version.js` og `index.html`, alle `?v=` i `public/`
+(også glemte rester fra eldre bumper), `SERVICE_WORKER_URL`, `vi.mock()`-stiene i
+`tests/unit/` og `CACHE_NAME`+1, og stopper hvis noe av den gamle versjonen står igjen.
+Changelog og `docs/` gjør du selv. Punktene under forklarer hvorfor hvert sted finnes.
+
 Ved ny versjon, gjør alltid følgende:
 1. Oppdater `VERSION` i `public/js/version.js` (brukes av `help.html`/`feedback.html` footers via import)
 2. **`public/index.html` har flere egne versjonsreferanser** — to inline `VERSION`-konstanter
