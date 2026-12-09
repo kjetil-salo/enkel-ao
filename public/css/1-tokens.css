@@ -90,6 +90,11 @@
 
 /* === Light Theme === */
 body.theme-light {
+  /* :root har «light dark», så med mørk modus i OS-et tegnet nettleseren
+     avkrysningsbokser og andre native kontroller mørke (svarte) også i de
+     lyse temaene. Clean bærer .theme-light og får det samme. */
+  color-scheme: light;
+
   --color-bg: #ffffff;
   --color-card-bg: #ffffff;
   --color-border: #e2e8f0;
