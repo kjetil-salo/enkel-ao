@@ -608,3 +608,76 @@ describe('Gruppe-takson (familiar, ordenar og «ub.»-takson) nedst', () => {
     expect(searchSpecies('måkefamilien', liste, 'nb')[0].nameNob).toBe('måkefamilien');
   });
 });
+
+describe('Direkte prefiks-treff øverst og tastefeil-toleranse (norsk tastatur)', () => {
+  const fuglar = [
+    { nameNob: 'svarttrost', nameNno: 'svarttrast', latinName: 'Turdus merula', antallFunn: 561902 },
+    { nameNob: 'gråtrost', nameNno: 'gråtrast', latinName: 'Turdus pilaris', antallFunn: 417766 },
+    { nameNob: 'gråmåke', nameNno: 'gråmåse', latinName: 'Larus argentatus', antallFunn: 595150 },
+    { nameNob: 'grågås', nameNno: 'grågås', latinName: 'Anser anser', antallFunn: 310000 },
+    { nameNob: 'grønnfink', nameNno: 'grønfink', latinName: 'Chloris chloris', antallFunn: 450000 },
+    { nameNob: 'kråke', nameNno: 'kråke', latinName: 'Corvus cornix', antallFunn: 580000 },
+    { nameNob: 'kornkråke', nameNno: 'kornkråke', latinName: 'Corvus frugilegus', antallFunn: 32000 },
+    { nameNob: 'blåmeis', nameNno: 'blåmeis', latinName: 'Cyanistes caeruleus', antallFunn: 533018 },
+    { nameNob: 'kjøttmeis', nameNno: 'kjøttmeis', latinName: 'Parus major', antallFunn: 646041 },
+    { nameNob: 'stokkand', nameNno: 'stokkand', latinName: 'Anas platyrhynchos', antallFunn: 732195 },
+    { nameNob: 'steinskvett', nameNno: 'steinskvett', latinName: 'Oenanthe oenanthe', antallFunn: 184604 },
+    { nameNob: 'steinvender', nameNno: 'steinvendar', latinName: 'Arenaria interpres', antallFunn: 39852 },
+    { nameNob: 'stellerand', nameNno: 'stellerand', latinName: 'Polysticta stelleri', antallFunn: 4085 },
+  ];
+
+  it('sorterer direkte prefiks-treff føre delstreng-/sluttreff (søk på «st» gir ikkje svarttrast på topp)', () => {
+    const namn = searchSpecies('st', fuglar, 'nn').map((s) => s.nameNno);
+    const svarttrastIdx = namn.indexOf('svarttrast');
+    expect(namn[0]).not.toBe('svarttrast');
+    expect(namn.indexOf('stokkand')).toBeLessThan(svarttrastIdx);
+    expect(namn.indexOf('steinskvett')).toBeLessThan(svarttrastIdx);
+    expect(namn.indexOf('steinvendar')).toBeLessThan(svarttrastIdx);
+    expect(namn.indexOf('stellerand')).toBeLessThan(svarttrastIdx);
+  });
+
+  it('forstår vanlege tastefeil på nabotaster som «grp» -> «grå», «krp» -> «krå» og «blp» -> «blå»', () => {
+    const grpNamn = searchSpecies('grp', fuglar, 'nn').map((s) => s.nameNno);
+    expect(grpNamn.slice(0, 3)).toEqual(['gråmåse', 'gråtrast', 'grågås']);
+
+    const krpNamn = searchSpecies('krp', fuglar, 'nn').map((s) => s.nameNno);
+    expect(krpNamn[0]).toBe('kråke');
+
+    const blpNamn = searchSpecies('blp', fuglar, 'nn').map((s) => s.nameNno);
+    expect(blpNamn[0]).toBe('blåmeis');
+
+    const kjltNamn = searchSpecies('kjlt', fuglar, 'nn').map((s) => s.nameNno);
+    expect(kjltNamn[0]).toBe('kjøttmeis');
+  });
+
+  it('fanger også ombytta bokstavar og dobbelt-/manglande trykk (går, stien, svartttrast, svartrast)', () => {
+    expect(searchSpecies('går', fuglar, 'nn')[0].nameNno).toBe('gråmåse');
+    expect(searchSpecies('stien', fuglar, 'nn').slice(0, 2).map((s) => s.nameNno)).toEqual([
+      'steinskvett',
+      'steinvendar',
+    ]);
+    expect(searchSpecies('svartttrast', fuglar, 'nn')[0].nameNno).toBe('svarttrast');
+    expect(searchSpecies('svartrast', fuglar, 'nn')[0].nameNno).toBe('svarttrast');
+  });
+
+  it('blander ikkje inn tastefeil-forslag når søket allereie har direkte norske treff', () => {
+    const gråNamn = searchSpecies('grå', fuglar, 'nn').map((s) => s.nameNno);
+    expect(gråNamn).not.toContain('grønfink');
+  });
+
+  it('støttar 1-bokstavssøk som «s» og «k» med reine forbokstavtreff', () => {
+    const sNamn = searchSpecies('s', fuglar, 'nn').map((s) => s.nameNno);
+    expect(sNamn[0]).toBe('stokkand');
+    expect(sNamn).toContain('svarttrast');
+    expect(sNamn).toContain('steinskvett');
+    // Skal ikkje treffe artar som berre har «s» inne i ordet (t.d. gråmåse, blåmeis)
+    expect(sNamn).not.toContain('gråmåse');
+    expect(sNamn).not.toContain('blåmeis');
+
+    const kNamn = searchSpecies('k', fuglar, 'nn').map((s) => s.nameNno);
+    expect(kNamn.slice(0, 2)).toEqual(['kjøttmeis', 'kråke']);
+    expect(kNamn).toContain('kornkråke');
+    expect(kNamn).not.toContain('stokkand');
+  });
+});
+
