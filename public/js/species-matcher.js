@@ -36,9 +36,127 @@ export const MATCH_SCORES = Object.freeze({
   WORD_BOUNDARY_PRIMARY: 400,
   WORD_BOUNDARY_ALT: 200,
   LATIN_PREFIX: 150,
+  TYPO_PREFIX_PRIMARY: 130,
+  TYPO_PREFIX_ALT: 120,
+  TYPO_COMPOUND_PRIMARY: 115,
+  TYPO_COMPOUND_ALT: 110,
   LATIN_SUBSTRING: 100,
   NO_MATCH: 0,
 });
+
+/**
+ * Nabotaster på samme rad i norsk QWERTY (høyest sannsynlighet ved tommelskriving,
+ * kostnad 1.0 — f.eks. p↔å i «grp»->«grå», «krp»->«krå», l↔ø i «kjlt»->«kjøt»).
+ */
+const SAME_ROW_NEIGHBORS = Object.freeze({
+  q: 'w',
+  w: 'qe',
+  e: 'wr',
+  r: 'et',
+  t: 'ry',
+  y: 'tu',
+  u: 'yi',
+  i: 'uo',
+  o: 'ip',
+  p: 'oå',
+  å: 'p',
+  a: 's',
+  s: 'ad',
+  d: 'sf',
+  f: 'dg',
+  g: 'fh',
+  h: 'gj',
+  j: 'hk',
+  k: 'jl',
+  l: 'kø',
+  ø: 'læ',
+  æ: 'ø',
+  z: 'x',
+  x: 'zc',
+  c: 'xv',
+  v: 'cb',
+  b: 'vn',
+  n: 'bm',
+  m: 'n',
+});
+
+/**
+ * Nabotaster på tilstøtende rad + vanlige norske vokalforvekslinger (a/å, o/ø, e/æ),
+ * kostnad 1.2 (rangeres rett bak direkte nabotast på samme rad).
+ */
+const SECONDARY_NEIGHBORS = Object.freeze({
+  q: 'a',
+  w: 'as',
+  e: 'sdæ',
+  r: 'df',
+  t: 'fg',
+  y: 'gh',
+  u: 'hj',
+  i: 'jk',
+  o: 'klø',
+  p: 'lø',
+  å: 'øæa',
+  a: 'qwzå',
+  s: 'wezx',
+  d: 'erxc',
+  f: 'rtcv',
+  g: 'tyvb',
+  h: 'yubn',
+  j: 'uinm',
+  k: 'iom',
+  l: 'op',
+  ø: 'påo',
+  æ: 'åe',
+  z: 'as',
+  x: 'sd',
+  c: 'df',
+  v: 'fg',
+  b: 'gh',
+  n: 'hj',
+  m: 'jk',
+});
+
+/**
+ * Samlet oppslag over alle nabotaster på norsk QWERTY-tastatur.
+ */
+export const KEYBOARD_NEIGHBORS = Object.freeze(
+  Object.fromEntries(
+    Object.keys(SAME_ROW_NEIGHBORS).map((k) => [k, `${SAME_ROW_NEIGHBORS[k]}${SECONDARY_NEIGHBORS[k] || ''}`])
+  )
+);
+
+/**
+ * Kostnad for tastefeil mellom to bokstaver:
+ * - 0: identisk
+ * - 1.0: direkte nabotast på samme rad (f.eks. p↔å, l↔ø)
+ * - 1.2: nabotast på rad over/under eller norsk vokalforveksling (a↔å, o↔ø, e↔æ)
+ * - Infinity: ikke nabotaster
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+export function keyboardKeyDistance(a, b) {
+  if (!a || !b) return Infinity;
+  if (a === b) return 0;
+  const same = SAME_ROW_NEIGHBORS[a];
+  if (same && same.includes(b)) return 1.0;
+  const sec = SECONDARY_NEIGHBORS[a];
+  if (sec && sec.includes(b)) return 1.2;
+  return Infinity;
+}
+
+/**
+ * Sjekk om to bokstaver ligger ved siden av hverandre på norsk tastatur
+ * (eller er en direkte norsk vokalforveksling som a/å, o/ø, e/æ).
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+export function areKeyboardNeighbors(a, b) {
+  return keyboardKeyDistance(a, b) !== Infinity && a !== b;
+}
 
 /**
  * Avgjør om valt språk er nynorsk.
@@ -52,6 +170,9 @@ export function isNynorskLanguage(userLanguage) {
   if (userLanguage === undefined || userLanguage === null || userLanguage === '') {
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
+        const lang = window.localStorage.getItem('app_language_v1');
+        if (lang === 'nn') return true;
+        if (lang === 'nb') return false;
         const stored = window.localStorage.getItem('nynorsk_artsnavn_v1');
         if (stored === '1') return true;
         if (stored === '0') return false;
@@ -477,6 +598,12 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
     return MATCH_SCORES.PREFIX_ALT;
   }
 
+  // Ved søk på kun 1 bokstav (f.eks. «s», «k», «æ») gir delstreng- og latintreff
+  // mye støy — vis bare arter som faktisk begynner på bokstaven.
+  if (q.length === 1) {
+    return MATCH_SCORES.NO_MATCH;
+  }
+
   // 5. 400 poeng – Ordgrense-match på visningsspråk
   if (primaryName && matchesWordBoundaryOrCompound(primaryName, q)) {
     return MATCH_SCORES.WORD_BOUNDARY_PRIMARY;
@@ -499,6 +626,195 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
 
   // 8. 0 poeng – Ingen ordgrense-treff
   return MATCH_SCORES.NO_MATCH;
+}
+
+/**
+ * Mål kostnaden for tastefeil mellom to like lange strenger (kun nabotaster og
+ * tilstøtende ombytting, f.eks. «grp» -> «grå» eller «går» -> «grå»).
+ * Returnerer Infinity dersom strengene ikke matcher innenfor maxEdits.
+ *
+ * @param {string} q
+ * @param {string} seg
+ * @param {number} maxEdits
+ * @returns {number}
+ */
+function measureSameLengthKeyboardCost(q, seg, maxEdits) {
+  if (q.length !== seg.length) return Infinity;
+  let edits = 0;
+  let weightedCost = 0;
+  let i = 0;
+  while (i < q.length) {
+    if (q[i] === seg[i]) {
+      i += 1;
+      continue;
+    }
+    // Tilstøtende ombytting (transponering), f.eks. «går» -> «grå», «stien» -> «stein»
+    if (i + 1 < q.length && q[i] === seg[i + 1] && q[i + 1] === seg[i]) {
+      edits += 1;
+      weightedCost += 1.05;
+      if (edits > maxEdits) return Infinity;
+      i += 2;
+      continue;
+    }
+    const keyDist = keyboardKeyDistance(q[i], seg[i]);
+    if (keyDist !== Infinity) {
+      edits += 1;
+      weightedCost += keyDist;
+      if (edits > maxEdits) return Infinity;
+      i += 1;
+      continue;
+    }
+    return Infinity;
+  }
+  return Math.round(weightedCost * 100) / 100;
+}
+
+/**
+ * Sjekk om søkeordet matcher starten (prefikset) av et artsnavn med vanlige tastefeil:
+ * - Nabotaster på norsk QWERTY (f.eks. «grp» -> «grå», «krp» -> «krå», «blp» -> «blå»)
+ * - Tilstøtende ombytting av to bokstaver (f.eks. «går» -> «grå», «stien» -> «stein»)
+ * - For 4+ bokstaver: også ett ekstra tastetrykk (f.eks. «svartttrast») eller én hoppet bokstav (f.eks. «svartrast»)
+ *
+ * @param {string} q - Normalisert søkeord (små bokstaver, lengde >= 3)
+ * @param {string} target - Normalisert artsnavn (små bokstaver)
+ * @returns {number} Tastefeil-kostnad (> 0) eller Infinity hvis ingen match
+ */
+function measureKeyboardPrefixDistance(q, target) {
+  if (!q || !target || q.length < 3) return Infinity;
+  const maxEdits = q.length <= 4 ? 1 : 2;
+  let best = Infinity;
+
+  // 1. Samme lengde: nabotaster og ombytting
+  if (q.length <= target.length) {
+    const sameCost = measureSameLengthKeyboardCost(q, target.slice(0, q.length), maxEdits);
+    if (sameCost > 0 && sameCost < best) {
+      best = sameCost;
+    }
+  }
+
+  // 2. For 4+ tegn: ett ekstra eller ett manglende tastetrykk (liten ekstra vekt 0.5 så rene nabotaster vinner)
+  if (q.length >= 4 && best > 1.2) {
+    const extraSubBudget = q.length >= 6 ? 1 : 0;
+
+    // Ekstra tast i søkeordet (f.eks. dobbelttrykk «svartttrast» -> «svarttrast»)
+    if (q.length - 1 <= target.length) {
+      const targetPrefix = target.slice(0, q.length - 1);
+      for (let skip = 1; skip < q.length; skip += 1) {
+        const reduced = q.slice(0, skip) + q.slice(skip + 1);
+        const subCost = measureSameLengthKeyboardCost(reduced, targetPrefix, extraSubBudget);
+        if (subCost !== Infinity) {
+          const total = Math.round((1.5 + subCost) * 100) / 100;
+          if (total < best) {
+            best = total;
+          }
+        }
+      }
+    }
+
+    // Manglende tast i søkeordet (f.eks. «svartrast» -> «svarttrast»)
+    if (q.length + 1 <= target.length) {
+      for (let skip = 1; skip <= q.length; skip += 1) {
+        const targetSlice = target.slice(0, skip) + target.slice(skip + 1, q.length + 1);
+        const subCost = measureSameLengthKeyboardCost(q, targetSlice, extraSubBudget);
+        if (subCost !== Infinity) {
+          const total = Math.round((1.5 + subCost) * 100) / 100;
+          if (total < best) {
+            best = total;
+          }
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Sjekk om søkeordet matcher et etterledd eller ordgrense inne i artsnavnet med tastefeil
+ * (f.eks. «mpse» -> «gråmåse», «krpk» -> «kornkråke»).
+ *
+ * @param {string} q
+ * @param {string} target
+ * @returns {number}
+ */
+function measureKeyboardCompoundDistance(q, target) {
+  if (!q || !target || q.length < 3) return Infinity;
+  const base = target.split(',')[0].trim();
+  if (!base || base.length < q.length) return Infinity;
+
+  let best = Infinity;
+
+  // 1. Eksplisitte ordgrenser etter mellomrom/bindestrek/skråstrek (hopp over første ord som alt er sjekket som prefiks)
+  const parts = base.split(/[\s\-/().]+/);
+  for (let p = 1; p < parts.length; p += 1) {
+    const dist = measureKeyboardPrefixDistance(q, parts[p]);
+    if (dist < best) best = dist;
+  }
+
+  // 2. Etterledd (slutten av artsnavnet, f.eks. «mpse» i «gråmåse» eller «trpst» i «svarttrast»)
+  if (base.length > q.length) {
+    const suffixMax = q.length <= 4 ? 1 : 2;
+    const suffixDist = measureSameLengthKeyboardCost(q, base.slice(base.length - q.length), suffixMax);
+    if (suffixDist > 0 && suffixDist < best) {
+      best = suffixDist;
+    }
+  }
+
+  // 3. For 4+ tegn: delord inne i sammensatte navn (maks 1 tastefeil for å unngå støy)
+  if (q.length >= 4 && best > 1 && base.length > q.length + 1) {
+    for (let pos = 1; pos < base.length - q.length; pos += 1) {
+      const dist = measureSameLengthKeyboardCost(q, base.slice(pos, pos + q.length), 1);
+      if (dist > 0 && dist < best) {
+        best = dist;
+        if (best === 1) break;
+      }
+    }
+  }
+
+  return best;
+}
+
+/**
+ * Berekn tastefeil-treff for én art. Kalles kun når søket ikke ga direkte treff.
+ *
+ * @param {string} query
+ * @param {Species} species
+ * @param {string|boolean} [userLanguage='nn']
+ * @returns {{ score: number, distance: number }}
+ */
+export function calculateKeyboardTypoMatch(query, species, userLanguage = 'nn') {
+  const q = String(query || '').trim().toLowerCase();
+  if (q.length < 3 || !species || typeof species !== 'object') {
+    return { score: MATCH_SCORES.NO_MATCH, distance: Infinity };
+  }
+
+  const useNynorsk = isNynorskLanguage(userLanguage);
+  const nameNno = getSpeciesNameNno(species).toLowerCase();
+  const nameNob = getSpeciesNameNob(species).toLowerCase();
+  const primaryName = useNynorsk ? nameNno : nameNob;
+  const altName = useNynorsk ? nameNob : nameNno;
+
+  // 1. Prefiks-treff med tastefeil (høyest prioritet)
+  const primaryPrefix = primaryName ? measureKeyboardPrefixDistance(q, primaryName) : Infinity;
+  const altPrefix = altName && altName !== primaryName ? measureKeyboardPrefixDistance(q, altName) : Infinity;
+  if (primaryPrefix !== Infinity || altPrefix !== Infinity) {
+    if (primaryPrefix <= altPrefix) {
+      return { score: MATCH_SCORES.TYPO_PREFIX_PRIMARY, distance: primaryPrefix };
+    }
+    return { score: MATCH_SCORES.TYPO_PREFIX_ALT, distance: altPrefix };
+  }
+
+  // 2. Etterledd-/delordstreff med tastefeil
+  const primaryComp = primaryName ? measureKeyboardCompoundDistance(q, primaryName) : Infinity;
+  const altComp = altName && altName !== primaryName ? measureKeyboardCompoundDistance(q, altName) : Infinity;
+  if (primaryComp !== Infinity || altComp !== Infinity) {
+    if (primaryComp <= altComp) {
+      return { score: MATCH_SCORES.TYPO_COMPOUND_PRIMARY, distance: primaryComp };
+    }
+    return { score: MATCH_SCORES.TYPO_COMPOUND_ALT, distance: altComp };
+  }
+
+  return { score: MATCH_SCORES.NO_MATCH, distance: Infinity };
 }
 
 /**
@@ -581,6 +897,20 @@ function erEksaktTreff(score) {
 }
 
 /**
+ * Starter artsnavnet direkte på søkeordet (prefiks-treff på primær- eller alternativt språk)?
+ */
+function erPrefiksTreff(score) {
+  return score >= MATCH_SCORES.PREFIX_ALT;
+}
+
+/**
+ * Er dette et tastefeil-treff?
+ */
+function erTastefeilTreff(score) {
+  return score >= MATCH_SCORES.TYPO_COMPOUND_ALT && score <= MATCH_SCORES.TYPO_PREFIX_PRIMARY;
+}
+
+/**
  * Slutter et av navnene på søkeordet?
  *
  * Norske fuglenavn er sammensatte, og etterleddet er gruppa: kattugle,
@@ -588,10 +918,13 @@ function erEksaktTreff(score) {
  * etter — ikke fuglekonge, selv om bokstavene står der (f-ugle-konge) og
  * arten er vanligere. Poengmodellen kan ikke skille dem: begge får 400
  * (WORD_BOUNDARY_PRIMARY).
+ *
+ * Krever minst 3 tegn slik at korte 2-bokstavs prefikssøk som «st» ikke
+ * løfter «svarttrast» (slutter på -st) forbi «stokkand», «steinskvett» osv.
  */
 function sluttarPaSoket(species, q, useNynorsk) {
   const term = (q || '').trim().toLowerCase();
-  if (!term) return false;
+  if (term.length < 3) return false;
   // Berre hovuddelen av namnet, ikkje underartstillegget etter komma: ein
   // underart som heiter «rødvingetrost, nominat-rødvingetrost» sluttar
   // teknisk på søket «rødvingetrost» utan at det seier noko om artsgruppe,
@@ -618,20 +951,14 @@ function erGruppeTakson(species) {
 /**
  * Rangering av søketreff.
  *
- * Prinsippet: har du skrevet artsnavnet ferdig, vinner det alltid. Har du
- * ikke det, vil du ha den vanligste arten som matcher — uansett om en sjelden
- * art tilfeldigvis begynner med de samme bokstavene.
- *
- * Før lå poengsummen (Match Score) øverst, og sjeldenhet var bare en
- * tie-breaker ved helt lik score. I praksis slo den derfor nesten aldri inn:
- * søk på «me» ga mestersanger (prefiks, 800 poeng, 2 funn i Norge) og
- * mellomspett (600, 1 funn) over kjøttmeis (ordgrense, 400 poeng, 646 041
- * funn). Poengsummen måler hvor godt bokstavene passer; den vet ingenting om
- * hvilken fugl man faktisk kan få se.
- *
- * Eksakte treff holdes utenfor nettopp fordi de er et eksplisitt valg:
- * skriver man «mestersanger», skal man få mestersanger selv om den har to
- * funn totalt.
+ * Prinsippet:
+ * - Ferdigskrevet artsnavn vinner alltid.
+ * - Direkte norske treff slår latin og tastefeil-forslag.
+ * - Innenfor samme sjeldenhetsgruppe skal direkte prefiks-treff (arter som
+ *   begynner på søkeordet, f.eks. «st» -> steinskvett, stokkand, stellerand)
+ *   alltid ligge foran delstreng-/slutt-treff (svarttrast).
+ * - Sjeldenhetsgruppa hindrer fortsatt at supersjeldne arter (f.eks. 2 funn)
+ *   klatrer over vanlige fugler på korte søk som «me».
  */
 function compareScoredEntries(a, b, useNynorsk, q) {
   const aEksakt = erEksaktTreff(a.score);
@@ -666,7 +993,7 @@ function compareScoredEntries(a, b, useNynorsk, q) {
     return aHybrid ? 1 : -1;
   }
 
-  // 5. Treff i et norsk navn før treff som bare finnes i det latinske.
+  // 5. Direkte treff i et norsk navn før latin og tastefeil-forslag.
   //    Uten dette klatrer en vanlig art opp på et latinsk delordstreff:
   //    søk på «me» ga svarttrost på andreplass, fordi Turdus merula treffer
   //    og arten er vanlig. Den som skriver norsk, leter etter et norsk navn.
@@ -676,9 +1003,39 @@ function compareScoredEntries(a, b, useNynorsk, q) {
     return aNorsk ? -1 : 1;
   }
 
-  // 6. Navn som slutter på søkeordet først: etterleddet er artsgruppa, og det
-  //    er slik fuglefolk søker. «ugle» skal gi kattugle og jordugle før
-  //    fuglekonge, som bare har bokstavene liggende inne i seg.
+  // 5b. Når ingen er direkte norske treff: latinsk prefiks (150) > norsk
+  //     tastefeil (110–130) > latinsk delstreng (100).
+  if (!aNorsk && !bNorsk) {
+    const aTier =
+      a.score >= MATCH_SCORES.LATIN_PREFIX
+        ? 3
+        : erTastefeilTreff(a.score)
+          ? a.score >= MATCH_SCORES.TYPO_PREFIX_ALT
+            ? 2
+            : 1
+          : 0;
+    const bTier =
+      b.score >= MATCH_SCORES.LATIN_PREFIX
+        ? 3
+        : erTastefeilTreff(b.score)
+          ? b.score >= MATCH_SCORES.TYPO_PREFIX_ALT
+            ? 2
+            : 1
+          : 0;
+    if (aTier !== bTier) {
+      return bTier - aTier;
+    }
+
+    // Færre tastefeil først (f.eks. 1 nabotast slår 2 tastefeil)
+    const aDist = a.typoDistance ?? 0;
+    const bDist = b.typoDistance ?? 0;
+    if (aDist !== bDist) {
+      return aDist - bDist;
+    }
+  }
+
+  // 6. Navn som slutter på et artsgruppe-søk (3+ tegn) før tilfeldige treff
+  //    inne i ord: «ugle» skal gi kattugle og snøugle før fuglekonge.
   const aSlutt = sluttarPaSoket(a.species, q, useNynorsk);
   const bSlutt = sluttarPaSoket(b.species, q, useNynorsk);
   if (aSlutt !== bSlutt) {
@@ -693,28 +1050,36 @@ function compareScoredEntries(a, b, useNynorsk, q) {
     return aGruppe - bGruppe;
   }
 
-  // 8. Innenfor samme gruppe: flest funn først, altså den arten brukeren
-  //    mest sannsynlig mener.
+  // 8. Direkte prefiks-treff før delstreng-treff innenfor samme sjeldenhetsgruppe:
+  //    Søk på «st» skal gi arter som begynner på «st» (stokkand, stare,
+  //    steinskvett, steinvendar, stellerand ...) øverst, ikke «svarttrast».
+  const aPrefiks = erPrefiksTreff(a.score);
+  const bPrefiks = erPrefiksTreff(b.score);
+  if (aPrefiks !== bPrefiks) {
+    return aPrefiks ? -1 : 1;
+  }
+
+  // 9. Innenfor samme gruppe og trefftype: flest funn først, altså den arten
+  //    brukeren mest sannsynlig mener.
   const aFunn = funntall(a.species) ?? 0;
   const bFunn = funntall(b.species) ?? 0;
   if (bFunn !== aFunn) {
     return bFunn - aFunn;
   }
 
-  // 9. Først her teller hvor godt bokstavene passer. To arter som er like
-  //    vanlige og like sjeldne skilles av at den ene treffer bedre.
+  // 10. Ved helt lik frekvens avgjør poengsummen (primærspråk før alternativt språk).
   if (b.score !== a.score) {
     return b.score - a.score;
   }
 
-  // 10. Hovedart føre underart.
+  // 11. Hovedart føre underart.
   const aSub = isSubspeciesItem(a.species);
   const bSub = isSubspeciesItem(b.species);
   if (aSub !== bSub) {
     return aSub ? 1 : -1;
   }
 
-  // 11. Fallback: Alfabetisk sortering på visningsnamn (norsk)
+  // 12. Fallback: Alfabetisk sortering på visningsnamn (norsk)
   const aNno = getSpeciesNameNno(a.species);
   const aNob = getSpeciesNameNob(a.species);
   const bNno = getSpeciesNameNno(b.species);
@@ -821,6 +1186,65 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
       linkedSubsByParentId.get(parentKey).push({ species: sub, score: subScore });
     } else if (subScore > MATCH_SCORES.NO_MATCH) {
       scoredTopLevel.push({ species: sub, score: subScore });
+    }
+  }
+
+  // 2b. Tastefeil-støtte (nabotaster på norsk tastatur, ombytting m.m.) når
+  //     søket (3+ tegn) ikke ga noen direkte norske treff eller latinsk prefiks.
+  const hasDirectHit = scoredTopLevel.some((entry) => entry.score >= MATCH_SCORES.LATIN_PREFIX);
+  if (!hasDirectHit && q.length >= 3) {
+    const existingBySpecies = new Map(scoredTopLevel.map((entry) => [entry.species, entry]));
+    const typoMatchedParentIds = new Set();
+
+    for (const mainSpecies of mainEntries) {
+      const typo = calculateKeyboardTypoMatch(q, mainSpecies, useNynorsk);
+      if (typo.score > MATCH_SCORES.NO_MATCH) {
+        const existing = existingBySpecies.get(mainSpecies);
+        if (existing) {
+          if (typo.score > existing.score) {
+            existing.score = typo.score;
+            existing.typoDistance = typo.distance;
+          }
+        } else {
+          const entry = { species: mainSpecies, score: typo.score, typoDistance: typo.distance };
+          scoredTopLevel.push(entry);
+          existingBySpecies.set(mainSpecies, entry);
+        }
+        const rawId = mainSpecies.id ?? mainSpecies.taxonId;
+        if (rawId !== undefined && rawId !== null && rawId !== '') {
+          const idStr = String(rawId);
+          matchedParentIds.add(idStr);
+          typoMatchedParentIds.add(idStr);
+        }
+      }
+    }
+
+    for (const sub of subEntries) {
+      const parentKey =
+        sub.parentId !== undefined && sub.parentId !== null && sub.parentId !== ''
+          ? String(sub.parentId)
+          : null;
+      if (parentKey && typoMatchedParentIds.has(parentKey)) {
+        if (!linkedSubsByParentId.has(parentKey)) {
+          linkedSubsByParentId.set(parentKey, []);
+        }
+        const alreadyLinked = linkedSubsByParentId.get(parentKey).some((e) => e.species === sub);
+        if (!alreadyLinked) {
+          const subTypo = calculateKeyboardTypoMatch(q, sub, useNynorsk);
+          linkedSubsByParentId.get(parentKey).push({
+            species: sub,
+            score: subTypo.score,
+            typoDistance: subTypo.distance,
+          });
+        }
+      } else if (!existingBySpecies.has(sub)) {
+        const subTypo = calculateKeyboardTypoMatch(q, sub, useNynorsk);
+        if (subTypo.score > MATCH_SCORES.NO_MATCH) {
+          const entry = { species: sub, score: subTypo.score, typoDistance: subTypo.distance };
+          scoredTopLevel.push(entry);
+          existingBySpecies.set(sub, entry);
+        }
+      }
     }
   }
 
