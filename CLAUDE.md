@@ -614,7 +614,7 @@ Pure ES6 modules with no framework:
   - Treff i et norsk navn går foran treff som bare finnes i det latinske (ellers klatret
     svarttrost opp på «me» via *Turdus merula*), og navn som SLUTTER på søkeordet går først
     — etterleddet er artsgruppa, så «ugle» gir ugler og ikke fuglekonge
-  - **Full beskrivelse av alle elleve trinnene og avveiningene:** `docs/artssok-rangering.md`
+  - **Full beskrivelse av alle tolv trinnene og avveiningene:** `docs/artssok-rangering.md`
 - `species_offline.js` — lokal artsliste som primærkilde i søket
   - `searchOfflineSpecies()` teller arter og grupper HVER FOR SEG: 15 artstreff, så inntil
     2 «ub.»-takson og 1 familie. En rå `slice(0, 15)` kappet gruppene bort nettopp når lista

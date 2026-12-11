@@ -51,12 +51,14 @@ Rekkefølgen i `compareScoredEntries`:
 3. **Gruppe-takson nederst** (se under).
 4. Rene arter og underarter før hybrider («… x …»).
 5. **Treff i et norsk navn** før treff som bare finnes i det latinske.
-6. **Navn som slutter på søkeordet** først — etterleddet er artsgruppa.
+6. **Navn som slutter på søkeordet** først — etterleddet er artsgruppa. Bare
+   fra tre bokstaver.
 7. Sjeldenhetsgruppe: vanlig (≥ 1000 funn) → uvanlig (≥ 100) → sjelden.
-8. Innenfor samme gruppe: flest funn først.
-9. **Først her** teller poengsummen for ikke-eksakte treff.
-10. Hovedart før underart.
-11. Alfabetisk på visningsnavnet.
+8. Innenfor samme gruppe: **navn som begynner med søket** først.
+9. Innenfor samme gruppe: flest funn først.
+10. **Først her** teller poengsummen for ikke-eksakte treff.
+11. Hovedart før underart.
+12. Alfabetisk på visningsnavnet.
 
 ### Hvorfor norske navn før latinske (trinn 5)
 
@@ -76,6 +78,24 @@ Bare **hoveddelen** av navnet teller, altså det som står før et komma. En
 underart som heter «rødvingetrost, nominat-rødvingetrost» slutter teknisk på
 søket «rødvingetrost» uten at det sier noe om artsgruppe, og ville ellers
 klatret forbi søsknene sine helt vilkårlig.
+
+Regelen gjelder bare fra **tre bokstaver**. På to bokstaver er et etterledd
+bare tilfeldige bokstaver: «st» ga svarttrost, gråtrost og måltrost øverst
+fordi «-trost» slutter på «st», der man ville hatt storskarv og steinskvett.
+
+### Hvorfor starten av navnet teller (trinn 8)
+
+Den som skriver starten av et navn, leter som regel etter det navnet. Uten
+trinnet avgjorde antall funn alene innenfor gruppa: «sv» ga knoppsvane,
+låvesvale og sangsvane før svartmeis og svartand, og «sn» ga strandsnipe og
+myrsnipe før snøspurv.
+
+Trinnet står **etter** sjeldenhetsgruppa med vilje. «me» skal fortsatt gi
+kjøttmeis og ikke mestersanger (2 funn), selv om mestersanger begynner med
+«me», og svartsvane skal ikke klatre over knoppsvane på «sv».
+
+Bare navnet på **visningsspråket** teller. På bokmål begynner nynorskformen
+«raudstrupe» med «ra», men det er ravn man leter etter.
 
 ### Hvorfor sjeldenhet er grupper og ikke tallet direkte (trinn 7)
 
@@ -136,7 +156,7 @@ gråmåke, fiskemåke, hettemåke … rosenmåke      ← 15 arter
 ### Gruppene har bevisst ikke `antallFunn`
 
 De skal ikke rangeres på hvor vanlige de er — «ub. måke» er ingen fugl man
-teller — og et tall ville latt dem konkurrere med artene i trinn 7–8 i stedet
+teller — og et tall ville latt dem konkurrere med artene i trinn 7–9 i stedet
 for å ligge nederst. `tests/test_offline_species_data.py` vokter at feltet
 mangler.
 

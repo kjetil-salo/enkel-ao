@@ -581,6 +581,15 @@ function erEksaktTreff(score) {
 }
 
 /**
+ * Begynner navnet på visningsspråket med søket? Bare det: på bokmål ga
+ * nynorskformen «raudstrupe» rødstrupe øverst på «ra».
+ * Eksakte treff er sortert for seg før dette, så de teller ikke her.
+ */
+function erStarttreff(score) {
+  return score === MATCH_SCORES.PREFIX_PRIMARY;
+}
+
+/**
  * Slutter et av navnene på søkeordet?
  *
  * Norske fuglenavn er sammensatte, og etterleddet er gruppa: kattugle,
@@ -591,7 +600,9 @@ function erEksaktTreff(score) {
  */
 function sluttarPaSoket(species, q, useNynorsk) {
   const term = (q || '').trim().toLowerCase();
-  if (!term) return false;
+  // Under tre bokstaver er et etterledd bare tilfeldige bokstaver: «st» ga
+  // svarttrost, gråtrost og måltrost øverst fordi «-trost» slutter på «st».
+  if (term.length < 3) return false;
   // Berre hovuddelen av namnet, ikkje underartstillegget etter komma: ein
   // underart som heiter «rødvingetrost, nominat-rødvingetrost» sluttar
   // teknisk på søket «rødvingetrost» utan at det seier noko om artsgruppe,
@@ -693,7 +704,19 @@ function compareScoredEntries(a, b, useNynorsk, q) {
     return aGruppe - bGruppe;
   }
 
-  // 8. Innenfor samme gruppe: flest funn først, altså den arten brukeren
+  // 8. Innenfor samme sjeldenhetsgruppe: navn som begynner med søket først.
+  //    Søk på «sn» ga strandsnipe og myrsnipe før snøspurv, og «sv» ga
+  //    knoppsvane og låvesvale før svartmeis, fordi de har flere funn. Den som
+  //    skriver starten av et navn, leter som regel etter det navnet. Regelen
+  //    står etter sjeldenhetsgruppa med vilje: «me» skal fortsatt gi kjøttmeis
+  //    og ikke mestersanger (2 funn), selv om mestersanger begynner med «me».
+  const aStart = erStarttreff(a.score);
+  const bStart = erStarttreff(b.score);
+  if (aStart !== bStart) {
+    return aStart ? -1 : 1;
+  }
+
+  // 9. Innenfor samme gruppe: flest funn først, altså den arten brukeren
   //    mest sannsynlig mener.
   const aFunn = funntall(a.species) ?? 0;
   const bFunn = funntall(b.species) ?? 0;

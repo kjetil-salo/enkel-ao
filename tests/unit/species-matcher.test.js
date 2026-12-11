@@ -577,6 +577,43 @@ describe('Rangering: vanlegaste fugl først på halvskrivne søk', () => {
   });
 });
 
+describe('Rangering: namn som byrjar med søket først, innanfor same sjeldanheitsgruppe', () => {
+  // Søk på «sv» gav knoppsvane før svartmeis, og «st» gav svarttrost og
+  // gråtrost øvst fordi «-trost» sluttar på «st». Den som skriv starten av
+  // eit namn, leitar etter det namnet.
+  const fuglar = [
+    { nameNob: 'svarttrost', nameNno: 'svarttrast', latinName: 'Turdus merula', antallFunn: 564336 },
+    { nameNob: 'gråtrost', nameNno: 'gråtrast', latinName: 'Turdus pilaris', antallFunn: 419925 },
+    { nameNob: 'knoppsvane', nameNno: 'knoppsvane', latinName: 'Cygnus olor', antallFunn: 316311 },
+    { nameNob: 'svartmeis', nameNno: 'svartmeis', latinName: 'Periparus ater', antallFunn: 163796 },
+    { nameNob: 'storskarv', nameNno: 'storskarv', latinName: 'Phalacrocorax carbo', antallFunn: 430542 },
+    { nameNob: 'steinskvett', nameNno: 'steinskvett', latinName: 'Oenanthe oenanthe', antallFunn: 184729 },
+    { nameNob: 'rødstrupe', nameNno: 'raudstrupe', latinName: 'Erithacus rubecula', antallFunn: 430865 },
+    { nameNob: 'ravn', nameNno: 'ramn', latinName: 'Corvus corax', antallFunn: 239777 },
+    { nameNob: 'svartsvane', nameNno: 'svartsvane', latinName: 'Cygnus atratus', antallFunn: 60 },
+  ];
+
+  it('set namn som byrjar med søket føre vanlegare artar som berre har bokstavane inne i namnet', () => {
+    const namn = searchSpecies('sv', fuglar, 'nb').map((s) => s.nameNob);
+    expect(namn.indexOf('svartmeis')).toBeLessThan(namn.indexOf('knoppsvane'));
+  });
+
+  it('let ikkje ein sjeldan art klatre over vanlege artar fordi han byrjar med søket', () => {
+    const namn = searchSpecies('sv', fuglar, 'nb').map((s) => s.nameNob);
+    expect(namn.indexOf('knoppsvane')).toBeLessThan(namn.indexOf('svartsvane'));
+  });
+
+  it('brukar ikkje etterleddet på søk under tre bokstavar', () => {
+    const namn = searchSpecies('st', fuglar, 'nb').map((s) => s.nameNob);
+    expect(namn.slice(0, 2)).toEqual(['storskarv', 'steinskvett']);
+  });
+
+  it('tel berre starten på visningsspråket, ikkje nynorskforma på bokmål', () => {
+    // «raudstrupe» byrjar med «ra», men på bokmål er det ravn ein leitar etter.
+    expect(searchSpecies('ra', fuglar, 'nb')[0].nameNob).toBe('ravn');
+  });
+});
+
 describe('Gruppe-takson (familiar, ordenar og «ub.»-takson) nedst', () => {
   // Den lokale artslista hadde berre art og underart, så «måkefamilien» og
   // «ub. grå-/sildemåke» fanst ikkje hos oss i det heile. AO tillet å
