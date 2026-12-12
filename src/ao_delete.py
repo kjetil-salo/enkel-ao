@@ -6,6 +6,7 @@ Søkeresultatene kan henge etter sletting og er derfor ikke en kvittering.
 
 import logging
 import threading
+import time
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 
@@ -18,6 +19,12 @@ from src.ao_sightings import (
 
 logger = logging.getLogger('fugleobs')
 _LAASER = tuple(threading.Lock() for _ in range(32))
+
+# AO sier selv at «et slettet funn kan forbli synlig en stund». Funnsiden svarte
+# fortsatt som før rett etter et vellykket slettekall, og ga 404 noen sekunder
+# senere (målt 12.12.2026). Én sjekk ga derfor «uavklart» for en ekte sletting.
+_BEKREFT_FORSOK = 6
+_BEKREFT_PAUSE_S = 1.5
 
 
 def er_rapportor(rad):
@@ -107,9 +114,11 @@ def slett_funn(login_token, auth_cookie, sighting_id, expected_group=None):
                         or svar.headers.get('REQUIRES_AUTH') == '1'
                         or svar.headers.get('SESSION_TIMEOUT') == '1'):
                     raise ValueError('Slettingen ble ikke bekreftet.')
-                etter = client.get(url, follow_redirects=True)
-                if _slettet(etter):
-                    return {'ok': True, 'verified': True}
+                for forsok in range(_BEKREFT_FORSOK):
+                    if forsok:
+                        time.sleep(_BEKREFT_PAUSE_S)
+                    if _slettet(client.get(url, follow_redirects=True)):
+                        return {'ok': True, 'verified': True}
     except AoSessionExpired:
         if not sendt:
             return {'ok': False, 'needsLogin': True,

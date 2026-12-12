@@ -41,6 +41,7 @@ def ao(monkeypatch):
     klient.get.side_effect = [egen_side(), slettet()]
     klient.post.return_value = svar()
     monkeypatch.setattr(ao_delete.httpx, 'Client', Mock(return_value=klient))
+    monkeypatch.setattr(ao_delete.time, 'sleep', Mock())
     return klient, rad, hent
 
 
@@ -123,12 +124,22 @@ def test_allerede_slettet_sender_ikke_nytt_post(ao):
 ])
 def test_generisk_200_404_eller_sesjonsfeil_er_ikke_bekreftet_sletting(ao, etter):
     klient, _, _ = ao
-    klient.get.side_effect = [egen_side(), etter]
+    klient.get.side_effect = [egen_side()] + [etter] * ao_delete._BEKREFT_FORSOK
     resultat = ao_delete.slett_funn('L', 'A', 42)
     assert resultat['ok'] is False
     assert resultat['uncertain'] is True
     assert 'needsLogin' not in resultat
     klient.post.assert_called_once()
+    assert klient.get.call_count == 1 + ao_delete._BEKREFT_FORSOK
+
+
+def test_sletting_som_henger_etter_hos_ao_bekreftes_ved_ny_sjekk(ao):
+    # AO: «et slettet funn kan forbli synlig en stund» (målt 12.12.2026).
+    klient, _, _ = ao
+    klient.get.side_effect = [egen_side(), svar('Fortsatt et funn'), svar('Fortsatt et funn'), slettet()]
+    assert ao_delete.slett_funn('L', 'A', 42) == {'ok': True, 'verified': True}
+    klient.post.assert_called_once()
+    assert ao_delete.time.sleep.call_count == 2
 
 
 def test_posttimeout_gjentas_aldri_automatisk(ao):
