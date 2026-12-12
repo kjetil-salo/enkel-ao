@@ -283,6 +283,8 @@ export default {
   'settings.round_time_5.desc': 'Når du registrerer i felt, får funnet klokkeslettet runda opp eller ned til næraste 5 minutt, til dømes 14:32 til 14:30. Klokkeslett du skriv inn sjølv ved etterregistrering, vert ikkje endra. Av som standard.',
   'settings.allow_unknown_count.label': 'Tillat ukjent antal',
   'settings.allow_unknown_count.desc': 'Viser ein avkryssingsboks «Ukjent antal» rett under antal-feltet, slik at antal-feltet kan stå tomt. Nyttig for gamle funn utan kjent antal, eller automatiske lyttestasjonar. Av som standard.',
+  'settings.taksonomisk.label': 'Sorter artar taksonomisk',
+  'settings.taksonomisk.desc': 'Artane i lista over registrerte funn blir sorterte i systematisk rekkjefølgje, slik som i Artsobservasjoner og fuglebøkene, i staden for alfabetisk. Av som standard.',
   'settings.ao_login.heading': 'AO-innlogging',
   'settings.ao_login.desc1': 'Logg inn med Artsobservasjoner-kontoen din for å publisera funn direkte frå appen. Brukarnamn og passord vert berre sende vidare til Artsobservasjoner.no — dei vert <strong>aldri</strong> lagra på serveren, berre lokalt i nettlesaren din så du slepp å logga inn kvar gong. Du vel sjølv: lagra passordet for direkte publisering, eller lat det stå tomt og bruk «Kopier &amp; opne AO-import» i staden. Du kan tøma felta kva tid som helst.',
   'settings.ao_login.desc2': 'Har du ikkje AO-brukar? <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener" style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>',

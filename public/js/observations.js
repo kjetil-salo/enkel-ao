@@ -2,12 +2,13 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.76.12';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.77.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.76.12';
+import { t } from './i18n.js?v=v1.77.0';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.76.12';
+import { openEditModal } from './edit-modal.js?v=v1.77.0';
+import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.77.0';
 
 /**
  * Render observasjoner i tabellvisning
@@ -51,9 +52,22 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
     groups[idx].items.push(obs);
   });
   
-  // Sorter obs alfabetisk på art innenfor hver gruppe
+  // Sorter obs på art innenfor hver gruppe: alfabetisk, eller taksonomisk
+  // hvis brukeren har valgt det i Innstillinger. Artslista lastes første
+  // gang; til den er klar tegnes lista alfabetisk, og så på nytt.
+  const taksonomisk = loadTaksonomiskSortering();
+  if (taksonomisk && !erIndeksLastet()) {
+    lastTaksonomiskIndeks().then(() => {
+      if (erIndeksLastet()) renderObservations(observations, obsListEl, buttons, saveState);
+    });
+  }
   groups.forEach(group => {
     group.items.sort((a, b) => {
+      if (taksonomisk) {
+        const ap = taksonomiskPlass(a.species);
+        const bp = taksonomiskPlass(b.species);
+        if (ap !== bp) return ap < bp ? -1 : 1;
+      }
       const an = (a.species && a.species.taxonName) ? a.species.taxonName.toLowerCase() : '';
       const bn = (b.species && b.species.taxonName) ? b.species.taxonName.toLowerCase() : '';
       return an.localeCompare(bn, 'nb');
