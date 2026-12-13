@@ -14,8 +14,6 @@ services:
       # Kartet svarer fra den lokale fuglebasen i stedet for AO3 (lokalitetsuttrekket 2026-11)
       - KART_FRA_LOKAL_DB=1
       - LOG_DIR=/data/logs
-      # Talens lokasjonsvalg logges som [TALE-DIAG] (navn på private lokaliteter, derfor bare staging)
-      - TALE_DIAGNOSE=1
     volumes:
       - ./data:/data
     logging:

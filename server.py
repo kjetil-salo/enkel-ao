@@ -226,14 +226,11 @@ _arbeidsliste_skrive_hits = {}
 _tale_hits = {}
 TALE_MAX_PER_WINDOW = 60
 TALE_WINDOW_SEC = 600
-# Diagnose av lokasjonsvalget i talen (TALE_DIAGNOSE=1, bare staging), se /api/tale-diagnose
-_tale_diag_hits = {}
-TALE_DIAGNOSE_MAX_BYTES = 8000
 
 # Alle rate-limit-bøttene over, kun for den periodiske oppryddingen i _rate_ok:
 # uten den vokser hver dict med én nøkkel per unike IP noen gang sett, for alltid.
 _ALLE_RATE_HITS = (
-    _tale_hits, _tale_diag_hits,
+    _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
     _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
@@ -493,10 +490,6 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/tale-kommando':
             self._handle_tale_kommando_post()
-            return
-
-        if parsed.path == '/api/tale-diagnose':
-            self._handle_tale_diagnose_post()
             return
 
         if parsed.path == '/api/log-export':
@@ -2249,32 +2242,7 @@ class Handler(SimpleHTTPRequestHandler):
         logger.info(f"Talekommando ({modeller}; lyd {len(lyd) // 1024} KB"
                     f"{f', {lydsek} s' if lydsek is not None else ''}): "
                     f"{[k.get('type') for k in svar['kommandoer']]}{ukjent}")
-        if os.environ.get('TALE_DIAGNOSE') == '1':
-            svar['diagnose'] = True
         self._send_json({'ok': True, **svar})
-
-    def _handle_tale_diagnose_post(self):
-        """Hvorfor valgte talen akkurat den lokaliteten? Klienten sender tall og de nærmeste
-        lokalitetene (navn, id, avstand — aldri koordinater eller hva som ble sagt), bare når
-        tale-svaret sa `diagnose: true`. Skrives til loggen som `[TALE-DIAG]`.
-
-        Av uten TALE_DIAGNOSE=1: inneholder navn på private lokaliteter, så bare for staging.
-        """
-        if os.environ.get('TALE_DIAGNOSE') != '1':
-            self._send_json({'ok': False})
-            return
-        if not _rate_ok(_tale_diag_hits, self._client_ip(), TALE_MAX_PER_WINDOW, TALE_WINDOW_SEC):
-            self._send_json({'ok': False}, status=429)
-            return
-        try:
-            content_length = int(self.headers.get('Content-Length', 0))
-            data = json.loads(self.rfile.read(content_length).decode('utf-8'))
-            tekst = json.dumps(data, ensure_ascii=False)[:TALE_DIAGNOSE_MAX_BYTES]
-        except (ValueError, TypeError):
-            self._send_json({'ok': False}, status=400)
-            return
-        logger.info(f"[TALE-DIAG] {tekst}")
-        self._send_json({'ok': True})
 
     def _handle_ao_create_site_post(self):
         """Håndter opprettelse av ny AO-lokasjon."""

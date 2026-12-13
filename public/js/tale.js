@@ -16,10 +16,8 @@
  */
 
 import { searchOfflineSpecies } from './species_offline.js';
-import {
-  fetchAoSites, ensureAoPrivateSites, hasActiveAoLogin, hasFreshPrivateSitesCache, getCachedPrivateSites,
-} from './api.js';
-import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites } from './location.js';
+import { fetchAoSites, ensureAoPrivateSites, hasActiveAoLogin } from './api.js';
+import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
 
 const MAKS_SEK = 12;
@@ -137,11 +135,11 @@ export function radiusTekst(m) {
 /** Lokalitetene innen `radius` rundt et ferskt GPS-punkt. Kastes aldri. */
 async function hentNaerLokaliteter(fallbackPosisjon, radius) {
   try {
-    const [pos] = await Promise.all([hentGps(fallbackPosisjon), egnePrivate()]);
-    if (!pos) return { posisjon: null, sites: [], radius };
+    const [pos, privatMangler] = await Promise.all([hentGps(fallbackPosisjon), egnePrivateMangler()]);
+    if (!pos) return { posisjon: null, sites: [], radius, privatMangler };
     const sites = mergeAoSitesWithPrivateCache(
       await fetchAoSites(pos.lat, pos.lon, radius), pos, radius);
-    return { posisjon: pos, sites, radius };
+    return { posisjon: pos, sites, radius, privatMangler };
   } catch (e) {
     console.warn('[TALE] Fant ikke lokaliteter i nærheten', e);
     return { posisjon: null, sites: [], radius };
@@ -175,7 +173,7 @@ function hentGps(fallback) {
     if (!navigator.geolocation) { resolve(fallback || null); return; }
     navigator.geolocation.getCurrentPosition(
       p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => resolve(fallback ? { ...fallback, fraFallback: true } : null),
+      () => resolve(fallback || null),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
     );
   });
@@ -197,101 +195,25 @@ export function naermesteLokalitet(posisjon, sites) {
 // får merket dem som egne. Er cachen gått ut og AO-sesjonen avvist, filtreres de
 // bort som «andres private», og «nærmeste» hopper over huset man står ved
 // (Hylkjesvingen 49 → Hylkjebukta, feltfunn 13.12.2026). Fornyes før oppslaget.
-async function egnePrivate() {
-  try { return await ensureAoPrivateSites(); } catch { return 'feil'; }
+// Svarer true når listen mangler selv om brukeren har en innlogging lagret, typisk
+// fordi AO avviser det lagrede passordet. Da skal resultatet si fra om det, ikke
+// stille velge en offentlig lokalitet lenger unna.
+async function egnePrivateMangler() {
+  if (!hasActiveAoLogin()) return false;
+  try { return (await ensureAoPrivateSites()) !== true; } catch { return true; }
 }
 
-// Diagnose (bare når serveren har TALE_DIAGNOSE=1): hvorfor ble akkurat den
-// lokaliteten valgt? Tall og de nærmeste lokalitetene med navn, id og avstand —
-// aldri koordinater. Sendes til /api/tale-diagnose og havner i serverloggen.
-function privatCacheInfo() {
-  try {
-    const item = JSON.parse(localStorage.getItem('ao_private_sites') || 'null');
-    if (!item) return { finnes: false };
-    return {
-      finnes: true,
-      alderMin: Math.round((Date.now() - item.ts) / 60000),
-      antall: Array.isArray(item.sites) ? item.sites.length : null,
-      ufullstendig: !!item.ufullstendig,
-      fraAo3: Array.isArray(item.sites) ? item.sites.filter(x => x?.fraAo3).length : null,
-      harKonto: !!item.konto,
-    };
-  } catch (e) {
-    return { feil: String(e) };
-  }
-}
+export const PRIVAT_ADVARSEL = '⚠️ Fikk ikke hentet dine private lokaliteter fra AO — logg inn på nytt i Innstillinger';
 
-function diagSite(s, pos, egne) {
-  const d = haversine(pos.lat, pos.lon, parseFloat(s.lat), parseFloat(s.lon));
-  return {
-    id: s.id, navn: s.name, m: Math.round(d), privat: isPrivateSite(s),
-    mine: !!s.isMine, iCache: egne.has(s.id), fraAo3: !!s.fraAo3,
-  };
-}
-
-function naermesteDiag(pos, sites, egne, n = 6) {
-  return (sites || [])
-    .filter(s => s.name && !isNaN(parseFloat(s.lat)) && !isNaN(parseFloat(s.lon)))
-    .map(s => diagSite(s, pos, egne))
-    .sort((a, b) => a.m - b.m)
-    .slice(0, n);
-}
-
-function nyDiag(privatSvar, pos) {
-  return {
-    login: hasActiveAoLogin(),
-    brukernavnSatt: !!localStorage.getItem('ao_username'),
-    privatSvar,
-    fersk: hasFreshPrivateSitesCache(),
-    cache: privatCacheInfo(),
-    egneICache: getCachedPrivateSites().length,
-    visAndresPrivate: shouldShowOthersPrivateSites(),
-    gps: pos ? { noyaktighet: Math.round(pos.accuracy ?? -1), fraFallback: !!pos.fraFallback } : null,
-    runder: [],
-  };
-}
-
-function sendDiag(diag) {
-  try {
-    fetch('/api/tale-diagnose', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(diag),
-      keepalive: true,
-    }).catch(() => {});
-  } catch { /* diagnose skal aldri felle talen */ }
-}
-
-async function finnNaermeste(fallbackPosisjon, diagnose = false) {
-  const [pos, privatSvar] = await Promise.all([hentGps(fallbackPosisjon), egnePrivate()]);
-  const diag = diagnose ? { type: 'naermeste', ...nyDiag(privatSvar, pos) } : null;
-  if (!pos) {
-    if (diag) sendDiag({ ...diag, resultat: 'ingen posisjon' });
-    return { feil: 'Fant ikke GPS-posisjon' };
-  }
-  const egne = new Set(getCachedPrivateSites().map(x => x.id));
+async function finnNaermeste(fallbackPosisjon) {
+  const [pos, privatMangler] = await Promise.all([hentGps(fallbackPosisjon), egnePrivateMangler()]);
+  if (!pos) return { feil: 'Fant ikke GPS-posisjon' };
   // Først tett rundt, så videre ut hvis det er tomt
   for (const radius of [1000, 3000]) {
-    const ra = await fetchAoSites(pos.lat, pos.lon, radius);
-    const sites = mergeAoSitesWithPrivateCache(ra, pos, radius);
+    const sites = mergeAoSitesWithPrivateCache(await fetchAoSites(pos.lat, pos.lon, radius), pos, radius);
     const beste = naermesteLokalitet(pos, sites);
-    if (diag) {
-      diag.runder.push({
-        radius,
-        ra: Array.isArray(ra) ? ra.length : String(ra),
-        raPrivate: (ra || []).filter(isPrivateSite).length,
-        raMine: (ra || []).filter(x => x.isMine).length,
-        flettet: sites.length,
-        naermesteRa: naermesteDiag(pos, ra, egne),
-        naermesteFlettet: naermesteDiag(pos, sites, egne, 3),
-      });
-    }
-    if (beste) {
-      if (diag) sendDiag({ ...diag, valgt: diagSite(beste.site, pos, egne) });
-      return { ...beste, posisjon: pos };
-    }
+    if (beste) return { ...beste, posisjon: pos, privatMangler };
   }
-  if (diag) sendDiag({ ...diag, resultat: 'ingen innen 3 km' });
   return { feil: 'Ingen lokaliteter innen 3 km' };
 }
 
@@ -538,10 +460,10 @@ export function initTale(ctx) {
       let feil = false;
       endringer = { nye: [], okt: [] };
       forslag = data.forslag || {};
-      diagnose = !!data.diagnose;
       for (const k of data.kommandoer) {
         const res = await utfor(k);
         meldinger.push(res.tekst);
+        if (res.advarsel && !meldinger.includes(PRIVAT_ADVARSEL)) meldinger.push(PRIVAT_ADVARSEL);
         if (!res.feil) continue;
         feil = true;
         // En ukjent art skal ikke ta med seg resten av setningen. Bare når lokasjonen
@@ -566,8 +488,6 @@ export function initTale(ctx) {
   let endringer = null;
   // Serverens «mente du …» for artsnavn som ikke står i lista
   let forslag = {};
-  // Serveren ber om diagnose av lokasjonsvalget (TALE_DIAGNOSE=1, staging)
-  let diagnose = false;
   const ukjentArt = (navn) => {
     const mente = forslag[navn];
     const hint = mente && mente.length ? ` — mente du ${mente.join(', ')}?` : '';
@@ -596,11 +516,11 @@ export function initTale(ctx) {
 
   async function utfor(k) {
     if (k.type === 'lokasjon' && k.naermeste) {
-      const res = await finnNaermeste(ctx.state.currentPosition, diagnose);
+      const res = await finnNaermeste(ctx.state.currentPosition);
       if (res.feil) return { feil: true, stopp: true, tekst: `❌ ${res.feil}` };
       ctx.state.currentPosition = res.posisjon;
       ctx.settLokalitet(res.site.name, res.site.id ?? null);
-      return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)` };
+      return { tekst: `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)`, advarsel: res.privatMangler };
     }
     if (k.type === 'lokasjon') {
       const navn = (k.navn || '').trim();
@@ -611,11 +531,11 @@ export function initTale(ctx) {
       const lok = await finnLokalitet(navn, naer);
       if (!lok) {
         const hvor = naer.posisjon ? ` innen ${radiusTekst(naer.radius)}` : '';
-        return { feil: true, stopp: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}` };
+        return { feil: true, stopp: true, tekst: `❌ Fant ingen lokasjon «${navn}»${hvor}`, advarsel: naer.privatMangler };
       }
       ctx.settLokalitet(lok.navn, lok.id);
       const unna = Number.isFinite(lok.avstand) ? ` (${Math.round(lok.avstand)} m unna)` : '';
-      return { tekst: `📍 ${lok.navn}${unna}` };
+      return { tekst: `📍 ${lok.navn}${unna}`, advarsel: naer.privatMangler };
     }
     if (k.type === 'art') {
       const sted = (ctx.state.currentPlaceName || '').trim();

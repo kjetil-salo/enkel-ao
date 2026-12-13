@@ -2,13 +2,13 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.77.5';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.77.6';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.77.5';
+import { t } from './i18n.js?v=v1.77.6';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.77.5';
-import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.77.5';
+import { openEditModal } from './edit-modal.js?v=v1.77.6';
+import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.77.6';
 
 /**
  * Render observasjoner i tabellvisning
