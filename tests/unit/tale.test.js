@@ -1,8 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../../public/js/species_offline.js', () => ({ searchOfflineSpecies: vi.fn() }));
-vi.mock('../../public/js/api.js', () => ({ fetchAoSites: vi.fn(), ensureAoPrivateSites: vi.fn() }));
-vi.mock('../../public/js/location.js', () => ({ mergeAoSitesWithPrivateCache: (s) => s }));
+vi.mock('../../public/js/api.js', () => ({
+  fetchAoSites: vi.fn(), ensureAoPrivateSites: vi.fn(), hasActiveAoLogin: vi.fn(),
+  hasFreshPrivateSitesCache: vi.fn(), getCachedPrivateSites: vi.fn(() => []),
+}));
+vi.mock('../../public/js/location.js', () => ({
+  mergeAoSitesWithPrivateCache: (s) => s, isPrivateSite: () => false, shouldShowOthersPrivateSites: () => false,
+}));
 
 const { velgLokalitet, velgAktivitet, naermesteLokalitet, finnObsAaOke, matchNaerLokalitet, radiusTekst } = await import('../../public/js/tale.js');
 

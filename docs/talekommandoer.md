@@ -132,6 +132,13 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   Ved bytte: `docker compose -f docker-compose.pi.yml up -d --no-build --force-recreate` (og
   tilsvarende med `docker-compose.staging.yml`), fordi en `restart` ikke leser `.env` på nytt. Uten den svarer endepunktet «Tale er ikke satt opp på denne serveren».
 - Ikke offline: krever nett til både vår server og Gemini.
+- **Diagnose av lokasjonsvalget** (`TALE_DIAGNOSE=1`, satt kun i `docker-compose.staging.yml`):
+  tale-svaret får `diagnose: true`, og klienten sender da for hver «nærmeste» innlogging,
+  status for cachen over egne private lokaliteter, GPS-nøyaktighet og de nærmeste lokalitetene
+  før og etter flettingen (navn, id, avstand, privat/egen) til `/api/tale-diagnose`. Linjene står
+  som `[TALE-DIAG]` i `/data/logs/fugleobs.log`. Aldri koordinater eller hva som ble sagt, men
+  navn på private lokaliteter — derfor ikke i prod. Lagt inn for Hylkjesvingen 49 → Hylkjebukta
+  (13.12.2026)
 
 ## Ikke bygget ennå
 
