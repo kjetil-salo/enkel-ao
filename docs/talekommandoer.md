@@ -67,14 +67,17 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 
 - **`public/js/tale.js`** — knapp, opptak (`MediaRecorder`, maks 12 s, trykk igjen for å
   stoppe), en stor nedtelling midt på skjermen mens opptaket går (kakediagram 0–360°,
-  sekunder igjen i midten, trykk på den stopper — v1.76.2), kall til serveren og utføring av kommandoene.
+  sekunder igjen i midten, trykk på den stopper — v1.76.2; grønn til 70 %, gul til 90 %,
+  rød siste 10 % via `--tale-farge` — v1.77.2), kall til serveren og utføring av kommandoene.
   All tilbakemelding («Tolker …», feil og resultatet) går i appens vanlige
   registreringsvindu (`showToast`, gitt inn som `ctx.visToast`), ikke i et eget vindu
   (v1.76.5 — før fikk man både talens boble og registreringsbekreftelsen). Artene
   registreres med `commitObservation(..., {stille: true})`, som hopper over bekreftelsen
   per art. Resultatet er «Hørte: «…»» og én linje per kommando, står 5 s + 1,5 s per linje
   (maks 20 s), og «Angre» tar tilbake alt opptaket registrerte: nye rader fjernes og
-  økte antall settes tilbake (ikke et lokasjonsbytte, og aldri noe som er sendt). Ble det
+  økte antall settes tilbake (ikke et lokasjonsbytte, og aldri noe som er sendt). OK lukker
+  vinduet med en gang, og en loddrett stolpe krymper til det forsvinner (`showToast`-valgene
+  `okKnapp`/`nedtelling`, bare brukt av talen — v1.77.2). Ble det
   registrert en art, tømmes artsfeltet til slutt via `input`-hendelsen, så skjemaet
   nullstilles som når man sletter teksten selv (v1.76.4). Rene funksjoner
   (`velgLokalitet`, `velgAktivitet`, `naermesteLokalitet`, `finnObsAaOke`) er dekket av

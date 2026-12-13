@@ -317,6 +317,8 @@ export function initTale(ctx) {
       borderColor: feil ? FEILFARGE : 'var(--color-success)',
       duration: Math.min(20000, (feil ? 7000 : 5000) + 1500 * linjer.length),
       onUndo: angre || undefined,
+      okKnapp: true,
+      nedtelling: true,
     });
   }
 
@@ -332,7 +334,8 @@ export function initTale(ctx) {
   }
 
   // Stor nedtelling midt på skjermen mens opptaket går: kakediagrammet fylles fra
-  // 0 til 360 grader over MAKS_SEK, så man ser hvor mye tid som er igjen. Trykk på
+  // 0 til 360 grader over MAKS_SEK, så man ser hvor mye tid som er igjen. Grønt de
+  // første 70 %, gult til 90 %, rødt de siste 10 % (--tale-farge). Trykk på
   // den stopper opptaket — et stort mål er lettere å treffe i felt enn knappen.
   let nedtelling = null;
   let nedtellingRaf = 0;
@@ -354,6 +357,8 @@ export function initTale(ctx) {
     const tegn = () => {
       const brukt = Math.min(1, (performance.now() - start) / (MAKS_SEK * 1000));
       nedtelling.style.setProperty('--tale-vinkel', `${brukt * 360}deg`);
+      const farge = brukt < 0.7 ? 'var(--color-success)' : brukt < 0.9 ? 'var(--color-warning)' : 'var(--color-error)';
+      nedtelling.style.setProperty('--tale-farge', farge);
       tall.textContent = String(Math.max(0, Math.ceil(MAKS_SEK * (1 - brukt))));
       if (brukt < 1) nedtellingRaf = requestAnimationFrame(tegn);
     };

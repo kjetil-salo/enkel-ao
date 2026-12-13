@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.77.1';
+import { t } from './i18n.js?v=v1.77.2';
 
 /**
  * Flash en knapp med suksessmelding
@@ -36,9 +36,14 @@ export const MODE_SPLASH_DURATION_MS = DEFAULT_TOAST_DURATION_MS * 2; // 3000 ms
  *   (`msg` kan også være en DOM-node med ferdig oppbygd innhold)
  * @param {boolean} options.raw - Vis meldingen uten automatisk "registrert"-suffix
  * @param {string} options.borderColor - Overstyr rammefargen (f.eks. advarsel)
+ * @param {boolean} options.okKnapp - Vis en OK-knapp som lukker toasten med én gang
+ * @param {boolean} options.nedtelling - Vis en loddrett stolpe som krymper til toasten forsvinner
  */
 export function showToast(msg, options = {}) {
-  const { onUndo, duration = DEFAULT_TOAST_DURATION_MS, raw = false, borderColor = null } = options;
+  const {
+    onUndo, duration = DEFAULT_TOAST_DURATION_MS, raw = false, borderColor = null,
+    okKnapp = false, nedtelling = false,
+  } = options;
 
   // Lyst tema snur fargene i både toast og Angre-knapp. Leses ved hvert kall,
   // siden toast-elementet gjenbrukes på tvers av temabytte.
@@ -80,11 +85,11 @@ export function showToast(msg, options = {}) {
   toast.style.background = lysttema ? 'rgba(255,255,255,0.97)' : 'rgba(34,34,34,0.97)';
   toast.style.color = lysttema ? '#1a1a1a' : '#fff';
   toast.style.boxSizing = 'border-box';
-  toast.style.width = onUndo ? 'max-content' : '';
+  toast.style.width = (onUndo || okKnapp) ? 'max-content' : '';
   toast.style.maxWidth = 'calc(100vw - 24px)';
   toast.setAttribute('role', 'status');
   toast.style.visibility = 'visible';
-  toast.style.zIndex = onUndo ? '10001' : '9999';
+  toast.style.zIndex = (onUndo || okKnapp) ? '10001' : '9999';
 
   // Clear existing content
   toast.innerHTML = '';
@@ -112,13 +117,49 @@ export function showToast(msg, options = {}) {
   if (borderColor) toast.style.borderColor = borderColor;
   toast.appendChild(textSpan);
 
+  // Lukker toasten med én gang (Angre og OK)
+  const lukkNa = () => {
+    clearTimeout(timers.hide);
+    clearTimeout(timers.border);
+    ++timers.generation;
+    toast.querySelectorAll('button').forEach(b => {
+      b.disabled = true;
+      b.style.pointerEvents = 'none';
+    });
+    toast.style.opacity = '0';
+    toast.style.visibility = 'hidden';
+    toast.style.transform = 'translate(-50%, -50%) scale(0.95)';
+  };
+
+  const knappBg = lysttema ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.2)';
+  const knappStil = `
+      background: ${knappBg};
+      border: 1px solid ${lysttema ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.3)'};
+      color: ${lysttema ? '#1a1a1a' : '#fff'};
+      padding: 8px 12px;
+      min-height: 44px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9em;
+      font-weight: 600;
+      transition: all 0.15s;
+      pointer-events: auto;
+    `;
+  // Knappene står under hverandre når begge finnes, så teksten beholder bredden
+  const knapper = (onUndo && okKnapp) ? document.createElement('div') : toast;
+  if (knapper !== toast) {
+    knapper.style.cssText = 'display:flex;flex-direction:column;gap:8px;flex-shrink:0;';
+    toast.appendChild(knapper);
+  }
+
   // Legg til undo-knapp hvis onUndo er gitt
   let undoBtn = null;
   if (onUndo) {
     undoBtn = document.createElement('button');
     undoBtn.textContent = t('ui.toast.undo');
     undoBtn.type = 'button';
-    const undoBg = lysttema ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.2)';
+    const undoBg = knappBg;
     const undoBgAktiv = lysttema ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.3)';
     undoBtn.style.cssText = `
       background: ${undoBg};
@@ -143,18 +184,42 @@ export function showToast(msg, options = {}) {
     undoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (generation !== timers.generation || undoBtn.disabled) return;
-      clearTimeout(timers.hide);
-      clearTimeout(timers.border);
-      ++timers.generation;
-      undoBtn.disabled = true;
-      undoBtn.style.pointerEvents = 'none';
-      toast.style.opacity = '0';
-      toast.style.visibility = 'hidden';
-      toast.style.transform = 'translate(-50%, -50%) scale(0.95)';
+      lukkNa();
       // Callbacken kan selv vise en ny toast, f.eks. ved lagringsfeil.
       onUndo();
     });
-    toast.appendChild(undoBtn);
+    knapper.appendChild(undoBtn);
+  }
+
+  if (okKnapp) {
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.textContent = 'OK';
+    okBtn.style.cssText = knappStil;
+    okBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (generation !== timers.generation || okBtn.disabled) return;
+      lukkNa();
+    });
+    knapper.appendChild(okBtn);
+  }
+
+  // Loddrett stolpe som krymper nedover i takt med tida som er igjen
+  if (nedtelling) {
+    const spor = document.createElement('div');
+    spor.setAttribute('aria-hidden', 'true');
+    spor.style.cssText = `align-self: stretch; width: 6px; flex-shrink: 0; border-radius: 3px;
+      display: flex; align-items: flex-end;
+      background: ${lysttema ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.18)'};`;
+    const stolpe = document.createElement('div');
+    stolpe.style.cssText = `width: 100%; height: 100%; border-radius: 3px;
+      background: ${borderColor || '#3b82f6'}; transition: height ${duration}ms linear;`;
+    spor.appendChild(stolpe);
+    toast.appendChild(spor);
+    // To rammer: først må 100 % tegnes, ellers starter ikke overgangen
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (generation === timers.generation) stolpe.style.height = '0%';
+    }));
   }
 
   // Plasser toasten midt i synlig viewport (over skjermtastatur)
