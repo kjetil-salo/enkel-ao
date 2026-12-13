@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.77.6';
+import { t } from './i18n.js?v=v1.77.7';
 
 /**
  * Flash en knapp med suksessmelding
@@ -86,6 +86,11 @@ export function showToast(msg, options = {}) {
   toast.style.color = lysttema ? '#1a1a1a' : '#fff';
   toast.style.boxSizing = 'border-box';
   toast.style.width = (onUndo || okKnapp) ? 'max-content' : '';
+  // Med OK-knapp (talen) står knappene i en rad UNDER teksten, så teksten får hele
+  // bredden. Toasten gjenbrukes, så retningen settes tilbake for alle andre kall.
+  toast.style.flexDirection = okKnapp ? 'column' : '';
+  toast.style.alignItems = okKnapp ? 'stretch' : 'center';
+  toast.style.gap = okKnapp ? '12px' : '16px';
   toast.style.maxWidth = 'calc(100vw - 24px)';
   toast.setAttribute('role', 'status');
   toast.style.visibility = 'visible';
@@ -146,10 +151,10 @@ export function showToast(msg, options = {}) {
       transition: all 0.15s;
       pointer-events: auto;
     `;
-  // Knappene står under hverandre når begge finnes, så teksten beholder bredden
-  const knapper = (onUndo && okKnapp) ? document.createElement('div') : toast;
+  // Med OK-knapp: én vannrett rad under teksten, knappene deler bredden likt
+  const knapper = okKnapp ? document.createElement('div') : toast;
   if (knapper !== toast) {
-    knapper.style.cssText = 'display:flex;flex-direction:column;gap:8px;flex-shrink:0;';
+    knapper.style.cssText = 'display:flex;flex-direction:row;gap:10px;';
     toast.appendChild(knapper);
   }
 
@@ -188,6 +193,7 @@ export function showToast(msg, options = {}) {
       // Callbacken kan selv vise en ny toast, f.eks. ved lagringsfeil.
       onUndo();
     });
+    if (okKnapp) undoBtn.style.flex = '1';
     knapper.appendChild(undoBtn);
   }
 
@@ -201,6 +207,7 @@ export function showToast(msg, options = {}) {
       if (generation !== timers.generation || okBtn.disabled) return;
       lukkNa();
     });
+    okBtn.style.flex = '1';
     knapper.appendChild(okBtn);
   }
 
