@@ -46,20 +46,32 @@ describe('naermesteLokalitet', () => {
 
 describe('finnObsAaOke', () => {
   const g = (placeName, activity, count, sentTs) => ({ species: { taxonName: 'gråmåke' }, placeName, activity, count, sentTs });
-  it('én rad på stedet → den økes', () => {
-    const obs = [g('Nordnes', 'Stasjonær', 1), g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2, 123)];
-    expect(finnObsAaOke(obs, 'Gråmåke', 'solheimsviken').obs.count).toBe(4);
+  it('samme art og aktivitet på stedet → den raden økes', () => {
+    const obs = [g('Nordnes', 'Næringssøkende', 1), g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2)];
+    expect(finnObsAaOke(obs, 'Gråmåke', 'solheimsviken', 'Næringssøkende').obs.count).toBe(4);
   });
-  it('to rader med ulik aktivitet uten aktivitet sagt → tvetydig', () => {
-    const obs = [g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2)];
-    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken').tvetydig).toEqual(['Næringssøkende', 'Overflygende']);
+  it('ingen aktivitet sagt øker ikke en rad med aktivitet', () => {
+    const obs = [g('Solheimsviken', 'Næringssøkende', 4)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken').ingen).toBe(true);
   });
-  it('to rader, aktivitet sagt → riktig rad', () => {
-    const obs = [g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', 'Overflygende', 2)];
-    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken', 'overflygende').obs.count).toBe(2);
+  it('ingen aktivitet sagt øker raden uten aktivitet', () => {
+    const obs = [g('Solheimsviken', 'Næringssøkende', 4), g('Solheimsviken', '', 2)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken').obs.count).toBe(2);
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken', '').obs.count).toBe(2);
   });
-  it('ingen rad → ingen', () => {
-    expect(finnObsAaOke([g('Nordnes', '', 1)], 'gråmåke', 'Solheimsviken').ingen).toBe(true);
+  it('«Ikke oppgitt» som tekst regnes som uten aktivitet', () => {
+    expect(finnObsAaOke([g('Solheimsviken', 'Ikke oppgitt', 3)], 'gråmåke', 'Solheimsviken').obs.count).toBe(3);
+  });
+  it('aktiviteten må stemme helt, ikke bare begynne likt', () => {
+    const obs = [g('Solheimsviken', 'Næringssøkende', 4)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken', 'Næring').ingen).toBe(true);
+  });
+  it('sendte rader økes aldri', () => {
+    expect(finnObsAaOke([g('Solheimsviken', 'Overflygende', 2, 123)], 'gråmåke', 'Solheimsviken', 'Overflygende').ingen).toBe(true);
+  });
+  it('samme kombinasjon flere ganger → den nyeste (først i lista)', () => {
+    const obs = [g('Solheimsviken', 'Overflygende', 5), g('Solheimsviken', 'Overflygende', 2)];
+    expect(finnObsAaOke(obs, 'gråmåke', 'Solheimsviken', 'Overflygende').obs.count).toBe(5);
   });
 });
 

@@ -56,12 +56,18 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   «vanlige» (topp 150, `ANTALL_VANLIGE`, ned til ~40 000 funn) og «sjeldne». Instruksen
   sier at modellen skal velge den vanligste ved tvil mellom navn som ligner i lyd, og en
   sjelden art bare når navnet er tydelig sagt. Alle arter står fortsatt i lista.
-- **«Legg til» gjetter aldri** (`finnObsAaOke()` i `tale.js`). Kandidater er usendte rader
-  (`!sentTs`) med arten på gjeldende lokasjon:
-  - sagt aktivitet → bare rader med den aktiviteten
-  - nøyaktig én kandidat → antallet økes
-  - ingen → det registreres en ny rad («(ny rad)» i boblen)
-  - flere → ingenting skjer, boblen ber brukeren si aktiviteten
+- **Artsnavn som begynner med et tallord** (tretåspett, trekryper, topp-artene,
+  enkeltbekkasin) har egen regel og egne eksempler i instruksen. «Tretåspett en
+  næringssøkende» ble ellers «tre tårnseiler» pluss «en tårnseiler næringssøkende» (13.12.2026):
+  «tre» ble tatt som antall, og tretåspett (nr. 198, utenfor de 150 vanlige) tapte for tårnseiler.
+- **«Legg til» øker bare når kombinasjonen art + aktivitet finnes fra før** (`finnObsAaOke()`
+  i `tale.js`). Kandidater er usendte rader (`!sentTs`) på gjeldende lokasjon:
+  - ingen aktivitet sagt betyr «Ikke oppgitt»: «legg til 2 gråmåker» øker bare en gråmåkerad
+    uten aktivitet, aldri «gråmåke næringssøkende»
+  - aktiviteten slås opp som når arten registreres (`velgAktivitet`), og må deretter stemme
+    eksakt med radens — ukjent aktivitet blir «Ikke oppgitt»
+  - finnes kombinasjonen → antallet økes (den nyeste raden hvis den står flere ganger)
+  - finnes den ikke → det registreres en ny rad («(ny rad)» i boblen). Appen spør aldri
 
 ## Arkitektur
 

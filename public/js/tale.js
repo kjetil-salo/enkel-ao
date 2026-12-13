@@ -19,6 +19,7 @@ import { searchOfflineSpecies } from './species_offline.js';
 import { fetchAoSites, ensureAoPrivateSites, hasActiveAoLogin } from './api.js';
 import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
+import { activityBokmalName } from './storage.js?v=v1.77.8';
 
 const MAKS_SEK = 12;
 // Lokasjon på navn bruker samme radius som «Hent lokasjoner» (slideren, 500 m–3 km),
@@ -217,30 +218,33 @@ async function finnNaermeste(fallbackPosisjon) {
   return { feil: 'Ingen lokaliteter innen 3 km' };
 }
 
-function sammeAktivitet(lagret, talt) {
-  const a = normaliser(lagret), b = normaliser(talt);
-  return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a));
+/** «Ikke oppgitt» lagres som tom streng, men eldre rader kan ha teksten. */
+function aktivitetsnokkel(a) {
+  const n = normaliser(a);
+  return n === 'ikke oppgitt' || n === 'ikkje oppgitt' ? '' : n;
 }
 
 /**
  * Ren funksjon: hvilken rad skal «legg til N art [aktivitet]» øke?
  *
- * Kandidater er usendte rader med arten på gjeldende lokalitet. Appen gjetter aldri:
- * - sagt aktivitet → kun rader med den aktiviteten
- * - nøyaktig én kandidat → { obs }
+ * «Legg til» øker antallet bare når kombinasjonen art + aktivitet finnes fra før,
+ * usendt, på gjeldende lokalitet. Ingen aktivitet sagt betyr «Ikke oppgitt» — da
+ * økes bare en rad uten aktivitet, aldri «gråmåke næringssøkende».
+ * - treff → { obs } (nyeste rad hvis samme kombinasjon står flere ganger)
  * - ingen → { ingen: true } (kalleren registrerer en ny rad)
- * - flere → { tvetydig: [aktiviteter] } (kalleren ber brukeren si aktiviteten)
+ *
+ * @param {string} aktivitet kanonisk aktivitetsnavn, '' / null = ikke oppgitt
  */
 export function finnObsAaOke(observasjoner, taxonName, sted, aktivitet = null) {
   const art = normaliser(taxonName);
   const s = normaliser(sted);
-  let kandidater = (observasjoner || []).filter(o => !o.sentTs
+  const akt = aktivitetsnokkel(aktivitet);
+  // Lista er nyeste først (observation-commit.js: unshift)
+  const obs = (observasjoner || []).find(o => !o.sentTs
     && normaliser(o.species?.taxonName) === art
-    && normaliser(o.placeName) === s);
-  if (aktivitet) kandidater = kandidater.filter(o => sammeAktivitet(o.activity, aktivitet));
-  if (kandidater.length === 1) return { obs: kandidater[0] };
-  if (kandidater.length === 0) return { ingen: true };
-  return { tvetydig: kandidater.map(o => o.activity || 'ikke oppgitt') };
+    && normaliser(o.placeName) === s
+    && aktivitetsnokkel(o.activity) === akt);
+  return obs ? { obs } : { ingen: true };
 }
 
 async function finnArt(navn) {
@@ -578,13 +582,13 @@ export function initTale(ctx) {
       const art = await finnArt(k.art);
       if (!art) return ukjentArt(k.art);
       const antall = Number.isInteger(k.antall) && k.antall > 0 ? k.antall : 1;
-      const treff = finnObsAaOke(ctx.state.observations, art.taxonName, sted, k.aktivitet);
-      if (treff.tvetydig) {
-        const liste = treff.tvetydig.map(a => a.toLowerCase()).join(', ');
-        return { feil: true, tekst: `❓ Flere rader med ${art.taxonName} (${liste}). Si aktiviteten, f.eks. «legg til ${antall} ${art.taxonName} ${treff.tvetydig[0].toLowerCase()}»` };
-      }
+      // Samme oppslag som når arten registreres: ukjent aktivitet blir «Ikke oppgitt»
+      const opt = k.aktivitet && ctx.dom.activitySelect
+        ? velgAktivitet(k.aktivitet, ctx.dom.activitySelect.options) : null;
+      const aktivitet = opt ? activityBokmalName(opt.textContent.trim()) : '';
+      const treff = finnObsAaOke(ctx.state.observations, art.taxonName, sted, aktivitet);
       if (treff.ingen) {
-        // Ingen rad å øke: registrer som nytt funn, med aktiviteten som ble sagt
+        // Kombinasjonen finnes ikke: registrer som nytt funn, med aktiviteten som ble sagt
         const res = await utfor({ type: 'art', art: k.art, antall, aktivitet: k.aktivitet || null });
         return res.feil ? res : { tekst: `${res.tekst} (ny rad)` };
       }

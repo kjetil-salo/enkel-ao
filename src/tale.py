@@ -90,6 +90,12 @@ Gjør dem alltid om til navnet slik det står i lista («gråmåke», «sidensva
 VIKTIG: "art" skal ALLTID være et navn som står ordrett i artslista under. Finn aldri på et
 navn («gråspov» finnes ikke). Velg det navnet i lista som ligner mest på det som ble sagt.
 
+TALLORD I ARTSNAVN: Noen artsnavn begynner med et tallord: tretåspett, trekryper,
+trepiplerke, trelerke, toppand, toppskarv, toppdykker, toppmeis, enkeltbekkasin, enghauk.
+Høres «tre», «to» eller «en» som starten på et ord som ligner et av disse, er det en del av
+artsnavnet — ikke antallet. Kommer det i tillegg et tallord etter, er DET antallet.
+«tretåspett en næringssøkende» er ÉN tretåspett, ikke tre av noe og én av noe annet.
+
 VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
 antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
 
@@ -114,6 +120,10 @@ Eksempler:
   [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Overflygende"}}]
 «kjøttmeis» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
+«tretåspett en næringssøkende» →
+  [{{"type":"art","navn":null,"naermeste":false,"art":"tretåspett","antall":1,"aktivitet":"Næringssøkende"}}]
+«tre trekryper» →
+  [{{"type":"art","navn":null,"naermeste":false,"art":"trekryper","antall":3,"aktivitet":null}}]
 
 En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
 («ny lokasjon nordnes, to gråmåke, en kråke»). Gi da flere elementer.
