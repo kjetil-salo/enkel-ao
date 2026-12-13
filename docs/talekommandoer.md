@@ -12,7 +12,7 @@ som får artslista som ordliste, og appen gjetter aldri når noe er tvetydig.
 | Sagt | Kommando | Hva appen gjør |
 |---|---|---|
 | «ny lokasjon Solheimsviken», «bytt lokasjon til …», «flytt til …», «gå til …» | `lokasjon`, `navn` | Leter blant lokalitetene innenfor «Hent lokasjoner»-radiusen først, så i `/api/ao-autocomplete` — aldri noe utenfor radiusen, se under |
-| «sett lokasjon nærmeste» | `lokasjon`, `naermeste: true` | Ferskt GPS-punkt, `fetchAoSites` innen 1 km, deretter 3 km, kortest avstand vinner |
+| «gå til nærmeste (plass/lokalitet/lokasjon)», «sett lokasjon nærmeste» | `lokasjon`, `naermeste: true` | Ferskt GPS-punkt, `fetchAoSites` innen 1 km, deretter 3 km, kortest avstand vinner |
 | «to gråmåke næringssøkende» | `art`, `antall`, `aktivitet` | Registrerer på gjeldende lokasjon via vanlig `commitObservation()` |
 | «… og tre sidensvans overflygende» | flere `art` | Utføres i rekkefølge |
 | «legg til to gråmåker» | `leggtil` | Øker antallet på en eksisterende rad, se under |
@@ -124,12 +124,23 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 
 ## Drift
 
-- `GEMINI_API_KEY` i `.env` på serveren (prod og Pi-staging). Nøkkelen er foreløpig lånt
-  fra ask-ao. Uten den svarer endepunktet «Tale er ikke satt opp på denne serveren».
+- `GEMINI_API_KEY` i `.env` på serveren (prod og Pi-staging). Egen nøkkel i AI Studio-prosjektet
+  `enkel-ao` (betalt) fra 2026-12-13, felles for prod og staging, så kostnaden vises per app.
+  Ved bytte: `docker compose -f docker-compose.pi.yml up -d --no-build --force-recreate` (og
+  tilsvarende med `docker-compose.staging.yml`), fordi en `restart` ikke leser `.env` på nytt. Uten den svarer endepunktet «Tale er ikke satt opp på denne serveren».
 - Ikke offline: krever nett til både vår server og Gemini.
 
 ## Ikke bygget ennå
 
 - Fjerne/endre en registrering med tale («angre», «fjern siste»)
 - Alder, kjønn og medobservatører
-- Egen Gemini-nøkkel for enkel-ao og kostnadsoversikt
+
+## «Nærmeste» avgjøres også uten modellen (13.12.2026)
+
+«Gå til nærmeste» er den mest brukte lokasjonskommandoen, men modellen valgte av og til
+et navn fra stedslista i stedet. `rett_naermeste()` i `src/tale.py` retter svaret etter
+hvert modellkall: står «nærmeste» (også «nærmest», «nermeste») i lokasjonsnavnet, eller
+i det som ble hørt sammen med et verb eller ord for sted («gå til nærmeste plass»), blir
+lokasjonen `naermeste: true` uten navn. Mangler lokasjonskommandoen helt, legges den til
+først — da trengs heller ikke reservemodellen. Er det sagt to lokasjoner, røres ingen.
+

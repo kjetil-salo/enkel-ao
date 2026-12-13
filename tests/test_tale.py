@@ -250,3 +250,46 @@ def test_reserven_tenker_lite_og_grunnen_logges(monkeypatch):
     assert 'thinkingConfig' not in kall[0][1]['generationConfig']
     assert kall[1][1]['generationConfig']['thinkingConfig'] == {'thinkingLevel': 'low'}
     assert [f['grunn'] for f in svar['forsok']] == [None, 'tomt svar']
+
+
+@pytest.mark.parametrize('hort', [
+    'gå til nærmeste plass', 'gå til nærmeste lokalitet', 'gå til nærmeste lokasjon',
+    'gå til nærmeste', 'sett lokasjon nærmeste', 'flytt til nærmest', 'gå til nermeste plass',
+    'nærmeste lokasjon',
+])
+def test_naermeste_overstyrer_gjettet_stedsnavn(hort):
+    """Modellen valgte et navn fra stedslista i stedet for GPS-nærmeste (feltfunn 13.12.2026)."""
+    resultat = {'hort': hort, 'kommandoer': [{'type': 'lokasjon', 'navn': 'Nordnes', 'naermeste': False}]}
+    tale.rett_naermeste(resultat)
+    assert resultat['kommandoer'] == [{'type': 'lokasjon', 'navn': None, 'naermeste': True}]
+
+
+def test_naermeste_legges_til_naar_modellen_ga_tomt_svar():
+    resultat = {'hort': 'gå til nærmeste plass', 'kommandoer': []}
+    tale.rett_naermeste(resultat)
+    assert resultat['kommandoer'][0]['naermeste'] is True
+
+
+def test_naermeste_som_navn_blir_gps():
+    resultat = {'hort': '', 'kommandoer': [{'type': 'lokasjon', 'navn': 'Nærmeste plass', 'naermeste': False}]}
+    tale.rett_naermeste(resultat)
+    assert resultat['kommandoer'][0] == {'type': 'lokasjon', 'navn': None, 'naermeste': True}
+
+
+def test_naermeste_rorer_ikke_vanlige_kommandoer():
+    resultat = {'hort': 'gå til nordnes to gråmåke', 'kommandoer': [
+        {'type': 'lokasjon', 'navn': 'Nordnes', 'naermeste': False},
+        {'type': 'art', 'art': 'gråmåke', 'antall': 2}]}
+    tale.rett_naermeste(resultat)
+    assert resultat['kommandoer'][0]['navn'] == 'Nordnes'
+    assert len(resultat['kommandoer']) == 2
+
+
+def test_gaa_til_naermeste_gir_ingen_reserve(monkeypatch):
+    innhold = {'hort': 'gå til nærmeste lokalitet', 'kommandoer': []}
+    Klient, kall = _klient([_Svar(200, _gemini(json.dumps(innhold)))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['a'])
+    svar = tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
+    assert len(kall) == 1
+    assert svar['kommandoer'][0]['naermeste'] is True

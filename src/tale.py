@@ -66,9 +66,15 @@ Kommandoer:
 1. Lokasjon: «ny lokasjon X», «lokasjon X», «bytt lokasjon til X», «bytt til X»,
    «flytt til X», «flytt lokasjon til X», «gå til X», «jeg er på X».
    → {{"type": "lokasjon", "navn": "X"}}  (stedsnavnet slik det ble sagt, med stor forbokstav)
-   «sett lokasjon nærmeste», «nærmeste lokasjon», «lokasjon her», «flytt til nærmeste»,
-   «gå til nærmeste»:
-   → {{"type": "lokasjon", "naermeste": true}}  (appen finner nærmeste lokalitet fra GPS)
+   NÆRMESTE: Det klart vanligste er at brukeren vil til lokaliteten med kortest avstand
+   fra GPS-posisjonen. Hører du ordet «nærmeste» (eller «nærmest», «her», «der jeg står»)
+   i en lokasjonskommando, er det ALLTID dette — uansett hvilket verb eller ord for sted:
+   «gå til nærmeste», «gå til nærmeste plass», «gå til nærmeste lokalitet»,
+   «gå til nærmeste lokasjon», «gå til nærmeste sted», «flytt til nærmeste»,
+   «bytt til nærmeste», «sett lokasjon nærmeste», «nærmeste lokasjon», «nærmeste plass»,
+   «lokasjon her», «jeg er her»:
+   → {{"type": "lokasjon", "navn": null, "naermeste": true}}  (appen finner lokaliteten fra GPS)
+   «Nærmeste» er ALDRI et stedsnavn. Ikke gjett et navn fra stedslista når «nærmeste» ble sagt.
 2. Art: «to gråmåke næringssøkende», «en kjøttmeis», «tre ærfugl rastende».
    → {{"type": "art", "art": "<artsnavn>", "antall": <heltall eller null>, "aktivitet": "<aktivitet eller null>"}}
    Tallord blir heltall («en/ett/én» = 1). Uten tall: antall = null.
@@ -93,8 +99,12 @@ Eksempler:
    {{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}}]
 «bytt lokasjon til nordnes» / «flytt til nordnes» / «gå til nordnes» →
   [{{"type":"lokasjon","navn":"Nordnes","naermeste":false,"art":null,"antall":null,"aktivitet":null}}]
-«sett lokasjon nærmeste» →
+«sett lokasjon nærmeste» / «gå til nærmeste plass» / «gå til nærmeste lokalitet» /
+«gå til nærmeste lokasjon» →
   [{{"type":"lokasjon","navn":null,"naermeste":true,"art":null,"antall":null,"aktivitet":null}}]
+«gå til nærmeste to gråmåke» →
+  [{{"type":"lokasjon","navn":null,"naermeste":true,"art":null,"antall":null,"aktivitet":null}},
+   {{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":null}}]
 «2 gråmåke næringssøkende og 3 sidensvans overflygende» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Næringssøkende"}},
    {{"type":"art","navn":null,"naermeste":false,"art":"sidensvans","antall":3,"aktivitet":"Overflygende"}}]
@@ -119,7 +129,8 @@ Sjeldne arter:
 {sjeldne}
 
 Stedsnavn i nærheten av brukeren (brukeren står i felt, og mener nesten alltid ett av
-disse). Ligner det som ble sagt på et av dem, bruk navnet nøyaktig slik det står her:
+disse når et stedsnavn sies). Ligner det som ble sagt på et av dem, bruk navnet nøyaktig
+slik det står her. Gjelder IKKE når «nærmeste» ble sagt — da er naermeste true og navn null:
 {lokaliteter}
 
 Aktivitet skal være en av disse, eller null hvis ingen ble sagt:
@@ -219,11 +230,14 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
         for k in kommandoer:
             if k.get('type') in ('art', 'leggtil') and k.get('art'):
                 k['art'] = rett_boyning(str(k['art']))
-        return {
+        ut = {
             'hort': rens_hort(svar.get('hort')),
             'kommandoer': kommandoer,
             'modell': modell,
-        }, None
+        }
+        # Før reserve-vurderingen: «gå til nærmeste» skal ikke koste et ekstra modellkall
+        rett_naermeste(ut)
+        return ut, None
 
     siste = 'ingen modeller'
     resultat = None
@@ -254,6 +268,39 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     resultat['bruk'] = next(f for f in reversed(forsok) if f['modell'] == resultat['modell'])
     resultat['forsok'] = forsok
     return resultat
+
+
+# «nærmeste» og det modellen ofte skriver i stedet («nærmest», «nermeste», «næreste», «narmeste»)
+_NAERMESTE = re.compile(r'\bn(?:æ|ae|e|a)r(?:m)?e?ste?\b', re.IGNORECASE)
+# Talt lokasjonskommando: et verb eller et ord for sted rett før/etter «nærmeste»
+_NAERMESTE_KOMMANDO = re.compile(
+    r'\b(?:gå|ga|flytt|bytt|sett|velg|ny|til)\b[^.,!?]{0,25}?' + _NAERMESTE.pattern
+    + r'|' + _NAERMESTE.pattern + r'\s+(?:plass|lokalitet|lokasjon|sted|lokaliteten|plassen|stedet)\b',
+    re.IGNORECASE)
+
+
+def rett_naermeste(resultat: dict) -> None:
+    """Sørg for at «gå til nærmeste …» blir en GPS-lokasjon, ikke et gjettet stedsnavn.
+
+    Nærmeste er den mest brukte lokasjonskommandoen, og modellen bommet ved å velge et
+    navn fra stedslista (feltfunn 13.12.2026). Avgjøres her uten modell: står «nærmeste»
+    i det som ble hørt eller i navnet, skal lokasjonen være den med kortest avstand.
+    """
+    kommandoer = resultat.get('kommandoer') or []
+    for k in kommandoer:
+        if k.get('type') == 'lokasjon' and _NAERMESTE.search(str(k.get('navn') or '')):
+            k['naermeste'] = True
+            k['navn'] = None
+    if not _NAERMESTE_KOMMANDO.search(resultat.get('hort') or ''):
+        return
+    lokasjoner = [k for k in kommandoer if k.get('type') == 'lokasjon']
+    if len(lokasjoner) == 1:
+        lokasjoner[0]['naermeste'] = True
+        lokasjoner[0]['navn'] = None
+    elif not lokasjoner:
+        kommandoer.insert(0, {'type': 'lokasjon', 'navn': None, 'naermeste': True,
+                              'art': None, 'antall': None, 'aktivitet': None})
+        resultat['kommandoer'] = kommandoer
 
 
 def ukjente_arter(kommandoer: list[dict]) -> list[str]:
