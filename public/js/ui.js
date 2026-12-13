@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.77.3';
+import { t } from './i18n.js?v=v1.77.4';
 
 /**
  * Flash en knapp med suksessmelding
@@ -37,7 +37,7 @@ export const MODE_SPLASH_DURATION_MS = DEFAULT_TOAST_DURATION_MS * 2; // 3000 ms
  * @param {boolean} options.raw - Vis meldingen uten automatisk "registrert"-suffix
  * @param {string} options.borderColor - Overstyr rammefargen (f.eks. advarsel)
  * @param {boolean} options.okKnapp - Vis en OK-knapp som lukker toasten med én gang
- * @param {boolean} options.nedtelling - Vis en loddrett stolpe som krymper til toasten forsvinner
+ * @param {boolean} options.nedtelling - Vis en vannrett stolpe langs bunnen som krymper til toasten forsvinner
  */
 export function showToast(msg, options = {}) {
   const {
@@ -204,22 +204,26 @@ export function showToast(msg, options = {}) {
     knapper.appendChild(okBtn);
   }
 
-  // Loddrett stolpe som krymper nedover i takt med tida som er igjen
+  // Vannrett stolpe langs bunnen som krymper i takt med tida som er igjen.
+  // Ligger absolutt i toastens nedre padding, så den ikke tar plass fra innholdet.
   if (nedtelling) {
     const spor = document.createElement('div');
     spor.setAttribute('aria-hidden', 'true');
-    spor.style.cssText = `align-self: stretch; width: 6px; flex-shrink: 0; border-radius: 3px;
-      display: flex; align-items: flex-end;
+    spor.style.cssText = `position: absolute; left: 12px; right: 12px; bottom: 5px; height: 5px;
+      border-radius: 3px; overflow: hidden;
       background: ${lysttema ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.18)'};`;
     const stolpe = document.createElement('div');
     stolpe.style.cssText = `width: 100%; height: 100%; border-radius: 3px;
-      background: ${borderColor || '#3b82f6'}; transition: height ${duration}ms linear;`;
+      background: ${borderColor || '#3b82f6'}; transition: width ${duration}ms linear;`;
     spor.appendChild(stolpe);
     toast.appendChild(spor);
+    toast.style.paddingBottom = '18px';
     // To rammer: først må 100 % tegnes, ellers starter ikke overgangen
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (generation === timers.generation) stolpe.style.height = '0%';
+      if (generation === timers.generation) stolpe.style.width = '0%';
     }));
+  } else {
+    toast.style.paddingBottom = '';
   }
 
   // Plasser toasten midt i synlig viewport (over skjermtastatur)

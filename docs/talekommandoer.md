@@ -76,7 +76,7 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   per art. Resultatet er «Hørte: «…»» og én linje per kommando, står 5 s + 1,5 s per linje
   (maks 20 s), og «Angre» tar tilbake alt opptaket registrerte: nye rader fjernes og
   økte antall settes tilbake (ikke et lokasjonsbytte, og aldri noe som er sendt). OK lukker
-  vinduet med en gang, og en loddrett stolpe krymper til det forsvinner (`showToast`-valgene
+  vinduet med en gang, og en vannrett stolpe langs bunnen krymper til det forsvinner (`showToast`-valgene
   `okKnapp`/`nedtelling`, bare brukt av talen — v1.77.2). Ble det
   registrert en art, tømmes artsfeltet til slutt via `input`-hendelsen, så skjemaet
   nullstilles som når man sletter teksten selv (v1.76.4). Rene funksjoner
