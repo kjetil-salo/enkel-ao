@@ -27,6 +27,11 @@ import extract_ao_locations as x  # noqa: E402
 # Så mange tomme svar på rad før vasken antar at feilen ligger i sesjonen, ikke i lokalitetene.
 MAKS_TOMME_PAA_RAD = 50
 
+# AO gir sporadisk HTTP 500 og ugyldige svar om natta (nov.–des. 2026). Vasken prøver da igjen
+# etter en pause, med ny sesjon, før den gir opp og cron sender alarm.
+FORSOK = 3
+PAUSE_MELLOM_FORSOK = 900  # sekunder; minst like lang som AO-pausen klienten selv setter
+
 
 def les_miljofil(path):
     verdier = {}
@@ -150,6 +155,26 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon):
     return teller
 
 
+def med_nye_forsok(lag_api, kjor, state, *, forsok=FORSOK, pause=PAUSE_MELLOM_FORSOK, vent=time.sleep):
+    """Kjør vasken, og prøv igjen med ny AO-sesjon etter en pause hvis AO feiler underveis.
+    Markørene ligger i tilstandsfilen, så et nytt forsøk fortsetter der det forrige stoppet."""
+    for nr in range(1, forsok + 1):
+        api = lag_api()
+        try:
+            teller = kjor(api)
+            teller['forsøk'] = nr
+            return teller
+        except x.ExtractError as e:
+            if nr == forsok:
+                raise
+            ventetid = max(pause, x.get_meta(state, 'pause_until', 0) - time.time())
+            print(f'Forsøk {nr} av {forsok} stoppet: {e} Prøver igjen om {round(ventetid / 60)} min.',
+                  file=sys.stderr)
+        finally:
+            api.close()
+        vent(ventetid)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--shared', required=True, help='Delt lokalitetsbase (bare lesing)')
@@ -176,16 +201,18 @@ def main(argv=None):
     shared = sqlite3.connect(Path(args.shared).resolve().as_uri() + '?mode=ro', uri=True, timeout=30)
     shared.row_factory = sqlite3.Row
     target = sqlite3.connect(args.target, timeout=30)
-    api = x.AOClient(state, max_requests=args.maks_nye + args.rotasjon + 10, delay=x.ADAPTIVE_START,
-                     username=miljo.get('AO_EXTRACT_USERNAME'), password=miljo.get('AO_EXTRACT_PASSWORD'),
-                     adaptive=True)
+    def lag_api():
+        return x.AOClient(state, max_requests=args.maks_nye + args.rotasjon + 10, delay=x.ADAPTIVE_START,
+                          username=miljo.get('AO_EXTRACT_USERNAME'), password=miljo.get('AO_EXTRACT_PASSWORD'),
+                          adaptive=True)
+
     try:
-        teller = vask(shared, target, state, api, maks_nye=args.maks_nye, rotasjon=args.rotasjon)
+        teller = med_nye_forsok(
+            lag_api, lambda api: vask(shared, target, state, api, maks_nye=args.maks_nye, rotasjon=args.rotasjon),
+            state)
     except x.ExtractError as e:
         print(f'Vasken stoppet: {e}', file=sys.stderr)
         return 1
-    finally:
-        api.close()
     teller['markør'] = x.get_meta(state, 'df_cursor')
     print(json.dumps(teller, ensure_ascii=False))
     return 0

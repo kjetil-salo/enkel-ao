@@ -121,3 +121,47 @@ def test_mange_tomme_svar_paa_rad_stopper_vasken(tmp_path):
     else:
         raise AssertionError('vasken skulle stoppet')
     assert len(ao.kalt) == vask.MAKS_TOMME_PAA_RAD
+
+
+class LukkbarAO:
+    def __init__(self):
+        self.lukket = False
+
+    def close(self):
+        self.lukket = True
+
+
+def test_ao_feil_gir_nytt_forsok_etter_pause(tmp_path):
+    # Feltfunn nov.–des. 2026: AO svarer HTTP 500 om natta, og vasken ga opp ved første feil.
+    state = vask.tilstand(tmp_path / 'state.db')
+    sesjoner, ventet = [], []
+
+    def lag_api():
+        sesjoner.append(LukkbarAO())
+        return sesjoner[-1]
+
+    def kjor(api):
+        if len(sesjoner) < 3:
+            raise vask.x.ExtractError('AO svarte HTTP 500.')
+        return {'nye_sjekket': 1}
+
+    teller = vask.med_nye_forsok(lag_api, kjor, state, forsok=3, pause=900, vent=ventet.append)
+
+    assert teller == {'nye_sjekket': 1, 'forsøk': 3}
+    assert ventet == [900, 900] and all(s.lukket for s in sesjoner)
+
+
+def test_gir_opp_etter_siste_forsok(tmp_path):
+    state = vask.tilstand(tmp_path / 'state.db')
+    ventet = []
+
+    def kjor(api):
+        raise vask.x.ExtractError('AO svarte HTTP 500.')
+
+    try:
+        vask.med_nye_forsok(LukkbarAO, kjor, state, forsok=2, pause=900, vent=ventet.append)
+    except vask.x.ExtractError:
+        pass
+    else:
+        raise AssertionError('skulle gitt opp')
+    assert ventet == [900]  # ingen pause etter siste forsøk
