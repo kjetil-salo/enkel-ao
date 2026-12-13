@@ -16,7 +16,7 @@
  */
 
 import { searchOfflineSpecies } from './species_offline.js';
-import { fetchAoSites } from './api.js';
+import { fetchAoSites, ensureAoPrivateSites } from './api.js';
 import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
 
@@ -135,7 +135,7 @@ export function radiusTekst(m) {
 /** Lokalitetene innen `radius` rundt et ferskt GPS-punkt. Kastes aldri. */
 async function hentNaerLokaliteter(fallbackPosisjon, radius) {
   try {
-    const pos = await hentGps(fallbackPosisjon);
+    const [pos] = await Promise.all([hentGps(fallbackPosisjon), egnePrivate()]);
     if (!pos) return { posisjon: null, sites: [], radius };
     const sites = mergeAoSitesWithPrivateCache(
       await fetchAoSites(pos.lat, pos.lon, radius), pos, radius);
@@ -191,8 +191,16 @@ export function naermesteLokalitet(posisjon, sites) {
   return beste;
 }
 
+// Egne private lokaliteter kommer med bare via cachen (24 t) eller når serveren
+// får merket dem som egne. Er cachen gått ut og AO-sesjonen avvist, filtreres de
+// bort som «andres private», og «nærmeste» hopper over huset man står ved
+// (Hylkjesvingen 49 → Hylkjebukta, feltfunn 13.12.2026). Fornyes før oppslaget.
+async function egnePrivate() {
+  try { await ensureAoPrivateSites(); } catch { /* tale skal virke uten */ }
+}
+
 async function finnNaermeste(fallbackPosisjon) {
-  const pos = await hentGps(fallbackPosisjon);
+  const [pos] = await Promise.all([hentGps(fallbackPosisjon), egnePrivate()]);
   if (!pos) return { feil: 'Fant ikke GPS-posisjon' };
   // Først tett rundt, så videre ut hvis det er tomt
   for (const radius of [1000, 3000]) {
