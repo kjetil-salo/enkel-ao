@@ -2089,6 +2089,32 @@ class Handler(SimpleHTTPRequestHandler):
         if reason not in ('mangler-token', 'token-avvist', 'needs-login'):
             reason = 'manuell'
         kopi_eier = data.get('arbeidslisteEier')
+        if data.get('mode') == 'ao3':
+            # Brukervalgt AO3-modus (docs/ao2-ao3-modus.md): AO2 spørres aldri.
+            if kopi_eier is not None:
+                # Eieren av en innhentet arbeidsliste kan bare bekreftes via AO2.
+                self._send_json({'code': 'ao3_arbeidsliste',
+                                 'error': 'En innhentet arbeidsliste kan bare sendes med AO 2.'}, status=409)
+                return
+            if '@' not in username:
+                self._send_json({'code': 'ao3_requires_email',
+                                 'error': 'AO 3 krever e-postadressen til AO-kontoen.'}, status=400)
+                return
+            resultat = logg_inn_pa_ao3(username, password, med_lokaliteter=data.get('includePrivateSites') is True,
+                                       skill_nede=True)
+            if resultat is not None and resultat.get('code') == 'ao3_unavailable':
+                logger.warning('[AO3-MODUS] AO3 svarte ikke under innlogging.')
+                self._send_json({'code': 'ao3_unavailable',
+                                 'error': 'AO 3 svarer ikke akkurat nå. Prøv igjen senere.'}, status=503)
+                return
+            if resultat is None:
+                logger.warning(f'[AO3-MODUS] Innlogging avvist eller ubekreftet (reason={reason}, ip={self._client_ip()})')
+                self._send_json({'code': 'ao3_login_failed',
+                                 'error': 'AO 3 godtok ikke innloggingen. Sjekk e-post og passord.'}, status=401)
+                return
+            logger.info(f'[AO3-MODUS] Vellykket innlogging (reason={reason})')
+            self._send_json(resultat)
+            return
         try:
             if kopi_eier is None:
                 logger.info(f'[AO-LOGIN] Innloggingsforsøk (reason={reason})')

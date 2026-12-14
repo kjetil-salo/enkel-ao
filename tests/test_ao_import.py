@@ -2768,3 +2768,66 @@ def test_fetch_new_notifications_dod_sesjon_gir_needslogin(monkeypatch):
     for klient in klienter:
         monkeypatch.setattr('src.ao_import_httpx.httpx.Client', lambda k=klient: k)
         assert fetch_new_notifications('L', 'A') == {'needsLogin': True}
+
+
+@pytest.mark.parametrize(
+    'brukernavn, ao3_resultat, forventet_status, forventet_kode',
+    [
+        ('test@example.org', {'success': True, 'via': 'ao3'}, 200, None),
+        ('test@example.org', None, 401, 'ao3_login_failed'),
+        ('testalias', {'success': True, 'via': 'ao3'}, 400, 'ao3_requires_email'),
+        ('eier@example.org', {'success': True, 'via': 'ao3'}, 409, 'ao3_arbeidsliste'),
+        ('test@example.org', {'success': False, 'code': 'ao3_unavailable'}, 503, 'ao3_unavailable'),
+    ],
+)
+def test_ao_login_ao3_modus_spor_aldri_ao2(monkeypatch, brukernavn, ao3_resultat, forventet_status, forventet_kode):
+    """AO3-modus (docs/ao2-ao3-modus.md): AO2 kalles aldri, og alias avvises før AO3 spørres."""
+    ao2 = Mock(side_effect=AssertionError('AO2 skal ikke kalles i AO3-modus'))
+    ao3 = Mock(return_value=ao3_resultat)
+    monkeypatch.setattr('server._ao_login_hits', {})
+    monkeypatch.setattr('server.login_to_ao', ao2)
+    monkeypatch.setattr('server.logg_inn_pa_ao3', ao3)
+    srv = start_server(0)
+    try:
+        svar = requests.post(
+            f'http://127.0.0.1:{srv.server_port}/api/ao-login',
+            json={'username': brukernavn, 'password': 'testpass', 'mode': 'ao3', 'includePrivateSites': True,
+                  **({'arbeidslisteEier': 'eier'} if brukernavn.startswith('eier') else {})},
+            timeout=5,
+        )
+        assert svar.status_code == forventet_status
+        assert svar.json().get('code') == forventet_kode
+        ao2.assert_not_called()
+        if '@' in brukernavn and forventet_status != 409:
+            ao3.assert_called_once_with(brukernavn, 'testpass', med_lokaliteter=True, skill_nede=True)
+            if forventet_status == 200:
+                assert svar.json() == ao3_resultat
+        else:
+            ao3.assert_not_called()
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.mark.parametrize('feil, nede', [
+    (httpx.ConnectTimeout('tidsavbrudd'), True),
+    (httpx.HTTPStatusError('502', request=httpx.Request('GET', 'https://mobil.artsobservasjoner.no'),
+                           response=httpx.Response(502)), True),
+    (httpx.HTTPStatusError('401', request=httpx.Request('GET', 'https://mobil.artsobservasjoner.no'),
+                           response=httpx.Response(401)), False),
+    (ValueError('AO3 godtok ikke direkte innlogging.'), False),
+])
+def test_logg_inn_pa_ao3_skiller_nede_fra_avvist(monkeypatch, feil, nede):
+    import src.ao3_import as ao3
+    def kast(*_a, **_k):
+        raise feil
+    monkeypatch.setattr(ao3, '_logg_inn', kast)
+    assert ao3.logg_inn_pa_ao3('a@b.no', 'x') is None
+    forventet = {'success': False, 'code': 'ao3_unavailable'} if nede else None
+    assert ao3.logg_inn_pa_ao3('a@b.no', 'x', skill_nede=True) == forventet
+
+
+def test_ao3_prepare_avviser_prosjekt():
+    import src.ao3_import as ao3
+    with pytest.raises(ValueError, match='prosjekt'):
+        ao3._prepare({'project': {'id': 4045, 'name': 'Enkel-AO test'}, 'species': {}})

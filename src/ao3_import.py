@@ -96,8 +96,20 @@ def _private_lokaliteter(klient):
     ]
 
 
-def logg_inn_pa_ao3(epost, passord, *, med_lokaliteter=False):
-    """Bekreft legitimasjonen, og hent eventuelt egne private lokaliteter i samme sesjon."""
+def ao3_utilgjengelig(feil):
+    """Nettverksfeil eller 5xx fra AO3: tjenesten svarer ikke, legitimasjonen er ikke prøvd."""
+    if isinstance(feil, httpx.RequestError):
+        return True
+    return isinstance(feil, httpx.HTTPStatusError) and feil.response.status_code >= 500
+
+
+def logg_inn_pa_ao3(epost, passord, *, med_lokaliteter=False, skill_nede=False):
+    """Bekreft legitimasjonen, og hent eventuelt egne private lokaliteter i samme sesjon.
+
+    Gir None ved avvist eller ubekreftet innlogging. Med `skill_nede=True` gir en
+    nettverksfeil eller 5xx i stedet `{'success': False, 'code': 'ao3_unavailable'}`,
+    så brukeren ikke får beskjed om å sjekke passordet når AO3 er nede.
+    """
     try:
         with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
             _logg_inn(klient, epost, passord)
@@ -108,7 +120,9 @@ def logg_inn_pa_ao3(epost, passord, *, med_lokaliteter=False):
                 except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
                     resultat['degradert'] = True
             return resultat
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as feil:
+        if skill_nede and ao3_utilgjengelig(feil):
+            return {'success': False, 'code': 'ao3_unavailable'}
         return None
 
 
@@ -164,6 +178,9 @@ def _prepare(funn, artsgruppe=8):
     if (any(funn.get('coObservers') or [])
             or any(funn.get(k) for k in ('photo', 'secondhand', 'interesting', 'notSpontaneous', 'hideUntil'))):
         raise _KanIkkeSende('Bruk AO3-importen for å kontrollere alle feltene i lista.')
+    if funn.get('project'):
+        # AO3-veien knytter ikke prosjekt. Uten denne sperren ble prosjektet borte i stillhet.
+        raise _KanIkkeSende('Bruk AO3-importen for funn som skal knyttes til et prosjekt.')
     if funn.get('comment') and funn.get('privateComment'):
         raise _KanIkkeSende('Bruk AO3-importen for å ta med både offentlig og privat merknad.')
     art = funn['species']
