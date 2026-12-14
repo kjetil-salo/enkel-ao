@@ -10,6 +10,8 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.0';
+
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;
 
@@ -49,6 +51,7 @@ async function hentProsjekter(sok, provdInnlogging = false) {
   } catch {
     tokens = {};
   }
+  if (erAo3Modus()) return { projects: [], ao3: true };
   if (!tokens.loginToken || !tokens.authCookie) return { projects: [], needsLogin: true };
   try {
     const resp = await fetch('/api/ao-projects', {
@@ -117,7 +120,8 @@ export function initProjectPicker({ input, list, clearBtn, onChange }) {
     if (min !== sekvens) return; // et nyere søk er underveis
     const prosjekter = (svar && svar.projects) || [];
     if (!prosjekter.length) {
-      if (svar && svar.needsLogin) melding('Logg inn på AO for å søke i prosjekter');
+      if (svar && svar.ao3) melding(ao3Mangler('Prosjekter'));
+      else if (svar && svar.needsLogin) melding('Logg inn på AO for å søke i prosjekter');
       else if (svar && svar.feil) melding('Fikk ikke kontakt med AO');
       else melding(tekst ? 'Ingen prosjekter funnet' : 'Du har ingen egne prosjekter — skriv for å søke');
       return;

@@ -3445,3 +3445,49 @@ body.theme-clean .loc-pinned {
   min-height: 36px;
   cursor: pointer;
 }
+
+/* AO2/AO3-modus på profilsiden (docs/ao2-ao3-modus.md) */
+.ao-modus {
+  border: var(--border-width) solid var(--border-color-medium);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  margin: 0 0 var(--space-md) 0;
+}
+.ao-modus-tittel {
+  font-size: var(--font-base);
+  font-weight: var(--font-weight-semibold);
+  padding: 0 var(--space-xs);
+}
+.ao-modus-valg {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+  min-height: 44px;
+  padding: var(--space-sm) 0;
+  cursor: pointer;
+}
+.ao-modus-valg input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+.ao-modus-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-base);
+}
+.ao-modus-pluss,
+.ao-modus-minus {
+  font-size: var(--font-sm);
+  color: var(--color-muted);
+}
+.ao-modus-bytte {
+  margin: var(--space-sm) 0 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  font-size: var(--font-sm);
+}

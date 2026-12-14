@@ -409,5 +409,30 @@ describe('SSE Stream Parsing og Error in input stream resiliens', () => {
       vi.advanceTimersByTime(1500);
       expect(observations).toHaveLength(1);
     });
+
+    it('sender rett til AO3 uten AO2-innlogging i AO3-modus (docs/ao2-ao3-modus.md)', async () => {
+      store['aoModus_v1'] = 'ao3';
+      store['ao_username'] = 'test@example.org';
+      store['ao_password'] = 'hemmelig';
+      saveAoDirectAutoClear(true);
+      const observations = [{ species: { taxonName: 'Gråspurv', taxonId: 4372 }, count: 1,
+        placeId: 3654379, placeName: 'Testpunkt', timestamp: '2026-05-10T12:00:00' }];
+      const { dom } = lagTestDom();
+      const kall = [];
+      vi.stubGlobal('fetch', vi.fn(async (url, valg) => {
+        kall.push(url);
+        if (url === '/api/ao3-import') {
+          return { ok: true, json: async () => ({ success: true, published: true, count: 1, via: 'ao3' }) };
+        }
+        return { ok: true, json: async () => ({}) };
+      }));
+
+      await handleDirectSend(observations, dom, { doRenderObservations: vi.fn(), saveState: vi.fn() });
+
+      expect(kall).not.toContain('/api/ao-login');
+      expect(kall).not.toContain('/api/ao-import-stream');
+      expect(kall).toContain('/api/ao3-import');
+      expect(dom.aoDirectStatus.textContent).toContain('sendt til AO3');
+    });
   });
 });

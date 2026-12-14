@@ -233,6 +233,13 @@ body.theme-light .offline-toggle-pill.is-offline {
   color: #ffffff;
 }
 
+/* AO3-modus: bredere merke med «AO3» etter initialene (docs/ao2-ao3-modus.md) */
+.ao-status-dot.online.ao3 {
+  width: auto;
+  padding: 0 7px;
+  background: var(--color-accent);
+}
+
 /* Hint om uleste meldinger/varsler hos Artsobservasjoner i toppmenyen (se
    docs/ao-meldinger.md). Lenken selv skjules/vises fra main.js — denne
    styler kun telleboblen oppå ikonet. Blå, ikke rød — rødt er reservert for

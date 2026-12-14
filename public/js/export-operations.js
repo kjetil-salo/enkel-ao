@@ -2,10 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
+import { erAo3Modus } from './ao-modus.js?v=v1.78.0';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
 import { appendSentBatch, loadAoDirectAutoClear } from './storage.js';
-import { t } from './i18n.js?v=v1.77.8';
+import { t } from './i18n.js?v=v1.78.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -214,7 +215,9 @@ function visAo3Valg(dom, tekst, handling) {
 }
 
 function visAo3Reserve(dom, utvalg, gyldig) {
-  let tekst = 'AO2 er utilgjengelig. Disse funnene krever manuell kontroll i AO3. '
+  let tekst = (erAo3Modus()
+    ? 'Noen av funnene kan ikke sendes direkte med AO 3, for eksempel funn med medobservatører, bilde, prosjekt eller ekstra markeringer. '
+    : 'AO2 er utilgjengelig. Disse funnene krever manuell kontroll i AO3. ')
     + 'Lim inn de kopierte funnene og sjekk lokalitet og medobservatører før du publiserer.';
   if (utvalg.some((obs) => obs.photo || obs.interesting)) {
     tekst += ' Legg til eventuelle bilder og markeringer for interessante funn i AO3.';
@@ -454,6 +457,12 @@ export async function handleDirectSend(observations, dom, callbacks) {
     return;
   }
 
+  if (innhentet && erAo3Modus()) {
+    dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
+    dom.aoDirectStatus.textContent = '❌ En innhentet arbeidsliste kan bare sendes med AO 2. Bytt til AO 2 under Profil.';
+    return;
+  }
+
   if (innhentet) {
     const kopitid = new Date(innhentet.lagretTs * 1000).toLocaleString('nb-NO');
     if (!confirm(`Lista ble kopiert ${kopitid}. Sjekk hos AO om funnene allerede er sendt fra den andre enheten. Vil du publisere fra denne enheten?`)) return;
@@ -585,6 +594,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
         body: JSON.stringify({ username, password, observations: utvalg }),
       });
       resultat = await svar.json();
+      if (svar.status === 429) resultat = { code: 'ao3_kvote' };
     } catch {
       // En avbrutt forespørsel kan ha opprettet utkast eller publisert funn.
     } finally {
@@ -593,6 +603,9 @@ export async function handleDirectSend(observations, dom, callbacks) {
     }
     if (resultat?.via === 'ao3' && resultat.published === true && resultat.count === total) {
       completeSuccessfulSend(resultat);
+    } else if (resultat?.code === 'ao3_kvote') {
+      oppdaterUavklarteFunn(utvalg.filter((o) => !uavklarte.has(aoFunnNøkkel(o))), false);
+      dom.aoDirectStatus.textContent = 'For mange sendinger til AO 3 på kort tid. Ingenting er sendt, og lista er beholdt. Prøv igjen om noen minutter.';
     } else if (resultat?.code === 'ao3_manual') {
       oppdaterUavklarteFunn(utvalg.filter((o) => !uavklarte.has(aoFunnNøkkel(o))), false);
       if (reserveGyldig()) visAo3Reserve(dom, utvalg, reserveGyldig);
@@ -601,6 +614,20 @@ export async function handleDirectSend(observations, dom, callbacks) {
         + 'Sjekk publiserte og upubliserte funn hos AO3 før du prøver igjen.';
     }
   };
+
+  // AO3-modus (docs/ao2-ao3-modus.md): rett til AO3, uten AO2-innlogging først.
+  if (erAo3Modus()) {
+    senderTilAo = false;
+    if (!username.includes('@')) {
+      dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
+      dom.aoDirectStatus.textContent = `❌ ${t('ao_modus.ao3_requires_email')} Ingenting er sendt.`;
+    } else {
+      await sendTilAo3();
+    }
+    // sendTilAo3 kan returnere tidlig uten å slippe knappen (lista eller kontoen endret).
+    if (!senderTilAo) dom.aoDirectBtn.disabled = false;
+    return;
+  }
 
   try {
     const loginResp = await fetch('/api/ao-login', {

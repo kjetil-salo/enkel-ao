@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.77.8" />
+    <link rel="stylesheet" href="style.css?v=v1.78.0" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -75,11 +75,36 @@
           <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
             style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>
         </p>
-        <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
+        <!-- AO2/AO3-modus (docs/ao2-ao3-modus.md). Mønster fra Feltlogg: AO 2 er standard,
+             og et bytte krever ny innlogging mot den valgte tjenesten. -->
+        <fieldset class="ao-modus" id="ao-modus">
+          <legend class="ao-modus-tittel" data-i18n="ao_modus.heading">Hvilken Artsobservasjoner vil du bruke?</legend>
+          <label class="ao-modus-valg">
+            <input type="radio" name="ao-modus" value="ao2" />
+            <span class="ao-modus-innhold">
+              <strong data-i18n="ao_modus.ao2_label">AO 2 (anbefalt)</strong>
+              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro">+ Alle funksjoner i appen: sjeldenhetsvarsel, «Tidligere sendt» med redigering og bilder, prosjekter, meldinger og nye lokaliteter</span>
+              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro2">+ Logg inn med brukernavn eller e-post</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao2_con">− Artsdatabanken skal fase ut AO 2, men har ikke satt dato</span>
+            </span>
+          </label>
+          <label class="ao-modus-valg">
+            <input type="radio" name="ao-modus" value="ao3" />
+            <span class="ao-modus-innhold">
+              <strong data-i18n="ao_modus.ao3_label">AO 3</strong>
+              <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">+ Den nye Artsobservasjoner, som skal erstatte AO 2</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con">− Krever e-postadresse, ikke brukernavn</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− Færre funksjoner: ikke sjeldenhetsvarsel, «Tidligere sendt», prosjekter, meldinger eller nye lokaliteter fra appen</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− Funn med medobservatører, bilde eller ekstra markeringer må limes inn i AO 3s import</span>
+            </span>
+          </label>
+          <p class="ao-modus-bytte" id="ao-modus-bytte" hidden data-i18n="ao_modus.switched">Du har byttet tjeneste. Logg inn på nytt under.</p>
+        </fieldset>
+        <p id="ao-reserve-hint" style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
           Bruk e-postadressen til AO-kontoen din hvis du vil bruke AO3 når AO2 er nede.
         </p>
         <div style="margin-bottom:12px;">
-          <label for="ao-username" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.username_label">E-post eller brukernavn</label>
+          <label for="ao-username" id="ao-username-label" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.username_label">E-post eller brukernavn</label>
           <input type="text" id="ao-username" autocomplete="username" placeholder="ditt_brukernavn" data-i18n-attr="placeholder:settings.ao_login.username_placeholder"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:var(--text,#e5e7eb);font-size:16px;box-sizing:border-box;" />
         </div>
@@ -109,10 +134,12 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.77.8';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.78.0';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.77.8';
-      import { initAoStatus } from './js/ao-status.js?v=v1.77.8';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.78.0';
+      import { initAoStatus } from './js/ao-status.js?v=v1.78.0';
+      import { hentAoModus, settAoModus, erAo3Modus, SESJONSNOKLER } from './js/ao-modus.js?v=v1.78.0';
+      import { slaAvAoMeldinger } from './js/push-varsel.js?v=v1.78.0';
       initAoStatus();
 
       applyTranslations();
@@ -159,6 +186,37 @@
         }
       });
 
+      // AO2/AO3-modus (docs/ao2-ao3-modus.md)
+      const modusRadioer = document.querySelectorAll('input[name="ao-modus"]');
+      const modusByttet = document.getElementById('ao-modus-bytte');
+      function visModus() {
+        const ao3 = erAo3Modus();
+        modusRadioer.forEach((r) => { r.checked = r.value === hentAoModus(); });
+        document.getElementById('ao-reserve-hint').hidden = ao3;
+        document.getElementById('ao-username-label').textContent =
+          t(ao3 ? 'ao_modus.username_label_ao3' : 'settings.ao_login.username_label');
+        aoUsernameInput.placeholder = ao3 ? 'navn@eksempel.no' : t('settings.ao_login.username_placeholder');
+      }
+      modusRadioer.forEach((radio) => radio.addEventListener('change', () => {
+        if (!radio.checked || radio.value === hentAoModus()) return;
+        settAoModus(radio.value);
+        // Som Feltlogg: et bytte logger ut av tjenesten man forlater.
+        fjernOverforingssesjon();
+        SESJONSNOKLER.forEach((n) => localStorage.removeItem(n));
+        if (radio.value === 'ao3') {
+          // Meldingsvakten har sin egen AO2-innlogging på serveren, og prosjekter
+          // sendes bare med AO 2. Ingen av dem skal leve videre i AO3-modus.
+          slaAvAoMeldinger();
+          localStorage.removeItem('aoProject_v1');
+        }
+        aoPasswordInput.value = '';
+        loginStatus.style.display = 'none';
+        modusByttet.hidden = false;
+        visModus();
+        updateClearLoginVisibility();
+        aoPasswordInput.focus();
+      }));
+
       // Test innlogging
       const testLoginBtn = document.getElementById('test-ao-login');
       const loginStatus = document.getElementById('ao-login-status');
@@ -172,6 +230,12 @@
         const konto = kontoKontekst();
         const username = aoUsernameInput.value.trim();
         const password = aoPasswordInput.value;
+        const ao3Modus = erAo3Modus();
+        if (ao3Modus && username && !username.includes('@')) {
+          loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_sc('error')};`;
+          loginStatus.textContent = `❌ ${t('ao_modus.ao3_requires_email')}`;
+          return;
+        }
         if (!username || !password) {
           loginStatus.style.display = 'block';
           loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_sc('error')};`;
@@ -188,10 +252,13 @@
           const resp = await fetch('/api/ao-login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password, allowAo3: true, includePrivateSites: true }),
+            body: JSON.stringify(ao3Modus
+              ? { username, password, mode: 'ao3', includePrivateSites: true }
+              : { username, password, allowAo3: true, includePrivateSites: true }),
           });
           const result = await resp.json();
-          if (!sammeKontoKontekst(konto) || username !== aoUsernameInput.value.trim() || password !== aoPasswordInput.value) {
+          if (!sammeKontoKontekst(konto) || username !== aoUsernameInput.value.trim() || password !== aoPasswordInput.value
+              || ao3Modus !== erAo3Modus()) {
             loginStatus.style.display = 'none';
             return;
           }
@@ -204,10 +271,11 @@
             localStorage.removeItem('ao_private_sites');
             oppdaterNyAoBruker();
             loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:${_sc('success')};`;
+            modusByttet.hidden = true;
             if (result.via === 'ao3') {
               localStorage.removeItem('ao_tokens');
               if (Array.isArray(result.sites)) lagrePrivateAoLokaliteter(result.sites, 'ao3');
-              loginStatus.textContent = t('settings.ao_login.ao3_success');
+              loginStatus.textContent = t(ao3Modus ? 'ao_modus.ao3_success' : 'settings.ao_login.ao3_success');
               return;
             }
             // LAGRE tokenene, ikke bare meld at innloggingen gikk bra — se tilsvarende
@@ -218,6 +286,9 @@
             if (!lagret.userId) lagret.userId = result.userId;
             localStorage.setItem('ao_tokens', JSON.stringify(lagret));
             loginStatus.textContent = t('settings.ao_login.success', { id: result.userId });
+          } else if (ao3Modus) {
+            throw new Error(t(result.code === 'ao3_requires_email' ? 'ao_modus.ao3_requires_email'
+              : result.code === 'ao3_unavailable' ? 'ao_modus.ao3_unavailable' : 'ao_modus.ao3_failed'));
           } else if (result.code === 'ao2_unavailable_before_import' || result.code === 'ao3_login_unconfirmed') {
             // AO er nede (502/503/504 eller ingen svar). Si det rett ut — ikke la det se
             // ut som feil passord. Med e-post er AO3-reserven allerede prøvd.
@@ -278,6 +349,7 @@
         oppdaterNyAoBruker();
       });
 
+      visModus();
       updateClearLoginVisibility();
       oppdaterNyAoBruker();
     </script>

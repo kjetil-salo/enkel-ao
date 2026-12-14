@@ -1,6 +1,7 @@
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
-import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.77.8';
+import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.78.0';
 import {
   aktivInnhentetListe, apneInnhentetListe, lagreInnhentetKopi,
   lesInnhentetListe, lukkInnhentetListe,
@@ -232,6 +233,8 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     visDialog(true);
   });
   loggInn.addEventListener('click', () => brukNett('Bekrefter AO-kontoen …', async (signal) => {
+    // Eierbeviset leses fra AO 2s profilside (src/arbeidsliste_auth.py).
+    if (erAo3Modus()) throw new Error(ao3Mangler('Overføring av arbeidslista'));
     const konto = kontoKontekst();
     const password = localStorage.getItem('ao_password');
     if (!konto.brukernavn || !password) throw new Error('Legg inn AO-innloggingen i Innstillinger først.');

@@ -3,12 +3,13 @@
  */
 
 
-import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.77.8';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.0';
+import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.78.0';
 import { setLocationStatus, haversine } from './ui.js';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js';
-import { t } from './i18n.js?v=v1.77.8';
-import { initStedsnavnForslag } from './stedsnavn.js?v=v1.77.8';
+import { t } from './i18n.js?v=v1.78.0';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.78.0';
 
 /**
  * Standard kartsenter (Svortland, Bømlo) som brukes når brukerens GPS-posisjon
@@ -830,6 +831,11 @@ export function initCreateSite(getPosition, getPlaceName, onSiteCreated) {
     showStatus('Logger inn på AO...', false);
 
     try {
+      if (erAo3Modus()) {
+        showStatus(ao3Mangler('Å opprette lokaliteter fra appen'), true);
+        submitBtn.disabled = false;
+        return;
+      }
       const loggedIn = await ensureAoTokens();
       if (!loggedIn) {
         showStatus('Innlogging feilet. Sjekk brukernavn/passord i innstillinger.', true);

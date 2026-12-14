@@ -2,6 +2,7 @@
  * API-modul for kommunikasjon med backend
  */
 
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.0';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
@@ -198,12 +199,14 @@ export async function fetchAndCachePrivateSites() {
   privatOppslag = oppslag;
   oppslag.svar = (async () => {
     try {
-      let tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-      if (!tokens.authCookie && await loggInnMedLagretLegitimasjon('mangler-token')) {
+      // AO3-modus: rett til AO3, AO2 spørres aldri (docs/ao2-ao3-modus.md).
+      const ao3Modus = erAo3Modus();
+      let tokens = ao3Modus ? {} : JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+      if (!ao3Modus && !tokens.authCookie && await loggInnMedLagretLegitimasjon('mangler-token')) {
         tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
       }
       if (!sammeKonto()) return false;
-      let data = await hentPrivateAo2Lokaliteter(tokens);
+      let data = ao3Modus ? null : await hentPrivateAo2Lokaliteter(tokens);
       if (!sammeKonto()) return false;
       if (data && (data.refreshedAuthCookie || data.refreshedLoginToken)
           && tokens.authCookie === JSON.parse(localStorage.getItem('ao_tokens') || '{}').authCookie) {
@@ -608,6 +611,8 @@ export async function fetchAoSitesCached(lat, lon, radiusMeters) {
  *   hvor ofte det skjer fordi det aldri fantes et token i utgangspunktet.
  */
 export async function loggInnMedLagretLegitimasjon(reason = 'ukjent') {
+  // AO3-modus har ingen AO2-sesjon å fornye, og skal aldri lage en i bakgrunnen.
+  if (erAo3Modus()) return false;
   const konto = kontoKontekst();
   const username = konto.brukernavn;
   const password = localStorage.getItem('ao_password');
@@ -644,6 +649,11 @@ export async function loggInnMedLagretLegitimasjon(reason = 'ukjent') {
 }
 
 export async function ensureAoTokens() {
+  // AO3-modus: ingen AO2-tokens. Egne lokaliteter hentes likevel, via AO3.
+  if (erAo3Modus()) {
+    await ensureAoPrivateSites();
+    return false;
+  }
   const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
   let ok = !!(tokens.loginToken && tokens.authCookie);
 
@@ -674,6 +684,7 @@ export async function ensureAoTokens() {
 }
 
 export async function createAoSite(name, lat, lon, accuracy) {
+  if (erAo3Modus()) return { success: false, message: ao3Mangler('Å opprette lokaliteter fra appen') };
   const savedTokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
   const loginToken = savedTokens.loginToken;
   const authCookie = savedTokens.authCookie;
