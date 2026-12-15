@@ -371,7 +371,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-AO-User-Id, X-AO-Login-Token, X-AO-Auth-Cookie, X-AO-Username')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-AO-User-Id, X-AO-Login-Token, X-AO-Auth-Cookie, X-AO-Username, X-App')
         self.end_headers()
 
     def do_POST(self):
@@ -391,6 +391,8 @@ class Handler(SimpleHTTPRequestHandler):
         if _er_arbeidsliste_api(parsed.path):
             self._handle_arbeidsliste(parsed.path, lengde)
             return
+
+        self._merk_appversjon(parsed.path)
 
         if parsed.path == '/api/logview':
             self._handle_logview_post()
@@ -2336,9 +2338,15 @@ class Handler(SimpleHTTPRequestHandler):
             self._handle_arbeidsliste(parsed.path)
             return
         logger.debug(f"IP: {self.client_address[0]} | UA: {self.headers.get('User-Agent', '-')} | PATH: {self.path}")
-        
+        self._merk_appversjon(parsed.path)
+
         # Route til riktig handler
         try:
+            if parsed.path == '/api/app-status':
+                # iPhone-appens versjonssperre. Formen endres aldri, se ios-kontrakt.md
+                from src.app_versjon import app_status
+                self._send_json(app_status())
+                return
             if parsed.path == '/api/ao-status':
                 from src.ao_status import hent_status
                 self._send_json(hent_status())
@@ -3001,6 +3009,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header('Cache-Control', 'max-age=3600')
 
         super().end_headers()
+
+    def _merk_appversjon(self, sti):
+        """Før hvilken iPhone-app-versjon som kalte API-et (X-App). Feiler aldri."""
+        app = self.headers.get('X-App')
+        if not app or not sti.startswith('/api/'):
+            return
+        try:
+            from src.app_versjon import merk
+            merk(app)
+        except Exception as e:
+            logger.warning(f'[appversjon] {e}')
 
     def _send_json(self, data, status=200):
         """Send JSON-respons til klient.

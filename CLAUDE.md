@@ -98,6 +98,11 @@ The `Handler` class routes requests:
   og JSON-skjema. Serveren tolker bare — `public/js/tale.js` slår opp lokalitet/art og registrerer.
   Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
   Se `docs/talekommandoer.md`
+- `/api/app-status` (GET) → `{minVersjon, oppdaterUrl}`, versjonssperren for iPhone-appen
+  (`../enkel-ao-ios`). Appen sender `X-App` på alle API-kall, og `src/app_versjon.py` fører
+  versjonene i `appversjon` (`tools/app-versjoner.sh`). **API-et er en kontrakt for appversjoner
+  som ligger ute:** les `ios-kontrakt.md` før du endrer eller fjerner noe, og hold
+  `tests/test_ios_kontrakt.py` grønn uten å rette testen
 - `/api/ao-status` (GET) → `{nede, status}` for det gule «AO er nede»-banneret (`src/ao_status.py`,
   `public/js/ao-status.js`). Mellomlagret for hele serveren: 60 s oppe, 15 s nede. Se `docs/ao-nede-banner.md`
 - `/api/stedsnavn?lat=X&lon=Y` → navneforslag til ny lokalitet fra Kartverkets stedsnavn (v1.72.1),
