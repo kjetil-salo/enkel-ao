@@ -2,14 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.78.0';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.78.1';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.78.0';
+import { t } from './i18n.js?v=v1.78.1';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.78.0';
-import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.78.0';
+import { lagretProsjekt } from './project-picker.js?v=v1.78.1';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.78.1';
 import { initPillSortering } from './pill-sortering.js';
 
 /**
@@ -337,11 +337,23 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
   state.activeIndex = -1;
   callbacks.renderResults();
 
-  dom.input.focus();
-  dom.input.select();
-  dom.input.classList.remove('focus-flash');
-  void dom.input.offsetWidth;
-  dom.input.classList.add('focus-flash');
+  if (valg.stille) {
+    // Talekommandoer: tomt artsfelt og ingen fokus. Et fokusert felt åpner
+    // skjermtastaturet, som dekker halve skjermen når talen er ferdig (feltmelding 15.12.2026).
+    state.selectedSpecies = null;
+    dom.input.value = '';
+    dom.input.classList.remove('species-selected');
+    delete dom.input.dataset.pendingClear;
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+  } else {
+    dom.input.focus();
+    dom.input.select();
+    dom.input.classList.remove('focus-flash');
+    void dom.input.offsetWidth;
+    dom.input.classList.add('focus-flash');
+  }
 
   callbacks.updateSectionStates();
 

@@ -19,7 +19,7 @@ import { searchOfflineSpecies } from './species_offline.js';
 import { fetchAoSites, ensureAoPrivateSites, hasActiveAoLogin } from './api.js';
 import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
-import { activityBokmalName } from './storage.js?v=v1.78.0';
+import { activityBokmalName } from './storage.js?v=v1.78.1';
 
 const MAKS_SEK = 12;
 // Lokasjon på navn bruker samme radius som «Hent lokasjoner» (slideren, 500 m–3 km),

@@ -283,6 +283,28 @@ describe('commitObservation — «flere felt»-modal', () => {
     expect(dom.extraHideUntil.value).toBe('');
   });
 
+  it('talekommandoer (stille) tømmer artsfeltet og fokuserer det ikke, så tastaturet ikke åpnes', () => {
+    const state = nyState();
+    const dom = nyDom();
+    document.body.appendChild(dom.input);
+    commitObservation(state, dom, nyeCallbacks(), { stille: true });
+    expect(state.observations).toHaveLength(1);
+    expect(dom.input.value).toBe('');
+    expect(state.selectedSpecies).toBeNull();
+    expect(document.activeElement).not.toBe(dom.input);
+    dom.input.remove();
+  });
+
+  it('vanlig registrering beholder arten og fokuserer artsfeltet som før', () => {
+    const state = nyState();
+    const dom = nyDom();
+    document.body.appendChild(dom.input);
+    commitObservation(state, dom, nyeCallbacks());
+    expect(dom.input.dataset.pendingClear).toBe('true');
+    expect(document.activeElement).toBe(dom.input);
+    dom.input.remove();
+  });
+
   it('varsler modalens badge-oppdatering via obs:extra-felt-nullstilt-eventet', () => {
     const state = nyState();
     const dom = nyDom();
