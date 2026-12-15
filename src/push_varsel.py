@@ -41,6 +41,8 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from src import apns
+
 logger = logging.getLogger('fugleobs')
 
 DB_PATH = os.environ.get('DB_PATH', '/data/stats.db')
@@ -107,9 +109,14 @@ def _er_base64url(verdi):
 
 
 def endepunkt_er_gyldig(endepunkt):
-    """Kun https mot en kjent push-tjeneste. Se TILLATTE_PUSH_VERTER."""
+    """
+    Kun https mot en kjent push-tjeneste (se TILLATTE_PUSH_VERTER), eller
+    `apns:<token>` fra iPhone-appen (se src/apns.py).
+    """
     if not isinstance(endepunkt, str) or len(endepunkt) > MAX_ENDEPUNKT_LEN:
         return False
+    if apns.er_apns(endepunkt):
+        return apns.token_fra(endepunkt) is not None
     try:
         url = urlparse(endepunkt)
     except Exception:
@@ -144,7 +151,12 @@ def lagre_abonnement(abonnement, emner=None):
         return False
     p256dh = nokler.get('p256dh')
     auth = nokler.get('auth')
-    if not endepunkt_er_gyldig(endepunkt) or not _er_base64url(p256dh) or not _er_base64url(auth):
+    if apns.er_apns(endepunkt):
+        # Apple krypterer selv: iPhone-appen har ingen nøkler.
+        p256dh, auth = '', ''
+        if not endepunkt_er_gyldig(endepunkt):
+            return False
+    elif not endepunkt_er_gyldig(endepunkt) or not _er_base64url(p256dh) or not _er_base64url(auth):
         return False
     emner = rens_emner(emner)
     if not emner:
@@ -281,6 +293,20 @@ def send_til(abonnementer, melding, ttl=PUSH_TTL_SEK, urgency='normal'):
     data = json.dumps(melding, ensure_ascii=False)
     resultat = {'sendt': 0, 'fjernet': 0, 'feilet': 0}
     for ab in abonnementer:
+        if apns.er_apns(ab['endepunkt']):
+            try:
+                ok, ugyldig, grunn = apns.send(ab['endepunkt'], melding, ttl=ttl, tag=melding.get('tag'))
+            except Exception as e:
+                ok, ugyldig, grunn = False, False, str(e)
+            if ok:
+                resultat['sendt'] += 1
+            elif ugyldig:
+                slett_abonnement(ab['endepunkt'])
+                resultat['fjernet'] += 1
+            else:
+                resultat['feilet'] += 1
+                print(f'  Feilet (APNs {grunn}): {_kort(ab["endepunkt"])}', file=sys.stderr)
+            continue
         try:
             webpush(
                 subscription_info={
@@ -310,6 +336,8 @@ def send_til(abonnementer, melding, ttl=PUSH_TTL_SEK, urgency='normal'):
 
 
 def _kort(endepunkt):
+    if apns.er_apns(endepunkt):
+        return f'iPhone-app …{endepunkt[-12:]}'
     vert = urlparse(endepunkt).hostname or '?'
     return f'{vert} …{endepunkt[-12:]}'
 

@@ -15,3 +15,6 @@ tzdata==2026.5
 
 # Web push-varsler om nyheter (VAPID + aes128gcm-kryptering), se src/push_varsel.py
 pywebpush==2.5.0
+
+# Push til iPhone-appen: APNs krever HTTP/2 (httpx[http2]), se src/apns.py
+h2==4.4.1

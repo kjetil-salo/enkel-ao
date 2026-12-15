@@ -316,3 +316,75 @@ def test_send_til_fjerner_abonnement_som_er_borte(monkeypatch):
     r = push_varsel.send_til(push_varsel.hent_abonnementer(), push_varsel.lag_melding('T', 'B'))
     assert r == {'sendt': 0, 'fjernet': 1, 'feilet': 0}
     assert push_varsel.hent_abonnementer() == []
+
+
+# ---------------------------------------------------------------------------
+# iPhone-appen: APNs (src/apns.py)
+# ---------------------------------------------------------------------------
+
+IPHONE = 'apns:' + 'ab' * 32
+
+
+def test_iphone_endepunkt_lagres_uten_nokler():
+    assert push_varsel.lagre_abonnement({'endpoint': IPHONE}, ['nyheter', 'ao-meldinger'])
+    rad = push_varsel.hent_abonnementer()[0]
+    assert rad['endepunkt'] == IPHONE and rad['emner'] == ['nyheter', 'ao-meldinger']
+
+
+@pytest.mark.parametrize('endepunkt', ['apns:', 'apns:xyz', 'apns:' + 'ab' * 10, 'apns:../../etc/passwd'])
+def test_ugyldig_iphone_token_avvises(endepunkt):
+    assert not push_varsel.lagre_abonnement({'endpoint': endepunkt})
+
+
+def test_send_til_sender_iphone_via_apns_og_resten_via_web_push(monkeypatch):
+    pywebpush = pytest.importorskip('pywebpush')
+    push_varsel.lagre_abonnement(ab(FCM))
+    push_varsel.lagre_abonnement({'endpoint': IPHONE})
+    web, iphone = [], []
+    monkeypatch.setattr(pywebpush, 'webpush', lambda **k: web.append(k['subscription_info']['endpoint']))
+    monkeypatch.setattr(push_varsel.apns, 'send', lambda e, m, ttl, tag: iphone.append((e, m, tag)) or (True, False, ''))
+    melding = push_varsel.lag_melding('T', 'B', '/changelog.html')
+    r = push_varsel.send_til(push_varsel.hent_abonnementer(), melding)
+    assert r == {'sendt': 2, 'fjernet': 0, 'feilet': 0}
+    assert web == [FCM]
+    assert iphone == [(IPHONE, melding, 'nyheter')]
+
+
+def test_send_til_fjerner_slettet_iphone_app_men_beholder_ved_manglende_oppsett(monkeypatch):
+    push_varsel.lagre_abonnement({'endpoint': IPHONE})
+    monkeypatch.setattr(push_varsel.apns, 'send', lambda *a, **k: (False, False, 'APNs er ikke satt opp'))
+    assert push_varsel.send_til(push_varsel.hent_abonnementer(), push_varsel.lag_melding('T', 'B'))['feilet'] == 1
+    assert len(push_varsel.hent_abonnementer()) == 1
+    monkeypatch.setattr(push_varsel.apns, 'send', lambda *a, **k: (False, True, '410 Unregistered'))
+    assert push_varsel.send_til(push_varsel.hent_abonnementer(), push_varsel.lag_melding('T', 'B'))['fjernet'] == 1
+    assert push_varsel.hent_abonnementer() == []
+
+
+def test_apns_jwt_verifiserer_mot_nokkelen():
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    import base64 as b64
+    import json as js
+    privat = ec.generate_private_key(ec.SECP256R1())
+    pem = privat.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                               serialization.NoEncryption())
+    jwt = push_varsel.apns.lag_jwt(pem, 'KEY123', 'TEAM45', naa=1_700_000_000)
+    hode, krav, sig = jwt.split('.')
+    dek = lambda s: b64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+    assert js.loads(dek(hode)) == {'alg': 'ES256', 'kid': 'KEY123'}
+    assert js.loads(dek(krav)) == {'iss': 'TEAM45', 'iat': 1_700_000_000}
+    rs = dek(sig)
+    privat.public_key().verify(encode_dss_signature(int.from_bytes(rs[:32], 'big'), int.from_bytes(rs[32:], 'big')),
+                               f'{hode}.{krav}'.encode(), ec.ECDSA(hashes.SHA256()))
+
+
+def test_apns_payload_har_url_utenfor_aps():
+    p = push_varsel.apns.lag_payload(push_varsel.lag_melding('Nyhet', 'Tekst', '/changelog.html'))
+    assert p == {'aps': {'alert': {'title': 'Nyhet', 'body': 'Tekst'}, 'sound': 'default'}, 'url': '/changelog.html'}
+
+
+def test_api_subscribe_godtar_iphone_appen(base_url):
+    r = requests.post(f'{base_url}/api/push-subscribe', json={'subscription': {'endpoint': IPHONE}, 'emner': ['nyheter']})
+    assert r.json().get('ok') is True
+    assert [a['endepunkt'] for a in push_varsel.hent_abonnementer()] == [IPHONE]
