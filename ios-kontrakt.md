@@ -2,7 +2,16 @@
 
 iPhone-appen (`../enkel-ao-ios`) har web-koden fra `public/` **frosset inne i seg** fra den dagen den ble sluppet. Versjoner som ligger ute hos brukerne kaller API-et slik det så ut da. Backenden er felles for web og app, så API-et må forbli bakoverkompatibelt.
 
-`tests/test_ios_kontrakt.py` sjekker det som står her. Den kjøres med resten av pytest, også av `deploy-staging-pi.sh`.
+## API-versjon i stien
+
+Appen kaller **`/api/v1/...`**, mens PWA-en kaller `/api/...`. `app-skall.js` skriver om alle `/api/x` til `/api/v1/x`, så frontenden er den samme. Serveren (`_uten_api_versjon` i `server.py`) behandler `/api/v1/x` som `/api/x`.
+
+- **PWA-en lastes alltid fersk** og er i takt med serveren. `/api/x` kan derfor endres sammen med PWA-en.
+- **`/api/v1/x` er låst** for appversjonene som er ute. Endres `/api/x` på en måte som bryter reglene under, får `/api/v1/x` en egen gren med den gamle oppførselen.
+- **Ny API-versjon** (`v2`) er bare aktuelt når en ny appversjon trenger et API som ikke kan legges til v1. Da settes `API_VERSJON` i `app-skall.js`, og `v1` lever til `IOS_MIN_VERSJON` er hevet forbi alle v1-apper.
+- **Unntak, uten versjon:** `GET /api/app-status`, som alle appversjoner må nå for å få beskjed om å oppdatere, og arbeidsliste-overføringen (`/api/arbeidsliste-overforing`), som ikke tillater CORS.
+
+`tests/test_ios_kontrakt.py` kaller som appen, altså `/api/v1/`, og sjekker det som står her. Den kjøres med resten av pytest, også av `deploy-staging-pi.sh`.
 
 ## Regler
 
@@ -28,12 +37,12 @@ En versjon er død når den ikke er sett på 30 dager. Da kan `IOS_MIN_VERSJON` 
 
 | Endepunkt | Hva appen bruker |
 |---|---|
-| `GET /api/app-status` | `minVersjon` (streng, `x.y.z`), `oppdaterUrl` (streng, kan være tom). **Må aldri endre form.** |
+| `GET /api/app-status` (uten versjon) | `minVersjon` (streng, `x.y.z`), `oppdaterUrl` (streng, kan være tom). **Må aldri endre form.** |
 | CORS | Appen kjører fra `capacitor://localhost`. Preflight må tillate `X-App`, og JSON-svar har `Access-Control-Allow-Origin: *` |
 
 ## enkel-ao-ios 1.0.0
 
-Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kaller (liste og felter i `CLAUDE.md`, «Request Routing»). Testene låser formen på svarene appen leser når AO ikke svarer eller brukeren er utlogget:
+Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kaller, som `/api/v1/` (liste og felter i `CLAUDE.md`, «Request Routing»). Testene låser formen på svarene appen leser når AO ikke svarer eller brukeren er utlogget:
 
 | Endepunkt | Leser |
 |---|---|

@@ -36,6 +36,9 @@ def base(tmp_path_factory):
 
 
 def kall(base, metode, sti, body=None, hoder=None):
+    """Kaller som appen: app-skall.js skriver om /api/x til /api/v1/x."""
+    if sti.startswith('/api/') and not sti.startswith('/api/v1/'):
+        sti = '/api/v1/' + sti[len('/api/'):]
     h = {'Content-Type': 'application/json', 'X-App': X_APP, **(hoder or {})}
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(base + sti, data=data, headers=h, method=metode)
@@ -58,6 +61,21 @@ def test_app_status(base):
     assert status == 200
     assert re.fullmatch(r'\d+\.\d+\.\d+', data['minVersjon'])
     assert isinstance(data['oppdaterUrl'], str)
+
+
+def test_app_status_svarer_uten_versjon(base):
+    # Det gamle apper spør for å få vite at de må oppdatere. Svarer for alltid.
+    req = urllib.request.Request(base + '/api/app-status', headers={'X-App': X_APP})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        assert 'minVersjon' in json.loads(r.read())
+
+
+def test_v1_er_samme_endepunkt_som_api(base):
+    import server
+    assert server._uten_api_versjon('/api/v1/ao-sites?lat=1') == '/api/ao-sites?lat=1'
+    assert server._uten_api_versjon('/api/ao-sites') == '/api/ao-sites'
+    assert server._uten_api_versjon('/api/v10/x') == '/api/v10/x'
+    assert server._uten_api_versjon('/v1/api/x') == '/v1/api/x'
 
 
 def test_preflight_tillater_x_app(base):

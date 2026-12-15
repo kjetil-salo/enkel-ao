@@ -112,6 +112,17 @@ _arbeidsliste_innlogginger = threading.BoundedSemaphore(2)
 def _er_arbeidsliste_api(path):
     return path == _ARBEIDSLISTE_API or path.startswith(_ARBEIDSLISTE_API + '/')
 
+
+# iPhone-appen kaller /api/v1/... (skriver om i app-skall.js), PWA-en /api/...
+# Appen har frontenden frosset inne, så v1 er kontrakten for appversjoner som ligger
+# ute, mens /api/ kan følge PWA-en. I dag er de like. Et brudd i /api/x lages med
+# den gamle oppførselen beholdt under /api/v1/x. Se ios-kontrakt.md.
+_API_V1 = '/api/v1/'
+
+
+def _uten_api_versjon(sti):
+    return '/api/' + sti[len(_API_V1):] if sti.startswith(_API_V1) else sti
+
 # Miljømerking av snarveien på hjemskjermen. Staging og prod serverer identiske
 # filer, så uten dette får begge navnet «Enkel-AO» og samme ikon — umulig å se
 # hvilken app man faktisk registrerer funn i. Tom verdi = produksjon, og da
@@ -365,6 +376,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_OPTIONS(self):
         """Håndter CORS preflight requests."""
+        self.path = _uten_api_versjon(self.path)
         if _er_arbeidsliste_api(urlparse(self.path).path):
             self._send_json({'error': 'Overførings-API-et er kun for denne appen.'}, status=405)
             return
@@ -376,6 +388,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         """Håndter POST-forespørsler."""
+        self.path = _uten_api_versjon(self.path)
         parsed = urlparse(self.path)
 
         # Negativ lengde ville gitt rfile.read(-1), som leser til forbindelsen lukkes.
@@ -2333,6 +2346,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         """Håndter GET-forespørsler."""
+        self.path = _uten_api_versjon(self.path)
         parsed = urlparse(self.path)
         if _er_arbeidsliste_api(parsed.path):
             self._handle_arbeidsliste(parsed.path)

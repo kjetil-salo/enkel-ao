@@ -99,7 +99,9 @@ The `Handler` class routes requests:
   Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
   Se `docs/talekommandoer.md`
 - `/api/app-status` (GET) → `{minVersjon, oppdaterUrl}`, versjonssperren for iPhone-appen
-  (`../enkel-ao-ios`). Appen sender `X-App` på alle API-kall, og `src/app_versjon.py` fører
+  (`../enkel-ao-ios`). **Appen kaller `/api/v1/x`** (skallet skriver om, serveren behandler det
+  som `/api/x` via `_uten_api_versjon`), PWA-en `/api/x`; `app-status` er uten versjon.
+  Appen sender `X-App` på alle API-kall, og `src/app_versjon.py` fører
   versjonene i `appversjon` (`tools/app-versjoner.sh`). **API-et er en kontrakt for appversjoner
   som ligger ute:** les `ios-kontrakt.md` før du endrer eller fjerner noe, og hold
   `tests/test_ios_kontrakt.py` grønn uten å rette testen
