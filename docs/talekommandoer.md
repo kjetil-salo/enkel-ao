@@ -68,6 +68,9 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
     eksakt med radens — ukjent aktivitet blir «Ikke oppgitt»
   - finnes kombinasjonen → antallet økes (den nyeste raden hvis den står flere ganger)
   - finnes den ikke → det registreres en ny rad («(ny rad)» i boblen). Appen spør aldri
+- **Etter tale står artsfeltet tomt og uten fokus** (v1.78.1). Et fokusert felt åpner
+  skjermtastaturet over halve skjermen. Styres av `valg.stille` i `commitObservation()`.
+  Vanlig registrering beholder arten og fokuset som før
 
 ## Arkitektur
 
