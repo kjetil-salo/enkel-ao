@@ -374,9 +374,19 @@ class EnkelAOServer(ThreadingHTTPServer):
 class Handler(SimpleHTTPRequestHandler):
     """HTTP request handler med API-routing."""
 
+    # 'v1' når forespørselen kom som /api/v1/... (iPhone-appen), ellers None (PWA-en).
+    # Et endepunkt som må endres på en måte appen ikke tåler, beholder den gamle
+    # oppførselen med `if self.api_versjon == 'v1':`. Se ios-kontrakt.md.
+    api_versjon = None
+
+    def _les_api_versjon(self):
+        sti = _uten_api_versjon(self.path)
+        self.api_versjon = 'v1' if sti != self.path else None
+        self.path = sti
+
     def do_OPTIONS(self):
         """Håndter CORS preflight requests."""
-        self.path = _uten_api_versjon(self.path)
+        self._les_api_versjon()
         if _er_arbeidsliste_api(urlparse(self.path).path):
             self._send_json({'error': 'Overførings-API-et er kun for denne appen.'}, status=405)
             return
@@ -388,7 +398,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         """Håndter POST-forespørsler."""
-        self.path = _uten_api_versjon(self.path)
+        self._les_api_versjon()
         parsed = urlparse(self.path)
 
         # Negativ lengde ville gitt rfile.read(-1), som leser til forbindelsen lukkes.
@@ -2346,7 +2356,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         """Håndter GET-forespørsler."""
-        self.path = _uten_api_versjon(self.path)
+        self._les_api_versjon()
         parsed = urlparse(self.path)
         if _er_arbeidsliste_api(parsed.path):
             self._handle_arbeidsliste(parsed.path)

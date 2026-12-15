@@ -78,6 +78,21 @@ def test_v1_er_samme_endepunkt_som_api(base):
     assert server._uten_api_versjon('/v1/api/x') == '/v1/api/x'
 
 
+def test_handler_merker_api_versjon():
+    import server
+
+    class Falsk:
+        _les_api_versjon = server.Handler._les_api_versjon
+
+    h = Falsk()
+    h.path = '/api/v1/ao-sites?lat=1'
+    h._les_api_versjon()
+    assert (h.path, h.api_versjon) == ('/api/ao-sites?lat=1', 'v1')
+    h.path = '/api/ao-sites'
+    h._les_api_versjon()
+    assert (h.path, h.api_versjon) == ('/api/ao-sites', None)
+
+
 def test_preflight_tillater_x_app(base):
     """Appen kjører fra capacitor://localhost, så X-App utløser en CORS-preflight."""
     status, hoder, _ = kall(base, 'OPTIONS', '/api/ao-sites')

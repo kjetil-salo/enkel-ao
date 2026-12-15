@@ -7,7 +7,7 @@ iPhone-appen (`../enkel-ao-ios`) har web-koden fra `public/` **frosset inne i se
 Appen kaller **`/api/v1/...`**, mens PWA-en kaller `/api/...`. `app-skall.js` skriver om alle `/api/x` til `/api/v1/x`, så frontenden er den samme. Serveren (`_uten_api_versjon` i `server.py`) behandler `/api/v1/x` som `/api/x`.
 
 - **PWA-en lastes alltid fersk** og er i takt med serveren. `/api/x` kan derfor endres sammen med PWA-en.
-- **`/api/v1/x` er låst** for appversjonene som er ute. Endres `/api/x` på en måte som bryter reglene under, får `/api/v1/x` en egen gren med den gamle oppførselen.
+- **`/api/v1/x` er låst** for appversjonene som er ute. Det gjelder også felles kode i `src/`: `/api/x` og `/api/v1/x` kjører samme kode, så enhver endring treffer appen. Må `/api/x` endres på en måte som bryter reglene under, beholder endepunktet den gamle oppførselen med `if self.api_versjon == 'v1':` (satt av `Handler._les_api_versjon`). Ingen kopi av endepunktet.
 - **Ny API-versjon** (`v2`) er bare aktuelt når en ny appversjon trenger et API som ikke kan legges til v1. Da settes `API_VERSJON` i `app-skall.js`, og `v1` lever til `IOS_MIN_VERSJON` er hevet forbi alle v1-apper.
 - **Unntak, uten versjon:** `GET /api/app-status`, som alle appversjoner må nå for å få beskjed om å oppdatere, og arbeidsliste-overføringen (`/api/arbeidsliste-overforing`), som ikke tillater CORS.
 
