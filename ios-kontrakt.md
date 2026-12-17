@@ -40,7 +40,7 @@ En versjon er død når den ikke er sett på 30 dager. Da kan `IOS_MIN_VERSJON` 
 | `GET /api/app-status` (uten versjon) | `minVersjon` (streng, `x.y.z`), `oppdaterUrl` (streng, kan være tom). **Må aldri endre form.** |
 | CORS | Appen kjører fra `capacitor://localhost`. Preflight må tillate `X-App`, og JSON-svar har `Access-Control-Allow-Origin: *` |
 
-## enkel-ao-ios 1.0.0
+## enkel-ao-ios 1.0.0, 1.0.1 (1.0.1 er bare iPhone-only, API-bruken er uendret)
 
 Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kaller, som `/api/v1/` (liste og felter i `CLAUDE.md`, «Request Routing»). Testene låser formen på svarene appen leser når AO ikke svarer eller brukeren er utlogget:
 
