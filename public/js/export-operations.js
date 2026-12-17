@@ -2,11 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
-import { erAo3Modus } from './ao-modus.js?v=v1.78.1';
+import { erAo3Modus } from './ao-modus.js?v=v1.78.2';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
 import { appendSentBatch, loadAoDirectAutoClear } from './storage.js';
-import { t } from './i18n.js?v=v1.78.1';
+import { t } from './i18n.js?v=v1.78.2';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';

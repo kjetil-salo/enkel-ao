@@ -10,7 +10,7 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.1';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.2';
 
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;
