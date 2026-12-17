@@ -64,3 +64,7 @@ Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kal
 - `localStorage`-nøkkelen `fugleobservasjoner_v1` (`storage.js`). Skallet vibrerer når lista blir lengre.
 - `push-varsel.js` bruker `navigator.serviceWorker.ready`, `pushManager.getSubscription/subscribe` og `Notification.requestPermission`. `app-push.js` (fra `../app-bro`) bytter dem ut med native push.
 - Hver side i `public/*.html` har `<head>`, der `hent-web.sh` setter inn skallet.
+
+## enkel-ao-ios 1.0.2
+
+Bruker API-et som 1.0.0. Ny frontend-krok: snarveien «naermeste» (Siri: «Bytt til nærmeste lokasjon») åpner `/index.html?lokasjon=naermeste`, som `velgNaermesteFraUrl` i `main.js` håndterer.

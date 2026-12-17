@@ -71,7 +71,7 @@ import {
 } from './offline-db.js?v=v1.78.1';
 import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js?v=v1.78.1';
 import { initModalTastatur } from './modal-tastatur.js?v=v1.78.1';
-import { initTale } from './tale.js?v=v1.78.1';
+import { initTale, finnNaermeste, PRIVAT_ADVARSEL } from './tale.js?v=v1.78.1';
 import { initAoStatus } from './ao-status.js?v=v1.78.1';
 import { aktiveEmner } from './push-varsel.js?v=v1.78.1';
 
@@ -1579,23 +1579,24 @@ async function init() {
   initModalTastatur();
   // Gult banner når Artsobservasjoner er nede, se ao-status.js
   initAoStatus();
+  const settLokalitet = (name, id) => {
+    avsluttEtterregistrering();
+    appState.currentPlaceName = name;
+    appState.currentPlaceId = id;
+    saveCurrentPlace(name, id);
+    if (dom.placeInput) {
+      dom.placeInput.value = name;
+      dom.placeInput.dataset.autofilled = 'true';
+    }
+    updateSectionStates(appState, dom);
+    collapseLocation();
+    varsleLokalitetValgt();
+  };
   // Talekommandoer (POC): lokasjon og art med stemmen, se tale.js
   initTale({
     state: appState,
     dom,
-    settLokalitet: (name, id) => {
-      avsluttEtterregistrering();
-      appState.currentPlaceName = name;
-      appState.currentPlaceId = id;
-      saveCurrentPlace(name, id);
-      if (dom.placeInput) {
-        dom.placeInput.value = name;
-        dom.placeInput.dataset.autofilled = 'true';
-      }
-      updateSectionStates(appState, dom);
-      collapseLocation();
-      varsleLokalitetValgt();
-    },
+    settLokalitet,
     registrer: (valg) => commitObservation(appState, dom, callbacks, valg),
     visToast: showToast,
     sendingPagar: aoSendingPagar,
@@ -1606,9 +1607,32 @@ async function init() {
       return ok;
     },
   });
+  velgNaermesteFraUrl(settLokalitet);
   oppdaterVarselBjelle();
   // Tilbake fra /varsler.html via bfcache: init kjøres ikke på nytt.
   window.addEventListener('pageshow', (e) => { if (e.persisted) oppdaterVarselBjelle(); });
+}
+
+/**
+ * /index.html?lokasjon=naermeste velger lokaliteten nærmest der du står, som
+ * talekommandoen «sett lokasjon nærmeste», for snarveier som åpner en adresse.
+ * Parameteren fjernes fra adressen, så en omlasting ikke gjentar det.
+ */
+async function velgNaermesteFraUrl(settLokalitet) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('lokasjon') !== 'naermeste') return;
+  url.searchParams.delete('lokasjon');
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  showToast('📍 Finner nærmeste lokasjon …', { raw: true, duration: 10000 });
+  const res = await finnNaermeste(appState.currentPosition);
+  if (res.feil) {
+    showToast(`❌ ${res.feil}`, { raw: true, duration: 5000 });
+    return;
+  }
+  appState.currentPosition = res.posisjon;
+  settLokalitet(res.site.name, res.site.id ?? null);
+  const tekst = `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)`;
+  showToast(res.privatMangler ? `${tekst} — ${PRIVAT_ADVARSEL}` : tekst, { raw: true, duration: res.privatMangler ? 6000 : 3000 });
 }
 
 /**

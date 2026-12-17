@@ -206,7 +206,8 @@ async function egnePrivateMangler() {
 
 export const PRIVAT_ADVARSEL = '⚠️ Fikk ikke hentet dine private lokaliteter fra AO — logg inn på nytt i Innstillinger';
 
-async function finnNaermeste(fallbackPosisjon) {
+/** Lokaliteten nærmest der du står. Brukes av «sett lokasjon nærmeste» og ?lokasjon=naermeste. */
+export async function finnNaermeste(fallbackPosisjon) {
   const [pos, privatMangler] = await Promise.all([hentGps(fallbackPosisjon), egnePrivateMangler()]);
   if (!pos) return { feil: 'Fant ikke GPS-posisjon' };
   // Først tett rundt, så videre ut hvis det er tomt
