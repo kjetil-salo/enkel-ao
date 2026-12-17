@@ -99,6 +99,11 @@ artsnavnet — ikke antallet. Kommer det i tillegg et tallord etter, er DET anta
 VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
 antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
 
+AKTIVITET, IKKE LOKASJON: «på …» eller «ved …» rett etter en art er aktiviteten, aldri et
+lokasjonsbytte. «5 gråspurv på foring» / «på fôring» / «ved fôring» er aktiviteten
+«Ved fôring». En lokasjonskommando krever et lokasjonsord eller -verb FØR arten
+(«ny lokasjon …», «bytt til …», «gå til …», «jeg er på …»).
+
 Eksempler:
 «ny lokasjon solheimsviken to gråmåke næringssøkende» →
   [{{"type":"lokasjon","navn":"Solheimsviken","naermeste":false,"art":null,"antall":null,"aktivitet":null}},
@@ -118,6 +123,8 @@ Eksempler:
   [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":null}}]
 «legg til 2 gråmåke overflygende» →
   [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Overflygende"}}]
+«5 gråspurv på foring» →
+  [{{"type":"art","navn":null,"naermeste":false,"art":"gråspurv","antall":5,"aktivitet":"Ved fôring"}}]
 «kjøttmeis» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
 «tretåspett en næringssøkende» →
