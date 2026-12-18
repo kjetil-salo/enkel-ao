@@ -1,7 +1,7 @@
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.2';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.3';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
-import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.78.2';
+import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.78.3';
 import {
   aktivInnhentetListe, apneInnhentetListe, lagreInnhentetKopi,
   lesInnhentetListe, lukkInnhentetListe,
