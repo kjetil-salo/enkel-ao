@@ -20,7 +20,7 @@ logger = logging.getLogger('fugleobs')
 # endring krever det, og bare forbi versjoner som ikke er sett på 30 dager.
 IOS_MIN_VERSJON = '1.0.0'
 # Lenke til appen i App Store. Tom til appen er sluppet.
-IOS_APP_STORE_URL = ''
+IOS_APP_STORE_URL = 'https://apps.apple.com/no/app/id6848593302'
 
 _GYLDIG = re.compile(r'enkel-ao-ios/\d{1,4}(\.\d{1,4}){1,2} \(\d{1,14}\)')
 
