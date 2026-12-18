@@ -29,7 +29,7 @@ MODELLER = [m.strip() for m in os.environ.get(
 # Svarer den vanlige modellen uten en eneste kommando, prøves denne én gang til. Den
 # billige modellen kan finne på en transkripsjon når den ikke tyder lyden (feltfunn
 # 09.12.2026: «gå til oslo s …» ble til en undertekstfil om en video).
-RESERVEMODELL = os.environ.get('GEMINI_TALEMODELL_RESERVE', 'gemini-3.5-flash').strip()
+RESERVEMODELL = os.environ.get('GEMINI_TALEMODELL_RESERVE', 'gemini-3.6-flash').strip()
 MAKS_LYD_BYTES = 3 * 1024 * 1024
 TILLATTE_MIME = ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac')
 
@@ -218,7 +218,7 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
                 *kropp['contents'][0]['parts'], {'text': merknad}]}]}
         if grunn:
             # Reserven skal rette opp, ikke resonnere: med standard tenking brukte
-            # gemini-3.5-flash ~1500 tenketokens og 10,9 s, med «low» 0 og 2,3 s —
+            # gemini-3.5-flash (nå 3.6) ~1500 tenketokens og 10,9 s, med «low» 0 og 2,3 s —
             # samme svar (målt 09.12.2026)
             body = {**body, 'generationConfig': {**kropp['generationConfig'],
                                                  'thinkingConfig': {'thinkingLevel': 'low'}}}
