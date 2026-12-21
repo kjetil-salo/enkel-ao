@@ -165,3 +165,15 @@ def test_gir_opp_etter_siste_forsok(tmp_path):
     else:
         raise AssertionError('skulle gitt opp')
     assert ventet == [900]  # ingen pause etter siste forsøk
+
+
+def test_hver_kjoring_starter_paa_utgangstempoet(tmp_path):
+    # Feltfunn des. 2026: lagret tempo sto fast på 30 s mellom kall, og vasken tok et døgn.
+    state = vask.tilstand(tmp_path / 'state.db')
+    with state:
+        vask.x.set_meta(state, 'adaptive_delay', vask.x.ADAPTIVE_CEILING)
+    api = vask.ao_klient(state, max_requests=10)
+    try:
+        assert api.delay == vask.x.ADAPTIVE_START and api.adaptive
+    finally:
+        api.close()

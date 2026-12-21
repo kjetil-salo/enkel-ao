@@ -155,6 +155,17 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon):
     return teller
 
 
+def ao_klient(state, **kwargs):
+    """AO-klient som starter på ADAPTIVE_START, ikke på tempoet som er lagret i tilstandsfilen.
+
+    Én feil dobler pausen, men den krymper bare 10 % per 50 gode kall. Arvet fra natt til natt
+    sto den fast på taket (30 s), og vasken brukte 11–15 timer og ga opp (des. 2026).
+    Innenfor én kjøring bremser klienten fortsatt som før."""
+    api = x.AOClient(state, delay=x.ADAPTIVE_START, adaptive=True, **kwargs)
+    api.delay = x.ADAPTIVE_START
+    return api
+
+
 def med_nye_forsok(lag_api, kjor, state, *, forsok=FORSOK, pause=PAUSE_MELLOM_FORSOK, vent=time.sleep):
     """Kjør vasken, og prøv igjen med ny AO-sesjon etter en pause hvis AO feiler underveis.
     Markørene ligger i tilstandsfilen, så et nytt forsøk fortsetter der det forrige stoppet."""
@@ -202,9 +213,8 @@ def main(argv=None):
     shared.row_factory = sqlite3.Row
     target = sqlite3.connect(args.target, timeout=30)
     def lag_api():
-        return x.AOClient(state, max_requests=args.maks_nye + args.rotasjon + 10, delay=x.ADAPTIVE_START,
-                          username=miljo.get('AO_EXTRACT_USERNAME'), password=miljo.get('AO_EXTRACT_PASSWORD'),
-                          adaptive=True)
+        return ao_klient(state, max_requests=args.maks_nye + args.rotasjon + 10,
+                         username=miljo.get('AO_EXTRACT_USERNAME'), password=miljo.get('AO_EXTRACT_PASSWORD'))
 
     try:
         teller = med_nye_forsok(
