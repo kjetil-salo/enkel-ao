@@ -2,7 +2,7 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.78.3';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.79.0';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 

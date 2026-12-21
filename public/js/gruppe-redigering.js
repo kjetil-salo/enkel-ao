@@ -17,10 +17,10 @@
  *   på skjermen ikke viser noe som ikke er lagret.
  */
 
-import { activityDisplayName, activityBokmalName } from './storage.js?v=v1.78.3';
-import { loadActivities } from './api.js?v=v1.78.3';
-import { initAutocomplete } from './autocomplete.js?v=v1.78.3';
-import { t } from './i18n.js?v=v1.78.3';
+import { activityDisplayName, activityBokmalName } from './storage.js?v=v1.79.0';
+import { loadActivities } from './api.js?v=v1.79.0';
+import { initAutocomplete } from './autocomplete.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.79.0';
 import { toLocalISOString } from './utils.js';
 import { createVisitId, getObservationVisitKey, getVisitTimeSpan } from './visits.js';
 

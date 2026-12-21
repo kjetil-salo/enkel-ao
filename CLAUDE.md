@@ -121,6 +121,7 @@ The `Handler` class routes requests:
   - Søker lokal DB først (ingen innlogging nødvendig), deretter AO hvis innlogget
   - Med lat/lon: sorterer etter avstand, returnerer `_distance` i meters
   - Returnerer `isSuper`, `isPrivate`, `subvalue` (kommune, fylke) per resultat
+  - `lat`/`lon` når lokaliteten finnes i lokal DB, også for AO-treff (v1.79.0, kartsøket)
 - `/api/ao-rarity?taxonId=X&siteId=Y&date=YYYY-MM-DD` → sjeldenhetsvarsel: proxyer AOs egne
   `/SubmitSighting/GetSite` (henter Areas-ID-er for lokaliteten) + `/SubmitSighting/ValidateTaxonAndArea`
   (sanntidsvurdering art×areas×dato) — samme validering AOs eget skjema kjører FØR publisering
@@ -635,6 +636,10 @@ Pure ES6 modules with no framework:
 - `autocomplete.js` — Lokalitet-autocomplete med avstand og ikoner (🏷️ super, 👤 privat, ⭐ mine)
   - Aktivt i **begge** modi (Felt og Etterregistrering)
   - `initAutocomplete(placeInput, onSelect, getPosition)` — getPosition gir GPS-posisjon for sortering
+  - `onSelect(navn, id, posisjon)` — posisjon `{lat, lon}` eller `null` (`posisjonForTreff()`).
+    Setter `position: relative` på feltets forelder. Brukes også av kartsøket (v1.79.0):
+    kartet åpner på lokalitet valgt i ①, og 🔍 på kartsiden flytter kartet.
+    Se `docs/kart-lokalitetssok.md`
 - `bilde-rediger-modal.js` — «Beskjær og juster»-laget over en modal man allerede
   står i. `apneBildeRedigering(dataUrl)` gir en Promise med redigert data-URL, eller
   `null` ved avbrudd
