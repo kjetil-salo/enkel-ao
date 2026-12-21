@@ -461,6 +461,11 @@ export function initTale(ctx) {
         visResultat(data.hort || '…', ['❓ Forsto ikke hva du ville'], true);
         return;
       }
+      // Ett opptak har høyst én lokasjon: med flere vet vi ikke hvilke arter som hører hvor
+      if (data.kommandoer.filter(k => k.type === 'lokasjon').length > 1) {
+        visResultat(data.hort, ['❌ Bare én lokasjon per opptak — ingenting er registrert'], true);
+        return;
+      }
       const meldinger = [];
       let feil = false;
       endringer = { nye: [], okt: [] };

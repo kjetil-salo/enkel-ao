@@ -16,6 +16,23 @@ som får artslista som ordliste, og appen gjetter aldri når noe er tvetydig.
 | «to gråmåke næringssøkende» | `art`, `antall`, `aktivitet` | Registrerer på gjeldende lokasjon via vanlig `commitObservation()` |
 | «… og tre sidensvans overflygende» | flere `art` | Utføres i rekkefølge |
 | «legg til to gråmåker» | `leggtil` | Øker antallet på en eksisterende rad, se under |
+| «2 kjøttmeis og 3 blåmeis på Danmarksplass» | `art` + `lokasjon` | Lokasjonen utføres først, så artene på den |
+
+**Høyst én lokasjon per opptak.** Alle artene i et opptak hører til den ene lokasjonen,
+uansett om den sies før eller etter artene. `lokasjon_forst()` i `src/tale.py` flytter den
+først, fordi klienten utfører i rekkefølge. Før dette havnet artene på forrige lokasjon, og
+byttet kom etterpå. Gir modellen flere lokasjoner («… på Hylkje og 3 blåmeis i
+Nygårdsparken»), avviser `tale.js` hele opptaket uten å registrere noe. «På …» etter en art
+er aktivitet når det ligner en aktivitet («på fôring»), ellers lokasjon.
+
+**Hvor vanlig arten er, er bare et hint.** Artslista i instruksen er delt i fire etter antall
+funn i AO (`KATEGORIER` i `src/tale.py`): svært vanlige (≥ 100 000), vanlige (≥ 10 000),
+uvanlige (≥ 100) og sjeldne. Modellen skal velge den vanligste bare når to navn høres nesten
+like ut. Tidligere var det to kategorier med grense på plass 150, og en «sjelden» art skulle
+bare velges når navnet var tydelig sagt. Da ble gråspett (nr. 163, 27 000 funn) til gråmåke. I tillegg retter
+`rett_art_fra_hort()` arten når et artsnavn står ordrett i det modellen hørte, men
+kommandoen har en annen art. Det skjer bare når antallet går opp (like mange avvikende
+arter som ubrukte hørte arter), ellers røres ingenting.
 
 Lokasjonsbytte gir en stor splash «📍 Byttet til …» midt på skjermen. Uten den merket
 brukeren ikke at lokasjonen var byttet.
@@ -52,10 +69,9 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
 - **Arten må finnes eksakt** i den lokale artslista (`searchOfflineSpecies`, ikke grupper).
   Gemini får alle artsnavnene i instruksen og skal svare med navnet slik det står der,
   også når det sies i flertall («gråmåker» → «gråmåke»).
-- **Vanlige arter går foran.** Artsnavnene sorteres etter `antallFunn` og deles i
-  «vanlige» (topp 150, `ANTALL_VANLIGE`, ned til ~40 000 funn) og «sjeldne». Instruksen
-  sier at modellen skal velge den vanligste ved tvil mellom navn som ligner i lyd, og en
-  sjelden art bare når navnet er tydelig sagt. Alle arter står fortsatt i lista.
+- **Vanlige arter går foran, men bare ved tvil.** Artsnavnene sorteres etter `antallFunn`
+  og deles i fire kategorier (`KATEGORIER`), se «Hvor vanlig arten er» over. Alle arter
+  står fortsatt i lista.
 - **Artsnavn som begynner med et tallord** (tretåspett, trekryper, topp-artene,
   enkeltbekkasin) har egen regel og egne eksempler i instruksen. «Tretåspett en
   næringssøkende» ble ellers «tre tårnseiler» pluss «en tårnseiler næringssøkende» (13.12.2026):

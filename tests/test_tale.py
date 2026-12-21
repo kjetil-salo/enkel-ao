@@ -80,18 +80,19 @@ def test_artslista_er_sortert_etter_hvor_vanlig_arten_er():
     navn = tale.artsnavn()
     # Kjøttmeis (600 000+ funn) skal stå foran mestersanger (en håndfull)
     assert navn.index('kjøttmeis') < navn.index('mestersanger')
-    assert navn.index('kjøttmeis') < tale.ANTALL_VANLIGE <= navn.index('mestersanger')
 
 
-def test_instruksen_skiller_vanlige_og_sjeldne_arter(monkeypatch):
+def test_instruksen_har_fire_kategorier_etter_antall_funn(monkeypatch):
     Klient, kall = _klient([_Svar(200, _gemini('{"hort": "", "kommandoer": []}'))])
     monkeypatch.setattr(tale, 'RESERVEMODELL', '')
     monkeypatch.setattr(httpx, 'Client', Klient)
     tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
     instruks = kall[0][1]['systemInstruction']['parts'][0]['text']
-    vanlige, sjeldne = instruks.split('Vanlige arter:')[1].split('Sjeldne arter:')
-    assert 'kjøttmeis' in vanlige and 'mestersanger' not in vanlige
-    assert 'mestersanger' in sjeldne
+    svaert, rest = instruks.split('Svært vanlige arter:')[1].split('\nVanlige arter:')
+    vanlige, rest = rest.split('Uvanlige arter:')
+    uvanlige, sjeldne = rest.split('Sjeldne arter:')
+    assert 'kjøttmeis' in svaert and 'gråspett' in vanlige and 'gråspett' not in svaert
+    assert 'mestersanger' in sjeldne and 'mestersanger' not in uvanlige
 
 
 def test_stedsnavn_i_naerheten_og_flytt_til_i_instruksen(monkeypatch):
@@ -293,3 +294,65 @@ def test_gaa_til_naermeste_gir_ingen_reserve(monkeypatch):
     svar = tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
     assert len(kall) == 1
     assert svar['kommandoer'][0]['naermeste'] is True
+
+
+def test_lokasjon_sagt_etter_artene_flyttes_forst():
+    """«2 kjøttmeis og 3 blåmeis på Danmarksplass»: artene skal på Danmarksplass, ikke på forrige sted."""
+    resultat = {'hort': '2 kjøttmeis og 3 blåmeis på danmarksplass', 'kommandoer': [
+        {'type': 'art', 'art': 'kjøttmeis', 'antall': 2},
+        {'type': 'art', 'art': 'blåmeis', 'antall': 3},
+        {'type': 'lokasjon', 'navn': 'Danmarksplass', 'naermeste': False}]}
+    tale.lokasjon_forst(resultat)
+    assert [k.get('navn') or k.get('art') for k in resultat['kommandoer']] == \
+        ['Danmarksplass', 'kjøttmeis', 'blåmeis']
+
+
+def test_flere_lokasjoner_rores_ikke():
+    kommandoer = [{'type': 'art', 'art': 'kjøttmeis'},
+                  {'type': 'lokasjon', 'navn': 'Hylkje'},
+                  {'type': 'lokasjon', 'navn': 'Nygårdsparken'}]
+    resultat = {'hort': '', 'kommandoer': list(kommandoer)}
+    tale.lokasjon_forst(resultat)
+    assert resultat['kommandoer'] == kommandoer
+
+
+def test_tolk_gir_lokasjonen_forst(monkeypatch):
+    innhold = {'hort': 'to gråmåke på nordnes', 'kommandoer': [
+        {'type': 'art', 'art': 'gråmåke', 'antall': 2},
+        {'type': 'lokasjon', 'navn': 'Nordnes', 'naermeste': False}]}
+    Klient, _ = _klient([_Svar(200, _gemini(json.dumps(innhold)))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['a'])
+    svar = tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
+    assert svar['kommandoer'][0]['type'] == 'lokasjon'
+
+
+def test_hort_artsnavn_vinner_over_vanligere_art():
+    """Transkripsjonen sa gråspett, kommandoen sa gråmåke (vanligere, ligner i lyd)."""
+    kommandoer = [{'type': 'art', 'art': 'gråmåke', 'antall': 2}]
+    tale.rett_art_fra_hort('to gråspett', kommandoer)
+    assert kommandoer[0]['art'] == 'gråspett'
+
+
+def test_hort_rettes_i_rekkefolge_og_med_boyning():
+    kommandoer = [{'type': 'art', 'art': 'gråmåke', 'antall': 2},
+                  {'type': 'art', 'art': 'kjøttmeis', 'antall': 3}]
+    tale.rett_art_fra_hort('to gråspetter og tre kjøttmeiser', kommandoer)
+    assert [k['art'] for k in kommandoer] == ['gråspett', 'kjøttmeis']
+
+
+@pytest.mark.parametrize('hort', ['to gråmåke', 'to gråmåker', 'to gråspett og to grønnspett', ''])
+def test_hort_rorer_ikke_naar_det_ikke_gaar_opp(hort):
+    kommandoer = [{'type': 'art', 'art': 'gråmåke', 'antall': 2}]
+    tale.rett_art_fra_hort(hort, kommandoer)
+    assert kommandoer[0]['art'] == 'gråmåke'
+
+
+def test_tolk_retter_art_fra_hort(monkeypatch):
+    innhold = {'hort': 'en gråspett', 'kommandoer': [{'type': 'art', 'art': 'gråmåke', 'antall': 1}]}
+    Klient, kall = _klient([_Svar(200, _gemini(json.dumps(innhold)))])
+    monkeypatch.setattr(httpx, 'Client', Klient)
+    monkeypatch.setattr(tale, 'MODELLER', ['a'])
+    svar = tale.tolk(b'lyd', 'audio/webm', [], 'nokkel')
+    assert svar['kommandoer'][0]['art'] == 'gråspett'
+    assert len(kall) == 1

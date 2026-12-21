@@ -33,11 +33,18 @@ RESERVEMODELL = os.environ.get('GEMINI_TALEMODELL_RESERVE', 'gemini-3.6-flash').
 MAKS_LYD_BYTES = 3 * 1024 * 1024
 TILLATTE_MIME = ('audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/aac')
 
-# Så mange av de mest registrerte artene står i «vanlige» i instruksen. Topp 150 går ned til
-# ~40 000 funn i AO (steinvender); resten er arter man sjelden får se.
-ANTALL_VANLIGE = 150
+# Fire kategorier etter antall funn i AO, slik instruksen viser dem. Grensene gir
+# naturlige skiller (des. 2026): 86 svært vanlige, 122 vanlige (gråspett, 27 000 funn),
+# 104 uvanlige og 292 sjeldne. To kategorier med grense på plass 150 gjorde gråspett «sjelden».
+KATEGORIER = [
+    ('Svært vanlige arter', 100_000),
+    ('Vanlige arter', 10_000),
+    ('Uvanlige arter', 100),
+    ('Sjeldne arter', 0),
+]
 
 _artsnavn: list[str] | None = None
+_antall_funn: dict[str, int] = {}
 
 
 def artsnavn() -> list[str]:
@@ -53,9 +60,22 @@ def artsnavn() -> list[str]:
             arter = [a for a in data if a.get('norwegian') and not a.get('erGruppe')]
             arter.sort(key=lambda a: -(a.get('antallFunn') or 0))
             _artsnavn = [a['norwegian'] for a in arter]
+            _antall_funn.update({a['norwegian']: a.get('antallFunn') or 0 for a in arter})
         except (OSError, ValueError, KeyError):
             _artsnavn = []
     return _artsnavn
+
+
+def artskategorier() -> str:
+    """Artslista delt i KATEGORIER etter antall funn, som tekst til instruksen."""
+    navn = artsnavn()
+    deler = []
+    for i, (tittel, grense) in enumerate(KATEGORIER):
+        tak = KATEGORIER[i - 1][1] if i else None
+        arter = [n for n in navn if _antall_funn.get(n, 0) >= grense
+                 and (tak is None or _antall_funn.get(n, 0) < tak)]
+        deler.append(f'{tittel}:\n{", ".join(arter) or "(ingen)"}')
+    return '\n\n'.join(deler)
 
 
 INSTRUKS = """\
@@ -99,10 +119,14 @@ artsnavnet — ikke antallet. Kommer det i tillegg et tallord etter, er DET anta
 VIKTIG: Én art er ALLTID ett element, uansett antall. «to gråmåke» er ETT element med
 antall 2 — aldri to elementer. Aktivitet som sies etter arten hører til den arten.
 
-AKTIVITET, IKKE LOKASJON: «på …» eller «ved …» rett etter en art er aktiviteten, aldri et
-lokasjonsbytte. «5 gråspurv på foring» / «på fôring» / «ved fôring» er aktiviteten
-«Ved fôring». En lokasjonskommando krever et lokasjonsord eller -verb FØR arten
-(«ny lokasjon …», «bytt til …», «gå til …», «jeg er på …»).
+HØYST ÉN LOKASJON: Én kommando har aldri mer enn én lokasjon, og alle artene i den hører
+til den lokasjonen. Lokasjonen kan sies før eller etter artene. Sies den etter, skal
+lokasjonen likevel stå FØRST i lista.
+
+AKTIVITET ELLER LOKASJON: «på …», «i …» eller «ved …» etter en art er aktiviteten når det
+ligner en aktivitet: «5 gråspurv på foring» / «på fôring» / «ved fôring» er aktiviteten
+«Ved fôring». Er det et stedsnavn (gjerne et av stedsnavnene under), er det lokasjonen:
+«2 kjøttmeis og 3 blåmeis på Danmarksplass».
 
 Eksempler:
 «ny lokasjon solheimsviken to gråmåke næringssøkende» →
@@ -125,6 +149,10 @@ Eksempler:
   [{{"type":"leggtil","navn":null,"naermeste":false,"art":"gråmåke","antall":2,"aktivitet":"Overflygende"}}]
 «5 gråspurv på foring» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"gråspurv","antall":5,"aktivitet":"Ved fôring"}}]
+«2 kjøttmeis og 3 blåmeis på danmarksplass» →
+  [{{"type":"lokasjon","navn":"Danmarksplass","naermeste":false,"art":null,"antall":null,"aktivitet":null}},
+   {{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":2,"aktivitet":null}},
+   {{"type":"art","navn":null,"naermeste":false,"art":"blåmeis","antall":3,"aktivitet":null}}]
 «kjøttmeis» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"kjøttmeis","antall":null,"aktivitet":null}}]
 «tretåspett en næringssøkende» →
@@ -132,18 +160,17 @@ Eksempler:
 «tre trekryper» →
   [{{"type":"art","navn":null,"naermeste":false,"art":"trekryper","antall":3,"aktivitet":null}}]
 
-En setning kan inneholde flere kommandoer, i rekkefølgen de ble sagt
-(«ny lokasjon nordnes, to gråmåke, en kråke»). Gi da flere elementer.
+En setning kan inneholde flere kommandoer («ny lokasjon nordnes, to gråmåke, en kråke»).
+Gi da flere elementer: lokasjonen først, deretter artene i rekkefølgen de ble sagt.
 
-Artsnavn skal skrives nøyaktig slik de står i listene under. Begge er sortert etter hvor
-vanlig arten er i Norge, vanligst først. Er du i tvil mellom to navn som ligner i lyd,
-velg det vanligste. Velg en sjelden art bare når navnet er tydelig sagt.
+Artsnavn skal skrives nøyaktig slik de står i listene under. Listene er delt i fire etter
+hvor vanlig arten er i Norge, og sortert vanligst først. Velg det navnet som best ligner
+det som ble sagt. Hvor vanlig arten er, avgjør bare når to navn høres nesten helt like ut
+eller lyden er utydelig — velg da den vanligste. Et navn som ble sagt, vinner over et
+vanligere navn som bare ligner: «gråspett» er gråspett, ikke gråmåke. En sjelden art
+krever at navnet er tydelig sagt.
 
-Vanlige arter:
-{vanlige}
-
-Sjeldne arter:
-{sjeldne}
+{arter}
 
 Stedsnavn i nærheten av brukeren (brukeren står i felt, og mener nesten alltid ett av
 disse når et stedsnavn sies). Ligner det som ble sagt på et av dem, bruk navnet nøyaktig
@@ -190,8 +217,7 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
     som et av dem og ikke som et likt navn et helt annet sted i landet.
     """
     instruks = INSTRUKS.format(
-        vanlige=', '.join(artsnavn()[:ANTALL_VANLIGE]),
-        sjeldne=', '.join(artsnavn()[ANTALL_VANLIGE:]),
+        arter=artskategorier(),
         aktiviteter=', '.join(aktiviteter) or '(ingen)',
         lokaliteter=', '.join(lokaliteter or []) or '(ukjent)',
     )
@@ -247,6 +273,7 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
         for k in kommandoer:
             if k.get('type') in ('art', 'leggtil') and k.get('art'):
                 k['art'] = rett_boyning(str(k['art']))
+        rett_art_fra_hort(svar.get('hort'), kommandoer)
         ut = {
             'hort': rens_hort(svar.get('hort')),
             'kommandoer': kommandoer,
@@ -254,6 +281,7 @@ def tolk(lyd: bytes, mime: str, aktiviteter: list[str], nokkel: str, timeout: fl
         }
         # Før reserve-vurderingen: «gå til nærmeste» skal ikke koste et ekstra modellkall
         rett_naermeste(ut)
+        lokasjon_forst(ut)
         return ut, None
 
     siste = 'ingen modeller'
@@ -320,6 +348,22 @@ def rett_naermeste(resultat: dict) -> None:
         resultat['kommandoer'] = kommandoer
 
 
+def lokasjon_forst(resultat: dict) -> None:
+    """Flytt lokasjonen foran artene: alle artene i ett opptak hører til den.
+
+    «2 kjøttmeis og 3 blåmeis på Danmarksplass» kom tilbake med lokasjonen sist, og
+    klienten utfører i rekkefølge — artene havnet på forrige lokasjon, og byttet kom
+    etterpå. Ett opptak har høyst én lokasjon, så rekkefølgen trengs ikke for å vite
+    hvor artene hører hjemme. Flere lokasjoner røres ikke; klienten avviser dem.
+    """
+    kommandoer = resultat.get('kommandoer') or []
+    lokasjoner = [k for k in kommandoer if k.get('type') == 'lokasjon']
+    if len(lokasjoner) != 1 or kommandoer[0] is lokasjoner[0]:
+        return
+    kommandoer.remove(lokasjoner[0])
+    kommandoer.insert(0, lokasjoner[0])
+
+
 def ukjente_arter(kommandoer: list[dict]) -> list[str]:
     """Artsnavn i kommandoene som ikke står i artslista (modellen har funnet på et navn)."""
     kjente = {n.lower() for n in artsnavn()}
@@ -354,6 +398,32 @@ def rett_boyning(navn: str) -> str:
         if n.endswith(e) and e.startswith('e') and n[:-len(e) + 1] in kjente:
             return kjente[n[:-len(e) + 1]]
     return navn
+
+
+def rett_art_fra_hort(hort, kommandoer: list[dict]) -> None:
+    """Står artsnavnet ordrett i det modellen hørte, er det arten — ikke en vanligere som ligner.
+
+    Instruksen ber modellen velge den vanligste arten når den er i tvil, og «gråspett»
+    ble til «gråmåke» selv om transkripsjonen sa gråspett. Rettes bare når det går opp:
+    like mange arter i kommandoene mangler i det som ble hørt, som det er hørte arter
+    ingen kommando bruker. Da byttes de i rekkefølge; ellers røres ingenting.
+    """
+    kjente = {n.lower() for n in artsnavn()}
+    hort_arter = []
+    for ord_ in re.findall(r'[\w-]+', str(hort or '').lower()):
+        navn = rett_boyning(ord_)
+        if navn.lower() in kjente:
+            hort_arter.append(navn)
+    if not hort_arter:
+        return
+    hort_lav = {n.lower() for n in hort_arter}
+    brukt = {str(k.get('art') or '').lower() for k in kommandoer}
+    mistenkte = [k for k in kommandoer if k.get('type') in ('art', 'leggtil') and k.get('art')
+                 and str(k['art']).lower() not in hort_lav]
+    ledige = [n for n in dict.fromkeys(hort_arter) if n.lower() not in brukt]
+    if mistenkte and len(mistenkte) == len(ledige):
+        for k, navn in zip(mistenkte, ledige):
+            k['art'] = navn
 
 
 def artsforslag(navn: str, antall: int = 3) -> list[str]:
