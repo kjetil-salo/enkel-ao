@@ -123,6 +123,43 @@
       text-decoration: underline;
     }
 
+    /* Lokalitetssøk: en 🔍-knapp ved «Tilbake» som folder seg ut til et felt
+       mellom «Tilbake» og ➕-knappen. Dropdownen legges inn av autocomplete.js. */
+    .kart-sok {
+      position: absolute;
+      top: 10px;
+      left: 124px;
+      z-index: 1001;
+    }
+    .kart-sok.skjult { display: none !important; }
+    .kart-sok-knapp {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 20px;
+      background: white;
+      border: 2px solid rgba(0,0,0,0.2);
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    .kart-sok-felt { display: none; }
+    .kart-sok.apen { right: 76px; max-width: 420px; }
+    .kart-sok.apen .kart-sok-knapp { display: none; }
+    .kart-sok.apen .kart-sok-felt { display: block; }
+    .kart-sok input {
+      width: 100%;
+      box-sizing: border-box;
+      height: 44px;
+      padding: 8px 12px;
+      font-size: 16px; /* under 16px zoomer iOS inn */
+      border: 2px solid rgba(0,0,0,0.2);
+      border-radius: 8px;
+      background: white;
+      color: #0f172a;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
     /* Flytt Leaflet zoom-kontroller ned så de ikke overlapper tilbakeknappen */
     .leaflet-top.leaflet-left {
       top: 52px;
@@ -1087,6 +1124,16 @@
   </div>
 
   <a href="/" class="back-btn" data-i18n="settings.back_link">← Tilbake</a>
+  <div class="kart-sok" id="kart-sok" style="display:none;">
+    <button type="button" class="kart-sok-knapp" id="kart-sok-knapp" title="Søk etter lokalitet"
+      aria-label="Søk etter lokalitet" data-i18n-attr="title:map.search.placeholder,aria-label:map.search.placeholder">🔍</button>
+    <!-- Eget element: autocomplete.js gjør feltets forelder position:relative -->
+    <div class="kart-sok-felt">
+      <input type="search" id="kart-sok-input" autocomplete="off" enterkeyhint="search"
+        placeholder="🔍 Søk etter lokalitet" aria-label="Søk etter lokalitet"
+        data-i18n-attr="placeholder:map.search.placeholder,aria-label:map.search.placeholder">
+    </div>
+  </div>
   <button type="button" class="obs-map-summary" id="obs-map-summary" style="display:none;" title="Tilpass kartet til alle funn" data-i18n-attr="title:map.observations.fit_all_title"></button>
   <!-- Tre trinn: Alt → Skjul navn → Skjul alt → Alt. Teksten settes av
        map.js (knappetekst() i kart-visning.js) og beskriver hva NESTE trykk

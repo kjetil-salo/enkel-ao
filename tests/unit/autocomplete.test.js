@@ -1,5 +1,5 @@
 import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
-import { initAutocomplete, sortLocationAutocompleteResults } from '../../public/js/autocomplete.js';
+import { initAutocomplete, posisjonForTreff, sortLocationAutocompleteResults } from '../../public/js/autocomplete.js';
 import { clearOfflineDatabase, saveOpportunisticOfflineLocations } from '../../public/js/offline-db.js';
 
 let input;
@@ -52,7 +52,7 @@ it('åpner ikke listen igjen når et lokalt treff velges før nettverket svarer'
   vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(resolve => { complete = resolve; }));
   await type('Teststed');
   document.querySelector('.autocomplete-item').click();
-  expect(onSelect).toHaveBeenCalledWith(cached.name, cached.id);
+  expect(onSelect).toHaveBeenCalledWith(cached.name, cached.id, { lat: 60, lon: 5 });
   complete(response([result(2, 'Nytt treff')]));
   await vi.advanceTimersByTimeAsync(1);
   expect(document.querySelector('.autocomplete-dropdown').style.display).toBe('none');
@@ -97,5 +97,22 @@ describe('sortLocationAutocompleteResults', () => {
     ]);
 
     expect(results.map(r => r.value)).toEqual(['Nært', 'Langt borte']);
+  });
+});
+
+describe('posisjonForTreff', () => {
+  it('bruker treffets egen posisjon', () => {
+    expect(posisjonForTreff({ id: 1, lat: '60.5', lon: 5 })).toEqual({ lat: 60.5, lon: 5 });
+  });
+
+  it('slår opp egne private lokaliteter når AO-treffet mangler posisjon', () => {
+    localStorage.setItem('ao_tokens', JSON.stringify({ loginToken: 'lt', authCookie: 'ac' }));
+    localStorage.setItem('ao_private_sites', JSON.stringify({ sites: [{ id: 77, name: 'Min', lat: 61, lon: 6 }], ts: Date.now() }));
+    expect(posisjonForTreff({ id: 77 })).toEqual({ lat: 61, lon: 6 });
+  });
+
+  it('gir null når posisjonen er ukjent', () => {
+    expect(posisjonForTreff({ id: 999 })).toBeNull();
+    expect(posisjonForTreff({ value: 'Uten id' })).toBeNull();
   });
 });

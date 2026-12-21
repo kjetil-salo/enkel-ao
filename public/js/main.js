@@ -215,7 +215,7 @@ function saveState() {
 }
 
 // Brukt både av kartknappene i ① og av 🗺️ i «Rediger gruppe».
-function handleOpenMapImmediately() {
+function handleOpenMapImmediately({ fokus = null } = {}) {
   const hasCurrentPos = (
     appState.currentPosition &&
     typeof appState.currentPosition.lat === 'number' &&
@@ -235,7 +235,19 @@ function handleOpenMapImmediately() {
     }
   }
 
-  openMapPage(userPos, appState.currentAoSites || [], appState.currentAoSizeMeters || 1000);
+  openMapPage(userPos, appState.currentAoSites || [], appState.currentAoSizeMeters || 1000, { fokus });
+}
+
+/**
+ * Lokaliteten som er valgt i ①, hvis posisjonen er kjent (valgt fra søkelista).
+ * Kartet åpner seg da på den i stedet for på GPS. Lagret plass må være den
+ * samme som står i ① nå — ellers er posisjonen fra et tidligere valg.
+ */
+function valgtLokalitetMedPosisjon() {
+  const lagret = loadCurrentPlace();
+  if (!lagret?.posisjon || !appState.currentPlaceName) return null;
+  if (lagret.placeName !== appState.currentPlaceName.trim()) return null;
+  return lagret.posisjon;
 }
 
 /**
@@ -1298,7 +1310,8 @@ function setupEventListeners() {
   const apneKartForAktivPlass = () => {
     hentOgFjernVentendeKartvalg();
     hentOgFjernVentendeEditKartvalg();
-    handleOpenMapImmediately();
+    // Kartet åpner på lokaliteten valgt i ①, når posisjonen er kjent.
+    handleOpenMapImmediately({ fokus: valgtLokalitetMedPosisjon() });
   };
 
   if (dom.locMapBtn) {
@@ -1484,11 +1497,11 @@ async function init() {
   if (dom.placeInput && !autocompleteCleanup) {
     autocompleteCleanup = initAutocomplete(
       dom.placeInput,
-      (name, id) => {
+      (name, id, posisjon) => {
         avsluttEtterregistrering();
         appState.currentPlaceName = name;
         appState.currentPlaceId = id;
-        saveCurrentPlace(name, id);
+        saveCurrentPlace(name, id, posisjon);
         dom.placeInput.dataset.autofilled = 'true';
         updateSectionStates(appState, dom);
         collapseLocation();

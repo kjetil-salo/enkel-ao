@@ -1005,14 +1005,21 @@ export const CURRENT_PLACE_TTL = 6 * 60 * 60 * 1000; // 6 timer
  * fra SISTE lagrede observasjon.
  * @param {string} placeName
  * @param {string|number|null} placeId
+ * @param {{lat: number, lon: number}|null} [posisjon]
  * @returns {boolean}
  */
-export function saveCurrentPlace(placeName, placeId = null) {
+export function saveCurrentPlace(placeName, placeId = null, posisjon = null) {
   const name = typeof placeName === 'string' ? placeName.trim() : '';
   if (!name) return false;
 
   try {
     const payload = { placeName: name, placeId: placeId ?? null, timestamp: Date.now() };
+    // Posisjonen lar kartet åpne seg på lokaliteten. Uten den (manuelt navn,
+    // ukjent posisjon) åpner kartet på GPS som før.
+    if (posisjon && Number.isFinite(posisjon.lat) && Number.isFinite(posisjon.lon)) {
+      payload.lat = posisjon.lat;
+      payload.lon = posisjon.lon;
+    }
     window.localStorage.setItem(CURRENT_PLACE_KEY, JSON.stringify(payload));
     return true;
   } catch (e) {
@@ -1033,7 +1040,7 @@ export function clearCurrentPlace() {
 /**
  * Hent sist lagrede "gjeldende lokasjon", eller null hvis ingen finnes eller
  * den er eldre enn CURRENT_PLACE_TTL.
- * @returns {{placeName: string, placeId: string|number|null}|null}
+ * @returns {{placeName: string, placeId: string|number|null, posisjon?: {lat: number, lon: number}}|null}
  */
 export function loadCurrentPlace() {
   if (typeof window === 'undefined' || !window.localStorage) return null;
@@ -1046,7 +1053,12 @@ export function loadCurrentPlace() {
     const name = typeof parsed.placeName === 'string' ? parsed.placeName.trim() : '';
     if (!name) return null;
     if (typeof parsed.timestamp !== 'number' || Date.now() - parsed.timestamp > CURRENT_PLACE_TTL) return null;
-    return { placeName: name, placeId: parsed.placeId ?? null };
+    const harPosisjon = Number.isFinite(parsed.lat) && Number.isFinite(parsed.lon);
+    return {
+      placeName: name,
+      placeId: parsed.placeId ?? null,
+      ...(harPosisjon ? { posisjon: { lat: parsed.lat, lon: parsed.lon } } : {}),
+    };
   } catch (e) {
     console.warn('Kunne ikke lese gjeldende lokasjon fra localStorage', e);
     return null;

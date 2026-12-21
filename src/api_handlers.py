@@ -28,6 +28,35 @@ from src.utils import mask_token
 from src.ao_import_httpx import AO2_DRIFTSFEIL, fetch_csrf_tokens
 
 
+def _legg_til_koordinater(resultater, location_db):
+    """Gi AO-treff uten posisjon lat/lon fra den lokale lokalitetsbasen.
+
+    AOs autocomplete svarer med navn og ID, ikke posisjon. Kartsøket og
+    «åpne kartet på valgt lokalitet» trenger posisjonen; finnes ikke ID-en i
+    basen (ny eller privat lokalitet), blir treffet stående uten.
+    """
+    if not location_db or not isinstance(resultater, list):
+        return
+    mangler = [r.get('id') for r in resultater
+               if isinstance(r, dict) and r.get('id') is not None and r.get('lat') is None]
+    if not mangler:
+        return
+    try:
+        koordinater = location_db.koordinater_for(mangler)
+    except Exception as e:
+        logger.warning(f'[AO-AUTOCOMPLETE] Koordinatoppslag feilet: {e}')
+        return
+    for r in resultater:
+        if not isinstance(r, dict) or r.get('lat') is not None:
+            continue
+        try:
+            posisjon = koordinater.get(int(r.get('id')))
+        except (TypeError, ValueError):
+            continue
+        if posisjon:
+            r['lat'], r['lon'] = posisjon
+
+
 def fetch_ao_autocomplete(term: str, login_token: str = None, auth_cookie: str = None, user_id: str = None, location_db=None, lat: float = None, lon: float = None, username: str = None, client_ip: str = None) -> dict:
     """
     Hent autocomplete-forslag for lokaliteter.
@@ -68,6 +97,9 @@ def fetch_ao_autocomplete(term: str, login_token: str = None, auth_cookie: str =
                     'isSuper': site.get('isSuper', False),
                     'isPrivate': site.get('isPrivate', False),
                 }
+                if site.get('lat') is not None and site.get('lon') is not None:
+                    entry['lat'] = site['lat']
+                    entry['lon'] = site['lon']
                 if '_distance' in site:
                     entry['_distance'] = site['_distance']
                 local_results.append(entry)
@@ -134,6 +166,7 @@ def fetch_ao_autocomplete(term: str, login_token: str = None, auth_cookie: str =
 
             # Merge: AO-resultater først, deretter lokale som ikke finnes i AO
             ao_ids = {r.get('id') for r in ao_results if r.get('id') is not None}
+            _legg_til_koordinater(ao_results, location_db)
             merged = ao_results + [r for r in local_results if r['id'] not in ao_ids]
 
             return {'results': merged, 'refreshed_auth_cookie': refreshed_auth_cookie, 'refreshed_login_token': refreshed_login_token}

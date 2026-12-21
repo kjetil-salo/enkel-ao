@@ -341,6 +341,13 @@ describe('currentPlace', () => {
     expect(loadCurrentPlace()).toEqual({ placeName: 'Et sted jeg skrev selv', placeId: null });
   });
 
+  it('lagrer posisjonen når den er kjent, så kartet kan åpne på lokaliteten', () => {
+    saveCurrentPlace('Nygårdsparken', 12345, { lat: 60.39, lon: 5.33 });
+    expect(loadCurrentPlace()).toEqual({ placeName: 'Nygårdsparken', placeId: 12345, posisjon: { lat: 60.39, lon: 5.33 } });
+    saveCurrentPlace('Nygårdsparken', 12345, { lat: NaN, lon: 5 });
+    expect(loadCurrentPlace()).toEqual({ placeName: 'Nygårdsparken', placeId: 12345 });
+  });
+
   it('avviser tomt eller manglende navn', () => {
     expect(saveCurrentPlace('', 1)).toBe(false);
     expect(saveCurrentPlace('   ', 1)).toBe(false);

@@ -690,11 +690,17 @@ export function openMapPage(userPosition, sites, sizeMeters, options = {}) {
 
   // Lagre data i localStorage (med fallback uten lokalitetsliste ved full kvote)
   const hideOthersPrivate = Boolean(options.hideOthersPrivate);
+  // Valgt lokalitet med kjent posisjon: kartet åpner seg der, ikke på GPS.
+  const fokus = options.fokus
+    && Number.isFinite(options.fokus.lat) && Number.isFinite(options.fokus.lon)
+    ? { lat: options.fokus.lat, lon: options.fokus.lon }
+    : null;
   const mapData = {
     userPosition: effectivePosition,
     sites: sitesToStore,
     sizeMeters: effectiveSizeMeters,
     ...(hideOthersPrivate ? { hideOthersPrivate: true } : {}),
+    ...(fokus ? { fokus } : {}),
   };
 
   try {
@@ -707,6 +713,7 @@ export function openMapPage(userPosition, sites, sizeMeters, options = {}) {
         sites: [],
         sizeMeters: effectiveSizeMeters,
         ...(hideOthersPrivate ? { hideOthersPrivate: true } : {}),
+        ...(fokus ? { fokus } : {}),
       }));
     } catch (_) {
       // Ignorer — map.html faller tilbake til siste kjente posisjon / standardposisjon

@@ -58,10 +58,26 @@ async function searchOfflineAutocomplete(term, pos = null, inkluderOffline = tru
         isMine: Boolean(site.isMine),
         isPrivate: Boolean(site.isPrivate || (site.raw && site.raw.isPrivate)),
         isSuper: Boolean(site.isSuper),
+        ...(!isNaN(lat) && !isNaN(lon) ? { lat, lon } : {}),
         _distance: dist,
       };
     });
   return sortLocationAutocompleteResults(matches).slice(0, 30);
+}
+
+/**
+ * Posisjonen til et autocomplete-treff, eller null. Treff fra AO har ofte ikke
+ * posisjon selv; da slås ID-en opp blant brukerens egne lokaliteter.
+ */
+export function posisjonForTreff(treff) {
+  const lat = parseFloat(treff?.lat);
+  const lon = parseFloat(treff?.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
+  if (treff?.id == null) return null;
+  const egen = getCachedPrivateSites().find(s => s && String(s.id) === String(treff.id));
+  const eLat = parseFloat(egen?.lat);
+  const eLon = parseFloat(egen?.lon);
+  return Number.isFinite(eLat) && Number.isFinite(eLon) ? { lat: eLat, lon: eLon } : null;
 }
 
 /**
@@ -387,13 +403,14 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null, optio
     const selected = currentResults[index];
     const name = selected.value;
     const id = selected.id;
+    const posisjon = posisjonForTreff(selected);
 
     invalidateResults();
     placeInput.value = name;
 
-    // Callback til parent-komponent
+    // Callback til parent-komponent. Posisjonen er null når den ikke er kjent.
     if (onSelect) {
-      onSelect(name, id);
+      onSelect(name, id, posisjon);
     }
   }
 

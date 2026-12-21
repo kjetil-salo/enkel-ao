@@ -70,6 +70,8 @@ export default {
   'map.offline.downloaded_now': '{public} offentlige og {private} private lokaliteter, og {tiles} kartfliser, er nå lastet ned og lagret.',
   'map.site.select_button': 'Velg denne lokaliteten',
   'map.fetching_sites': 'Henter lokaliteter …',
+  'map.search.placeholder': '🔍 Søk etter lokalitet',
+  'map.search.no_position': 'Fant ikke posisjonen til {name} på kartet',
   'map.create_site.creating': 'Oppretter lokasjon...',
   'map.create_site.created': 'Lokasjon opprettet!',
   'map.offline.toggle_markers.hide': '📍 Skjul lokaliteter',

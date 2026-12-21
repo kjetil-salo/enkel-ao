@@ -63,6 +63,7 @@ import {
   syncNetworkModeToServiceWorker,
 } from './offline-db.js?v=v1.78.3';
 import { initStedsnavnForslag } from './stedsnavn.js?v=v1.78.3';
+import { initAutocomplete } from './autocomplete.js?v=v1.78.3';
 
 // Hent data fra localStorage — fall tilbake til Svortland, Bømlo dersom mapData mangler
 let data = {};
@@ -135,6 +136,8 @@ const GEOLOCATION_ZOOM_LEVEL = 15;
 // også når kartet startet på en lagret posisjon. Utsettes hvis brukeren allerede har tatt i kartet.
 let initialGpsZoomDone = false;
 let userHasMovedMap = false;
+// Satt når kartet er flyttet til en valgt lokalitet (søk eller valg i ①).
+let stedValgtPaKartet = false;
 
 function initMap(centerPosition) {
   if (typeof L === 'undefined') {
@@ -976,7 +979,7 @@ function updateUserPositionOnMap({ lat, lon, accuracy }) {
     initialGpsZoomDone = true;
     startViewCenter = [lat, lon]; // sikringen over skal gå tilbake til GPS, ikke gammel posisjon
     if (!userHasMovedMap) map.setView([lat, lon], GEOLOCATION_ZOOM_LEVEL, { animate: true });
-  } else if (!wasAvailable) {
+  } else if (!wasAvailable && !stedValgtPaKartet) {
     map.setView([lat, lon], Math.max(map.getZoom(), GEOLOCATION_ZOOM_LEVEL), { animate: true });
   }
 
@@ -1399,6 +1402,71 @@ const lokalitetsstatus = document.getElementById('map-sites-status');
 
 map.on('moveend', handleMapMoveEnd);
 
+// ── Gå til en valgt lokalitet ───────────────────────────────────────────────
+// Brukes av søkefeltet øverst og når kartet åpnes med en lokalitet valgt i ①.
+// Kartet flyttes dit, og panorer-og-oppdater henter lokalitetene rundt.
+let valgtStedMarkor = null;
+
+// Ringen markerer stedet; navnet står allerede på lokalitetsmarkøren.
+function gaTilSted(lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  // GPS skal ikke ta kartet tilbake til brukeren etterpå.
+  stedValgtPaKartet = true;
+  userHasMovedMap = true;
+  initialGpsZoomDone = true;
+  startViewGuardUntil = 0;
+  startViewCenter = [lat, lon];
+
+  if (valgtStedMarkor) map.removeLayer(valgtStedMarkor);
+  valgtStedMarkor = L.circleMarker([lat, lon], {
+    radius: 22, color: '#f59e0b', weight: 4, fill: false, interactive: false,
+  }).addTo(map);
+  map.setView([lat, lon], Math.max(map.getZoom(), GEOLOCATION_ZOOM_LEVEL), { animate: false });
+}
+
+if (!isObservationsOverviewMode && data.fokus) {
+  gaTilSted(Number(data.fokus.lat), Number(data.fokus.lon));
+  // Bare én gang: en reload av kartet skal ikke hoppe tilbake hit.
+  try {
+    const lagret = JSON.parse(localStorage.getItem('mapData') || '{}');
+    delete lagret.fokus;
+    localStorage.setItem('mapData', JSON.stringify(lagret));
+  } catch (_) {}
+}
+
+const kartSok = document.getElementById('kart-sok');
+const kartSokInput = document.getElementById('kart-sok-input');
+function lukkKartSok() {
+  kartSokInput.value = '';
+  kartSok.classList.remove('apen');
+}
+
+if (kartSok && kartSokInput && !isObservationsOverviewMode) {
+  kartSok.style.display = '';
+  // Lukket er søket bare en 🔍-knapp, så det ikke tar plass fra kartet.
+  document.getElementById('kart-sok-knapp')?.addEventListener('click', () => {
+    kartSok.classList.add('apen');
+    kartSokInput.focus();
+  });
+  kartSokInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukkKartSok(); });
+  kartSokInput.addEventListener('blur', () => { if (!kartSokInput.value.trim()) lukkKartSok(); });
+  initAutocomplete(
+    kartSokInput,
+    (navn, _id, posisjon) => {
+      kartSokInput.blur();
+      lukkKartSok();
+      if (posisjon) {
+        gaTilSted(posisjon.lat, posisjon.lon);
+      } else {
+        lokalitetsstatus?.replaceChildren(t('map.search.no_position', { name: navn }));
+        setTimeout(() => lokalitetsstatus?.replaceChildren(), 4000);
+      }
+    },
+    () => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng }; },
+    { hideOthersPrivate: hideOthersPrivateInMap },
+  );
+}
+
 async function hentOgTegnLokaliteter(center, seq) {
   const diameter = AUTO_FETCH_RADIUS_M * 2;
   const bounds = createCenteredBounds(center.lat, center.lng, diameter, diameter);
@@ -1534,6 +1602,7 @@ function enterPinDropMode() {
   if (typeof offlineSelectMode !== 'undefined' && offlineSelectMode) exitOfflineSelectMode();
   pinDropMode = true;
   fab.style.display = 'none'; hint.style.display = 'block'; cancelPinBtn.style.display = 'block';
+  if (kartSok) kartSok.classList.add('skjult');
   map.getContainer().style.cursor = 'crosshair';
 
   mapClickHandler = (e) => {
@@ -1558,6 +1627,7 @@ function exitPinDropMode() {
   if (dropMarker) { map.removeLayer(dropMarker); dropMarker = null; }
   removeAccuracyCircle();
   stedsnavnForslag.tom();
+  if (kartSok) kartSok.classList.remove('skjult');
   if (hasAoCredentials() && fab) fab.style.display = '';
 }
 
