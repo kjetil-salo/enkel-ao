@@ -1,7 +1,7 @@
-# Talekommandoer (beta)
+# Talekommandoer
 
 Innført i v1.75.0–v1.75.4 (08.12.2026). Lokasjon i nærheten og «flytt til» i v1.75.6, samme radius som «Hent lokasjoner» i v1.76.0. Av som standard, slås på øverst i Innstillinger
-(«🎙️ Talekommandoer (beta)», `localStorage.taleKommandoer_v1 = '1'`).
+(«🎙️ Talekommandoer», `localStorage.taleKommandoer_v1 = '1'`).
 
 Erstatter ikke den gamle prototypen vurdert i `stemmestyring-vurdering.md`, som brukte
 nettleserens talegjenkjenning og fuzzy artsmatching. Her går lyden til en språkmodell

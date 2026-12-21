@@ -183,7 +183,7 @@
       </div>
 
       <div class="settings-row">
-        <span class="settings-label">🎙️ Talekommandoer (beta)</span>
+        <span class="settings-label">🎙️ Talekommandoer</span>
         <label class="switch">
           <input type="checkbox" id="tale-kommandoer" />
           <span class="slider"></span>
@@ -1030,7 +1030,7 @@
         else localStorage.removeItem(key);
       });
 
-      // Talekommandoer (beta): av som standard, leses av js/tale.js
+      // Talekommandoer: av som standard, leses av js/tale.js
       const taleCb = document.getElementById('tale-kommandoer');
       taleCb.checked = localStorage.getItem('taleKommandoer_v1') === '1';
       taleCb.addEventListener('change', () => {

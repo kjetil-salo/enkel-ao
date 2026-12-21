@@ -24,12 +24,11 @@ export const CURRENT_NEWS_SPLASH = {
   id: 'desember-2026-tale-v1',
   items: [
     {
-      title: '🎙️ Snakk inn funnene (beta)',
+      title: '🎙️ Snakk inn funnene',
       body: 'Slå på «Talekommandoer» øverst i Innstillinger, trykk på mikrofonen og si '
         + 'for eksempel «flytt til Solheimsviken, to gråmåke næringssøkende». Appen bytter '
         + 'til lokaliteten nær deg og legger funnet i lista. «Legg til en gråmåke» øker '
-        + 'antallet. Den forstår ny lokasjon og nye funn, og det er det som er i beta nå. '
-        + 'Kanskje kommer det mer senere.',
+        + 'antallet. Den forstår ny lokasjon og nye funn.',
       image: {
         src: '/img/nyhet-tale.jpg',
         alt: 'En begeistret fuglekikker ved sjøen snakker inn i mobilen. På skjermen har appen '

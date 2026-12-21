@@ -93,7 +93,7 @@ The `Handler` class routes requests:
 - `/` → `public/index.html`
 - `/api/species?search=X` → proxies to artsobservasjoner.no (HTML scraping + JSON extraction)
 - `/api/reverse?lat=X&lon=Y` → proxies to Nominatim for reverse geocoding
-- `/api/tale-kommando` (POST) → talekommandoer (beta, v1.75.x): `{lyd: base64, mime, aktiviteter, lokaliteter}`
+- `/api/tale-kommando` (POST) → talekommandoer (v1.75.x, beta til 21.12.2026): `{lyd: base64, mime, aktiviteter, lokaliteter}`
   → `{ok, hort, kommandoer}`. Lyden går rett til Gemini (`src/tale.py`) med artslista i instruksen
   og JSON-skjema. Serveren tolker bare — `public/js/tale.js` slår opp lokalitet/art og registrerer.
   Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
@@ -571,7 +571,7 @@ Pure ES6 modules with no framework:
   - **Full funksjonell beskrivelse:** `docs/offline-kart-og-nettverksmodus.md`. Fire
     designvalg er merket uavklart der (zoom-nivåene, hva opportunistisk lagring er ment å
     være, og om noe er halvferdig) — de bør fylles ut av den som tok dem
-- `tale.js` — talekommandoer (beta, av som standard, `taleKommandoer_v1` øverst i Innstillinger):
+- `tale.js` — talekommandoer (av som standard, `taleKommandoer_v1` øverst i Innstillinger):
   «ny lokasjon X», «sett lokasjon nærmeste», «to gråmåke næringssøkende», «legg til to gråmåker».
   Art legges alltid på gjeldende lokasjon, ellers feil. «Legg til» gjetter aldri: flere rader med
   arten og ingen aktivitet sagt → brukeren må si aktiviteten (`finnObsAaOke()`)
