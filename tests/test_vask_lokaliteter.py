@@ -177,3 +177,47 @@ def test_hver_kjoring_starter_paa_utgangstempoet(tmp_path):
         assert api.delay == vask.x.ADAPTIVE_START and api.adaptive
     finally:
         api.close()
+
+
+def test_vasken_stopper_rolig_ved_frist_og_fortsetter_neste_natt(tmp_path):
+    # Kjetil, des. 2026: vasken skal gå om natta og ikke forstyrre AO på dagtid.
+    shared, target = baser(tmp_path)
+    state = vask.tilstand(tmp_path / 'state.db')
+    vask.x.set_meta(state, 'df_cursor', '2026-11-25 07:40:15')
+    ao = FalskAO({1: detalj(1), 2: detalj(2, privat=True), 3: detalj(3, fugl=False),
+                  7: detalj(7), 8: detalj(8, privat=True)})
+    klokke = iter([0, 100, 100, 100, 100])  # fristen nås før andre kall
+
+    teller = vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=100, frist=50,
+                       naa=lambda: next(klokke))
+
+    assert teller['stoppet_ved_frist'] and ao.kalt == [1]
+    assert vask.x.get_meta(state, 'rotasjon_cursor', 0) == 0
+    ao.kalt.clear()
+    teller = vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=100)
+    assert ao.kalt[:2] == [2, 3] and 'stoppet_ved_frist' not in teller
+
+
+def test_ingen_nye_forsok_som_gaar_over_i_dagen(tmp_path):
+    state = vask.tilstand(tmp_path / 'state.db')
+    ventet = []
+
+    def kjor(api):
+        raise vask.x.ExtractError('AO svarte HTTP 500.')
+
+    try:
+        vask.med_nye_forsok(LukkbarAO, kjor, state, forsok=3, pause=900, vent=ventet.append,
+                            frist=1000, naa=lambda: 500)
+    except vask.x.ExtractError:
+        pass
+    else:
+        raise AssertionError('skulle gitt opp')
+    assert ventet == []
+
+
+def test_neste_frist_er_samme_morgen_naar_vasken_starter_om_natta():
+    import datetime
+    natt = datetime.datetime(2026, 12, 22, 2, 30)
+    assert vask.neste_frist('06:00', natt) == datetime.datetime(2026, 12, 22, 6, 0).timestamp()
+    dag = datetime.datetime(2026, 12, 22, 14, 0)
+    assert vask.neste_frist('06:00', dag) == datetime.datetime(2026, 12, 23, 6, 0).timestamp()

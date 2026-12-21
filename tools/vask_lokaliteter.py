@@ -15,6 +15,7 @@ Skriver bare til --target. Se docs/lokalitetsuttrekk-2026-11.md.
 """
 
 import argparse
+import datetime
 import json
 from pathlib import Path
 import sqlite3
@@ -31,6 +32,24 @@ MAKS_TOMME_PAA_RAD = 50
 # etter en pause, med ny sesjon, før den gir opp og cron sender alarm.
 FORSOK = 3
 PAUSE_MELLOM_FORSOK = 900  # sekunder; minst like lang som AO-pausen klienten selv setter
+
+# Vasken skal gå om natta og ikke belaste AO når folk bruker den. Når fristen er nådd,
+# stopper den rolig med markørene lagret, og resten tas neste natt (Kjetil, des. 2026).
+STOPP_KL = '06:00'
+
+
+class FristNaadd(Exception):
+    pass
+
+
+def neste_frist(klokkeslett, naa=None):
+    """Første gang klokka er klokkeslett (TT:MM, lokal tid) etter naa, som epoch-sekunder."""
+    naa = datetime.datetime.now() if naa is None else naa
+    t, m = (int(d) for d in klokkeslett.split(':'))
+    frist = naa.replace(hour=t, minute=m, second=0, microsecond=0)
+    if frist <= naa:
+        frist += datetime.timedelta(days=1)
+    return frist.timestamp()
 
 
 def les_miljofil(path):
@@ -79,7 +98,7 @@ def lagre(target, sid, status, rad=None):
                                (privat, sid))
 
 
-def vask(shared, target, state, api, *, maks_nye, rotasjon):
+def vask(shared, target, state, api, *, maks_nye, rotasjon, frist=None, naa=time.time):
     teller = {'nye_sjekket': 0, 'rotasjon_sjekket': 0, 'bird': 0, 'private': 0, 'other': 0,
               'unknown': 0, 'ble_offentlig': 0, 'hoppet_over': 0, 'tomt_svar': 0}
     kjente = {r[0] for r in target.execute('SELECT ao_id FROM locations')}
@@ -94,6 +113,8 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon):
         (des. 2026). De har derfor sin egen, romsligere grense, som fortsatt fanger en sesjon
         som har sluttet å svare."""
         nonlocal feil_paa_rad, tomme_paa_rad
+        if frist is not None and naa() >= frist:
+            raise FristNaadd
         try:
             status = x.classify_detail(sid, api.site_detail(sid))
         except x.TomtSvar:
@@ -119,39 +140,42 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon):
     # 1. Rader fra Dagens Funn som er nye for basen. Dagens Funn oppdaterer også steder den
     #    har sett før (≈2 900 i døgnet); dem tar rotasjonen. Markøren flyttes etter hver rad,
     #    så et avbrudd fortsetter der det stoppet.
-    cursor = x.get_meta(state, 'df_cursor')
-    for rad in nye_fra_dagens_funn(shared, cursor):
-        sid = rad['ao_id']
-        if sid not in kjente:
-            if teller['nye_sjekket'] + teller['hoppet_over'] >= maks_nye:
-                break  # resten tas neste natt; markøren står på siste behandlede rad
-            kjente.add(sid)
+    try:
+        cursor = x.get_meta(state, 'df_cursor')
+        for rad in nye_fra_dagens_funn(shared, cursor):
+            sid = rad['ao_id']
+            if sid not in kjente:
+                if teller['nye_sjekket'] + teller['hoppet_over'] >= maks_nye:
+                    break  # resten tas neste natt; markøren står på siste behandlede rad
+                kjente.add(sid)
+                status = sjekk(sid)
+                if status:
+                    lagre(target, sid, status, rad)
+                    teller['nye_sjekket'] += 1
+                    teller[status] += 1
+            with state:
+                x.set_meta(state, 'df_cursor', rad['updated_at'])
+
+        # 2. Rotasjon over private rader fra Dagens Funn: er noen blitt offentlige?
+        start = x.get_meta(state, 'rotasjon_cursor', 0)
+        rader = [r[0] for r in target.execute(
+            """SELECT ao_id FROM locations WHERE source='dagens-funn' AND is_private=1 AND ao_id > ?
+               ORDER BY ao_id LIMIT ?""", (start, rotasjon))]
+        for sid in rader:
             status = sjekk(sid)
             if status:
-                lagre(target, sid, status, rad)
-                teller['nye_sjekket'] += 1
+                if status != 'private':
+                    lagre(target, sid, status)
+                teller['rotasjon_sjekket'] += 1
                 teller[status] += 1
-        with state:
-            x.set_meta(state, 'df_cursor', rad['updated_at'])
-
-    # 2. Rotasjon over private rader fra Dagens Funn: er noen blitt offentlige?
-    start = x.get_meta(state, 'rotasjon_cursor', 0)
-    rader = [r[0] for r in target.execute(
-        """SELECT ao_id FROM locations WHERE source='dagens-funn' AND is_private=1 AND ao_id > ?
-           ORDER BY ao_id LIMIT ?""", (start, rotasjon))]
-    for sid in rader:
-        status = sjekk(sid)
-        if status:
-            if status != 'private':
-                lagre(target, sid, status)
-            teller['rotasjon_sjekket'] += 1
-            teller[status] += 1
-            teller['ble_offentlig'] += status == 'bird'
-        with state:
-            x.set_meta(state, 'rotasjon_cursor', sid)
-    if len(rader) < rotasjon:
-        with state:
-            x.set_meta(state, 'rotasjon_cursor', 0)  # ny runde neste natt
+                teller['ble_offentlig'] += status == 'bird'
+            with state:
+                x.set_meta(state, 'rotasjon_cursor', sid)
+        if len(rader) < rotasjon:
+            with state:
+                x.set_meta(state, 'rotasjon_cursor', 0)  # ny runde neste natt
+    except FristNaadd:
+        teller['stoppet_ved_frist'] = True  # markørene står; resten tas neste natt
     return teller
 
 
@@ -166,7 +190,8 @@ def ao_klient(state, **kwargs):
     return api
 
 
-def med_nye_forsok(lag_api, kjor, state, *, forsok=FORSOK, pause=PAUSE_MELLOM_FORSOK, vent=time.sleep):
+def med_nye_forsok(lag_api, kjor, state, *, forsok=FORSOK, pause=PAUSE_MELLOM_FORSOK, vent=time.sleep,
+                   frist=None, naa=time.time):
     """Kjør vasken, og prøv igjen med ny AO-sesjon etter en pause hvis AO feiler underveis.
     Markørene ligger i tilstandsfilen, så et nytt forsøk fortsetter der det forrige stoppet."""
     for nr in range(1, forsok + 1):
@@ -179,6 +204,8 @@ def med_nye_forsok(lag_api, kjor, state, *, forsok=FORSOK, pause=PAUSE_MELLOM_FO
             if nr == forsok:
                 raise
             ventetid = max(pause, x.get_meta(state, 'pause_until', 0) - time.time())
+            if frist is not None and naa() + ventetid >= frist:
+                raise  # et nytt forsøk ville gått over i dagen
             print(f'Forsøk {nr} av {forsok} stoppet: {e} Prøver igjen om {round(ventetid / 60)} min.',
                   file=sys.stderr)
         finally:
@@ -195,8 +222,11 @@ def main(argv=None):
     p.add_argument('--start', help='Første markør (updated_at) hvis tilstandsfilen er ny')
     p.add_argument('--maks-nye', type=int, default=2000)
     p.add_argument('--rotasjon', type=int, default=2000)
+    p.add_argument('--stopp-kl', default=STOPP_KL,
+                   help='Ingen kall mot AO etter dette klokkeslettet (TT:MM); resten tas neste natt')
     args = p.parse_args(argv)
 
+    frist = neste_frist(args.stopp_kl)
     state = tilstand(args.state)
     if x.get_meta(state, 'df_cursor') is None:
         if not args.start:
@@ -218,8 +248,9 @@ def main(argv=None):
 
     try:
         teller = med_nye_forsok(
-            lag_api, lambda api: vask(shared, target, state, api, maks_nye=args.maks_nye, rotasjon=args.rotasjon),
-            state)
+            lag_api, lambda api: vask(shared, target, state, api, maks_nye=args.maks_nye, rotasjon=args.rotasjon,
+                                      frist=frist),
+            state, frist=frist)
     except x.ExtractError as e:
         print(f'Vasken stoppet: {e}', file=sys.stderr)
         return 1
