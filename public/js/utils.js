@@ -3,6 +3,25 @@
  */
 
 /**
+ * Opphavet til lenker som deles med andre (delinger, fellestur-invitasjoner).
+ *
+ * I nettleseren er det sidens eget opphav. I iPhone-appen kjører siden fra
+ * capacitor://localhost, og en lenke bygd på det er død for den som får den.
+ * Da brukes serveradressen app-skallet setter i window.__ENKEL_AO_API_BASE
+ * (se ios-kontrakt.md), som også peker riktig i et staging-bygg av appen.
+ */
+export function offentligOpphav(loc = location, apiBase = globalThis.__ENKEL_AO_API_BASE) {
+  if (/^https?:$/.test(loc.protocol)) return loc.origin;
+  if (typeof apiBase === 'string' && /^https:\/\/[^/]+/.test(apiBase)) return apiBase.replace(/\/+$/, '');
+  return 'https://ao.efugl.no';
+}
+
+/** Full, delbar adresse til en sti på serveren, f.eks. offentligUrl('/d/abc'). */
+export function offentligUrl(sti) {
+  return offentligOpphav() + sti;
+}
+
+/**
  * Formater Date til lokal ISO-lignende streng (YYYY-MM-DDTHH:MM:SS)
  * som bevarer lokal tid ved parsing.
  */

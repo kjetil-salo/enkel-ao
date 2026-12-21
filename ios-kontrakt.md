@@ -64,6 +64,7 @@ Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kal
 - `localStorage`-nøkkelen `fugleobservasjoner_v1` (`storage.js`). Skallet vibrerer når lista blir lengre.
 - `push-varsel.js` bruker `navigator.serviceWorker.ready`, `pushManager.getSubscription/subscribe` og `Notification.requestPermission`. `app-push.js` (fra `../app-bro`) bytter dem ut med native push.
 - Hver side i `public/*.html` har `<head>`, der `hent-web.sh` setter inn skallet.
+- `window.__ENKEL_AO_API_BASE` (satt av `hent-web.sh`) leses av `offentligOpphav()` i `utils.js`, slik at delings- og fellestur-lenker peker på serveren og ikke på `capacitor://localhost`. Mangler den, brukes `https://ao.efugl.no`. Virker fra appversjonen etter 1.0.1: 1.0.0 og 1.0.1 lager døde lenker.
 
 ## enkel-ao-ios 1.0.2
 

@@ -18,6 +18,7 @@ import { loadObservations, saveObservations, loadAllowUnknownCount } from './sto
 import { resolveVisitIdForNewObservation } from './visits.js';
 import { hentAktivFellestur, settAktivFellestur, forlatFellestur, hentMittNavn, settMittNavn } from './fellestur-client.js';
 import { showToast } from './ui.js';
+import { offentligUrl } from './utils.js?v=v1.79.0';
 import { attachAoObserverAutocomplete } from './ao-observer-autocomplete.js';
 import { t, applyTranslations } from './i18n.js?v=v1.79.0';
 
@@ -360,7 +361,7 @@ function renderAktivTur() {
   }
 
   document.getElementById('btn-kopier').addEventListener('click', async () => {
-    const url = `${location.origin}/fellestur.html?kode=${state.kode}`;
+    const url = offentligUrl(`/fellestur.html?kode=${state.kode}`);
     try {
       await navigator.clipboard.writeText(url);
       document.getElementById('btn-kopier').textContent = '✅ Kopiert!';

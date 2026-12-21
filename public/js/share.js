@@ -9,6 +9,8 @@
  * Se docs/deling-av-observasjoner-plan.md.
  */
 
+import { offentligUrl } from './utils.js?v=v1.79.0';
+
 const NAME_KEY = 'shareDisplayName_v1';
 const SHARES_KEY = 'myShares_v1';
 
@@ -369,7 +371,7 @@ export function openShareDialog(observations, existing = null) {
 
       const slug = result.slug;
       const deleteKey = erOppdatering ? existing.deleteKey : result.deleteKey;
-      const url = erOppdatering ? `${window.location.origin}/d/${slug}` : window.location.origin + result.url;
+      const url = offentligUrl(erOppdatering ? `/d/${slug}` : result.url);
       const nyesteValgtDato = nyesteDagsObservasjoner(valgte).map(obsDato).filter(Boolean)[0] || '';
       const record = {
         slug,

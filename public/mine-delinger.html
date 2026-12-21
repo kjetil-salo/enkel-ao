@@ -57,6 +57,7 @@
 
     <script type="module">
       import { hentMineDelinger, glemDeling, openShareDialog } from '/js/share.js';
+      import { offentligUrl } from '/js/utils.js?v=v1.79.0';
       import { loadObservations } from '/js/storage.js';
       import { t, applyTranslations } from '/js/i18n.js?v=v1.79.0';
 
@@ -114,7 +115,7 @@
                 <span class="deling-tittel">${tittel}${statusHtml}</span>
                 <span class="deling-meta">${antall}</span>
               </div>
-              <a class="lenke" href="/d/${slug}" target="_blank" rel="noopener">${location.origin}/d/${slug}</a>
+              <a class="lenke" href="/d/${slug}" target="_blank" rel="noopener">${offentligUrl(`/d/${slug}`)}</a>
               <div class="knapper">
                 <button class="btn-liten primar" data-oppdater="${idx}" ${utlopt ? 'disabled' : ''}>${t('delinger.update_btn')}</button>
                 <button class="btn-liten" data-trekk="${idx}">${t('delinger.revoke_btn')}</button>
