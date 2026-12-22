@@ -101,7 +101,9 @@ nøyaktighet) ligger i `location_metadata`. Med `KART_FRA_LOKAL_DB=1` svarer `/a
 (≈0,3 s mot 1,7–3,7 s); brukerens egne lokaliteter hentes fra AO i bakgrunnen (`kilde=egne`) og
 polygonene huskes i nettleseren.
 
-`tools/vask_lokaliteter.py` holder basene ferske hver natt: nye steder fra Dagens Funn sjekkes med
-`GetSite`, og 2 000 private i rotasjon fanger steder komiteen senere gjør offentlige. Den gamle
+`tools/vask_lokaliteter.py` holder prod-basen fersk hver natt (02:45, stopper senest 06:00): nye steder
+fra Dagens Funn sjekkes med `GetSite`, og 300 private i rotasjon fanger steder komiteen senere gjør
+offentlige. Rotasjonen tar bare steder Dagens Funn har sett siste 30 dager. Staging vaskes ikke, men får
+en kopi av prod-basen kl. 06:15. Den gamle
 `/shared/locations.db` er urørt og beholdes som referanse. Prosessen er forklart steg for steg i
 Obsidian: `02-projects/enkel-ao/lokalitetsuttrekk-prosess.md`. Gjenstående: TODO #49.

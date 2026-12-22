@@ -221,3 +221,17 @@ def test_neste_frist_er_samme_morgen_naar_vasken_starter_om_natta():
     assert vask.neste_frist('06:00', natt) == datetime.datetime(2026, 12, 22, 6, 0).timestamp()
     dag = datetime.datetime(2026, 12, 22, 14, 0)
     assert vask.neste_frist('06:00', dag) == datetime.datetime(2026, 12, 23, 6, 0).timestamp()
+
+
+def test_rotasjonen_tar_bare_steder_dagens_funn_har_sett_nylig(tmp_path):
+    # Des. 2026: 32 700 private i rotasjonen, men bare ≈5 000 brukt i funn siste måned.
+    shared, target, state = _rotasjonsbaser(tmp_path, 5)
+    shared.executemany(
+        "INSERT INTO locations VALUES (?,'Privat',59.9,10.7,0,0,NULL,'Oslo','Oslo','dagens-funn','2026-11-01',?)",
+        [(101, '2026-12-20 10:00:00'), (102, '2026-10-01 10:00:00'), (104, '2026-12-21 10:00:00')])
+    ao = FalskAO({sid: detalj(sid, privat=True) for sid in range(100, 105)})
+
+    teller = vask.vask(shared, target, state, ao, maks_nye=100, rotasjon=100, aktiv_fra='2026-11-22 00:00:00')
+
+    assert ao.kalt == [101, 104] and teller['rotasjon_sjekket'] == 2
+    assert vask.x.get_meta(state, 'rotasjon_cursor') == 0  # runden er ferdig

@@ -107,7 +107,7 @@ lenke rett til siden der man velger varsler.
 
 Kartet svarer fra en egen fuglebase siden v1.65.1 (prod: `/data/locations-fugl.db`,
 `KART_FRA_LOKAL_DB=1`), vasket hver natt fra Dagens Funn (`tools/vask_lokaliteter.py`,
-cron 02:30 staging / 02:45 prod). Hele prosessen: Obsidian
+cron 02:45 prod; staging kopieres fra prod 06:15). Hele prosessen: Obsidian
 `02-projects/enkel-ao/lokalitetsuttrekk-prosess.md` og `docs/lokalitetsuttrekk-2026-11.md`.
 
 **Regler (Kjetil):** private lokaliteter fra AO3-kartet (designfeilen i `Sites/ByBoundingBox`)

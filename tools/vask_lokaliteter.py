@@ -10,7 +10,9 @@ samme kall og samme regler som lokalitetsuttrekket (tools/extract_ao_locations.p
   unknown -> uendret, prøves igjen neste gang
 
 I tillegg sjekkes en porsjon av de private radene i rotasjon, slik at en privat lokalitet
-som komiteen senere gjør offentlig, blir fanget opp innen en måned.
+som komiteen senere gjør offentlig, blir fanget opp. Rotasjonen tar bare steder Dagens Funn har
+sett i et funn de siste AKTIV_DAGER dagene: av 32 700 private ble bare ≈5 000 brukt siste måned
+(des. 2026), og en full runde over alle brukte 2 000 kall og ti minutter hver natt.
 Skriver bare til --target. Se docs/lokalitetsuttrekk-2026-11.md.
 """
 
@@ -36,6 +38,7 @@ PAUSE_MELLOM_FORSOK = 900  # sekunder; minst like lang som AO-pausen klienten se
 # Vasken skal gå om natta og ikke belaste AO når folk bruker den. Når fristen er nådd,
 # stopper den rolig med markørene lagret, og resten tas neste natt (Kjetil, des. 2026).
 STOPP_KL = '06:00'
+AKTIV_DAGER = 30
 
 
 class FristNaadd(Exception):
@@ -98,7 +101,9 @@ def lagre(target, sid, status, rad=None):
                                (privat, sid))
 
 
-def vask(shared, target, state, api, *, maks_nye, rotasjon, frist=None, naa=time.time):
+def vask(shared, target, state, api, *, maks_nye, rotasjon, frist=None, naa=time.time, aktiv_fra=None):
+    """aktiv_fra (updated_at i den delte basen): rotasjonen tar bare steder Dagens Funn har
+    sett siden da. None tar alle."""
     teller = {'nye_sjekket': 0, 'rotasjon_sjekket': 0, 'bird': 0, 'private': 0, 'other': 0,
               'unknown': 0, 'ble_offentlig': 0, 'hoppet_over': 0, 'tomt_svar': 0}
     kjente = {r[0] for r in target.execute('SELECT ao_id FROM locations')}
@@ -160,7 +165,12 @@ def vask(shared, target, state, api, *, maks_nye, rotasjon, frist=None, naa=time
         start = x.get_meta(state, 'rotasjon_cursor', 0)
         rader = [r[0] for r in target.execute(
             """SELECT ao_id FROM locations WHERE source='dagens-funn' AND is_private=1 AND ao_id > ?
-               ORDER BY ao_id LIMIT ?""", (start, rotasjon))]
+               ORDER BY ao_id""", (start,))]
+        if aktiv_fra is not None:
+            aktive = {r[0] for r in shared.execute(
+                "SELECT ao_id FROM locations WHERE source='dagens-funn' AND updated_at > ?", (aktiv_fra,))}
+            rader = [sid for sid in rader if sid in aktive]
+        rader = rader[:rotasjon]
         for sid in rader:
             status = sjekk(sid)
             if status:
@@ -221,12 +231,13 @@ def main(argv=None):
     p.add_argument('--env-file', required=True, help='Fil med AO_EXTRACT_USERNAME/PASSWORD')
     p.add_argument('--start', help='Første markør (updated_at) hvis tilstandsfilen er ny')
     p.add_argument('--maks-nye', type=int, default=2000)
-    p.add_argument('--rotasjon', type=int, default=2000)
+    p.add_argument('--rotasjon', type=int, default=300)
     p.add_argument('--stopp-kl', default=STOPP_KL,
                    help='Ingen kall mot AO etter dette klokkeslettet (TT:MM); resten tas neste natt')
     args = p.parse_args(argv)
 
     frist = neste_frist(args.stopp_kl)
+    aktiv_fra = (datetime.datetime.now() - datetime.timedelta(days=AKTIV_DAGER)).strftime('%Y-%m-%d %H:%M:%S')
     state = tilstand(args.state)
     if x.get_meta(state, 'df_cursor') is None:
         if not args.start:
@@ -249,7 +260,7 @@ def main(argv=None):
     try:
         teller = med_nye_forsok(
             lag_api, lambda api: vask(shared, target, state, api, maks_nye=args.maks_nye, rotasjon=args.rotasjon,
-                                      frist=frist),
+                                      frist=frist, aktiv_fra=aktiv_fra),
             state, frist=frist)
     except x.ExtractError as e:
         print(f'Vasken stoppet: {e}', file=sys.stderr)
