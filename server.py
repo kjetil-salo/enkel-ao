@@ -2344,6 +2344,12 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         """Overstyr BaseHTTPRequestHandler sin innebygde request-logging."""
         path = getattr(self, 'path', '').split('?', 1)[0].split('#', 1)[0]
+        # MIDLERTIDIG (22.12.2026): spor Apples gjennomgang av iPhone-appen 1.0.2 —
+        # kun tid, metode, sti uten query-streng og status. Fjernes når appen er godkjent.
+        app = (getattr(self, 'headers', None) or {}).get('X-App') or ''
+        if app.startswith('enkel-ao-ios/1.0.2 ') and path.startswith('/api/') and format == '"%s" %s %s':
+            logger.info('[APP-REVIEW] metode=%s sti=%r status=%s ip=%r',
+                        getattr(self, 'command', '-'), path[:120], args[1], self._client_ip()[:64])
         if _er_arbeidsliste_api(path):
             if format == '"%s" %s %s':
                 logger.debug('[ARBEIDSLISTE-HTTP] status=%s', args[1])
