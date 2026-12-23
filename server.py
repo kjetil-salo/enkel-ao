@@ -371,6 +371,15 @@ class EnkelAOServer(ThreadingHTTPServer):
     request_queue_size = 128
 
 
+# MIDLERTIDIG (23.12.2026), se Handler._review_innlogging. Profilsiden viser `error` for ukjente koder.
+_REVIEW_AO_NEDE = {
+    'code': 'ao_nede_review',
+    'error': ("Artsobservasjoner.no, Norway's national species database (a third-party service), is temporarily "
+              "down, so sign-in cannot be confirmed right now. This is not an error in the app. Please try again "
+              "in a few minutes. / Artsobservasjoner er nede akkurat nå. Prøv igjen om noen minutter."),
+}
+
+
 class Handler(SimpleHTTPRequestHandler):
     """HTTP request handler med API-routing."""
 
@@ -2089,6 +2098,16 @@ class Handler(SimpleHTTPRequestHandler):
         sesjon = _arbeidsliste_lager.opprett_sesjon(eier)
         self._send_json({'sesjon': {**sesjon, 'alias': alias}})
 
+    def _review_innlogging(self, data):
+        """MIDLERTIDIG (23.12.2026): innlogging på profilsiden fra iPhone-appen 1.0.2.
+
+        Bare Apples gjennomgang og eieren bruker 1.0.2. Profilsiden er den eneste som sender
+        includePrivateSites; sendeflyten trenger de vanlige kodene for AO3-reserven.
+        Fjernes sammen med [APP-REVIEW]-loggen når appen er godkjent.
+        """
+        app = (self.headers.get('X-App') or '') if self.headers else ''
+        return app.startswith('enkel-ao-ios/1.0.2 ') and data.get('includePrivateSites') is True
+
     def _handle_ao_login_post(self):
         """Håndter innlogging til AO med brukernavn/passord."""
         if not _rate_ok(_ao_login_hits, self._client_ip(), AO_LOGIN_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
@@ -2179,10 +2198,16 @@ class Handler(SimpleHTTPRequestHandler):
                     logger.info('[AO3-RESERVE] Bekreftet AO3-innlogging etter feil i AO2.')
                     self._send_json(resultat)
                     return
+                if driftsfeil and self._review_innlogging(data):
+                    self._send_json(_REVIEW_AO_NEDE, status=503)
+                    return
                 if driftsfeil:
                     self._send_json({'code': 'ao3_login_unconfirmed',
                                      'error': 'Kunne ikke bekrefte innloggingen hos AO3.'}, status=503)
                     return
+            if driftsfeil and self._review_innlogging(data):
+                self._send_json(_REVIEW_AO_NEDE, status=503)
+                return
             if driftsfeil:
                 feil = _ao2_reserveinfo(ao2_status or 'uten svar', 'innlogging')
                 self._send_json(feil, status=503)
