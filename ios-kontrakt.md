@@ -81,5 +81,6 @@ Tar i bruk arbeidsliste-overføringen, som `/api/v1/arbeidsliste-overforing` med
 | `GET …`, `POST …` | `kopi` (`null` = ingen) |
 | `GET …/innhold` | `kopi`, `liste` |
 | `POST …/slett`, `POST …/logg-ut` | status, `error` |
+| `POST /api/ao-my-sightings` med `{mode: 'ao3', username, password, days}` | som før, pluss `degradert` og `utenDetaljer` (`tests/test_ao3_sightings.py`) |
 
 Preflight må tillate `Authorization`, `Content-Type`, `X-Arbeidsliste-Kopi` og `X-App`. Låst av `test_iphone_appen_slipper_inn_fra_sin_faste_opprinnelse`.
