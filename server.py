@@ -79,6 +79,7 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  fetch_ao_inbox_preview, fetch_ao_conversation_latest_message,
                                  fetch_ao_notifications_preview)
 from src.ao3_import import logg_inn_pa_ao3, send_via_ao3
+from src.ao3_sightings import fetch_my_sightings_ao3
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
 from src.ao_projects import hent_prosjekter
@@ -103,6 +104,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
 
 _ARBEIDSLISTE_API = '/api/arbeidsliste-overforing'
+# iPhone-appens faste opprinnelse. Eneste fremmede opprinnelse overførings-API-et godtar.
+_IOS_ORIGIN = 'capacitor://localhost'
 _arbeidsliste_aktiv = os.environ.get('ARBEIDSLISTE_OVERFORING', '1') != '0'
 _arbeidsliste_lager = arbeidsliste_store.ArbeidslisteLager(os.environ.get('DB_PATH', '/data/stats.db'))
 _arbeidsliste_overforinger = threading.BoundedSemaphore(3)
@@ -195,6 +198,9 @@ FELLESTUR_POLL_WINDOW_SEC = 600
 # bruker som har tastet feil passord trenger noen få nye forsøk, ikke hundre.
 _ao_login_hits = {}
 _ao3_private_sites_hits = {}
+# Egen bøtte: hver henting av «Tidligere sendt» via AO 3 er også en innlogging der.
+_ao3_funn_hits = {}
+AO3_FUNN_MAX_PER_WINDOW = 20
 AO_LOGIN_MAX_PER_WINDOW = 10
 AO_LOGIN_WINDOW_SEC = 600
 _aktive_ao3_sendinger = set()
@@ -243,7 +249,7 @@ TALE_WINDOW_SEC = 600
 _ALLE_RATE_HITS = (
     _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
-    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao_search_observers_hits,
+    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
     _arbeidsliste_ip_hits, _arbeidsliste_skrive_hits,
 )
@@ -388,7 +394,15 @@ class Handler(SimpleHTTPRequestHandler):
         """Håndter CORS preflight requests."""
         self._les_api_versjon()
         if _er_arbeidsliste_api(urlparse(self.path).path):
-            self._send_json({'error': 'Overførings-API-et er kun for denne appen.'}, status=405)
+            if self.headers.get('Origin') != _IOS_ORIGIN:
+                self._send_json({'error': 'Overførings-API-et er kun for denne appen.'}, status=405)
+                return
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', _IOS_ORIGIN)
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Arbeidsliste-Kopi, X-App')
+            self.send_header('Vary', 'Origin')
+            self.end_headers()
             return
         self.send_response(200)
         self.send_header('Access-Control-Allow-Origin', '*')
@@ -1512,6 +1526,9 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._egne_funn_via_ao3(data), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1533,6 +1550,23 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.error(f'[AO-FUNN] Kunne ikke hente egne funn: {e}')
             self._send_json({'sightings': [], 'total': 0, 'truncated': False}, status=200)
+
+    def _egne_funn_via_ao3(self, data):
+        """AO 3 har ingen tokens hos klienten, så e-post og passord følger kallet. Lagres aldri."""
+        tomt = {'sightings': [], 'total': 0, 'truncated': False, 'via': 'ao3'}
+        epost, passord = data.get('username'), data.get('password')
+        if not isinstance(epost, str) or '@' not in epost or not isinstance(passord, str) or not passord:
+            return {**tomt, 'needsLogin': True}
+        if not _rate_ok(_ao3_funn_hits, self._client_ip(), AO3_FUNN_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+            return {**tomt, 'degradert': True}
+        try:
+            days = int(data.get('days') or 14)
+        except (TypeError, ValueError):
+            days = 14
+        resultat = fetch_my_sightings_ao3(epost.strip(), passord, days=days)
+        logger.info('[AO3-FUNN] Hentet %d egne funn fra AO 3 (dager=%d, degradert=%s)',
+                    len(resultat['sightings']), days, resultat.get('degradert', False))
+        return resultat
 
     def _handle_ao_remove_me_post(self):
         """Fjern gjeldende bruker som medobservatør, aldri rapportøren."""
@@ -2009,7 +2043,12 @@ class Handler(SimpleHTTPRequestHandler):
         sletting) ble avvist med 403, mens GET-ene slapp gjennom fordi
         nettlesere ikke sender Origin på dem. Funksjonen så derfor levende ut
         helt til man trykket «Bruk AO-innlogging».
+
+        iPhone-appen har sin egen, faste opprinnelse. En nettside kan ikke sette
+        `Origin` selv, så den slipper ikke inn denne veien.
         """
+        if self.headers.get('Origin') == _IOS_ORIGIN:
+            return True
         sted = self.headers.get('Sec-Fetch-Site')
         if sted:
             return sted in ('same-origin', 'none')
@@ -3060,6 +3099,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Content-Length', str(len(payload)))
         if not _er_arbeidsliste_api(urlparse(self.path).path):
             self.send_header('Access-Control-Allow-Origin', '*')
+        elif self.headers.get('Origin') == _IOS_ORIGIN:
+            self.send_header('Access-Control-Allow-Origin', _IOS_ORIGIN)
+            self.send_header('Vary', 'Origin')
         self.send_header('Cache-Control', 'no-store')
         self._cache_header_set = True
         self.end_headers()

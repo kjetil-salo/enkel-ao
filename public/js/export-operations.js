@@ -2,11 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
-import { erAo3Modus } from './ao-modus.js?v=v1.79.0';
+import { erAo3Modus } from './ao-modus.js?v=v1.81.0';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
-import { appendSentBatch, loadAoDirectAutoClear } from './storage.js';
-import { t } from './i18n.js?v=v1.79.0';
+import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.81.0';
+import { t, getLocale } from './i18n.js?v=v1.81.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -100,9 +100,7 @@ export async function oppdaterAoKoHint(dom) {
   const vis = (count) => {
     if (!count) { hint.style.display = 'none'; return; }
     hint.style.display = 'block';
-    hint.innerHTML = `ℹ️ Det ligger ${count} funn til gjennomgang hos AO fra før. `
-      + '<b>De blir ikke publisert</b> når du sender herfra — kun dine egne funn fra denne listen.<br>'
-      + '<a href="https://www.artsobservasjoner.no/ReviewSighting" target="_blank" rel="noopener">Se hva som ligger der</a>';
+    hint.innerHTML = t('export.queue_hint', { count });
   };
 
   // I streng Offline-modus skal det ikke gjøres bakgrunnskall mot nettverket
@@ -150,7 +148,7 @@ export function handleExport(observations, dom) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  flashButton(dom.exportBtn, 'Lastet ned!');
+  flashButton(dom.exportBtn, t('export.lastet_ned'));
 }
 
 async function copyToClipboard(csv) {
@@ -165,7 +163,7 @@ async function copyToClipboard(csv) {
     ta.focus();
     ta.select();
     try {
-      if (!document.execCommand('copy')) throw new Error('Kunne ikke kopiere funnene');
+      if (!document.execCommand('copy')) throw new Error(t('export.kopier_feilet'));
     } finally {
       document.body.removeChild(ta);
     }
@@ -178,7 +176,7 @@ export async function handleCopy(observations, dom) {
 
   try {
     await copyToClipboard(csv);
-    flashButton(dom.copyBtn, 'Kopiert!');
+    flashButton(dom.copyBtn, t('export.copied'));
   } catch (e) {
     console.warn('Kunne ikke kopiere CSV til utklippstavlen', e);
   }
@@ -191,11 +189,15 @@ export async function handleCopyAndOpen(observations, dom) {
   try {
     await copyToClipboard(csv);
     window.open('https://www.artsobservasjoner.no/ImportSighting', '_blank');
-    flashButton(dom.copyOpenBtn, 'Åpnet!');
+    flashButton(dom.copyOpenBtn, t('export.opened'));
     fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'copy_open' }) }).catch(() => {});
   } catch (e) {
     console.warn('Kunne ikke kopiere CSV til utklippstavlen', e);
   }
+}
+
+function observasjonsord(count) {
+  return t(count === 1 ? 'observations.word_singular' : 'observations.word_plural');
 }
 
 function feilVedAoSending(svar, standardmelding) {
@@ -215,23 +217,20 @@ function visAo3Valg(dom, tekst, handling) {
 }
 
 function visAo3Reserve(dom, utvalg, gyldig) {
-  let tekst = (erAo3Modus()
-    ? 'Noen av funnene kan ikke sendes direkte med AO 3, for eksempel funn med medobservatører, bilde, prosjekt eller ekstra markeringer. '
-    : 'AO2 er utilgjengelig. Disse funnene krever manuell kontroll i AO3. ')
-    + 'Lim inn de kopierte funnene og sjekk lokalitet og medobservatører før du publiserer.';
+  let tekst = t(erAo3Modus() ? 'export.ao3_manual' : 'export.ao3_manual_fallback') + ' ' + t('export.ao3_manual_check');
   if (utvalg.some((obs) => obs.photo || obs.interesting)) {
-    tekst += ' Legg til eventuelle bilder og markeringer for interessante funn i AO3.';
+    tekst += ' ' + t('export.ao3_manual_images');
   }
   const kopier = document.createElement('button');
   kopier.type = 'button';
   kopier.className = 'btn btn-secondary-action';
-  kopier.textContent = 'Kopier og åpne AO3';
+  kopier.textContent = t('export.copy_ao3');
   const melding = visAo3Valg(dom, tekst, kopier);
 
   kopier.addEventListener('click', async () => {
     if (senderTilAo) return;
     if (!gyldig()) {
-      melding.textContent = 'Lista eller AO-kontoen er endret. Start sendingen på nytt.';
+      melding.textContent = t('export.list_changed');
       return;
     }
     kopier.disabled = true;
@@ -249,12 +248,12 @@ function visAo3Reserve(dom, utvalg, gyldig) {
       }).catch(() => {});
     } catch {
       fane?.close();
-      melding.textContent = 'Kunne ikke kopiere til utklippstavlen. Prøv igjen.';
+      melding.textContent = t('export.cannot_copy');
       kopier.disabled = false;
       return;
     }
     const adresse = 'https://mobil.artsobservasjoner.no/contribute/import';
-    melding.textContent = 'Kopiert. Lim inn funnene i AO3 og sjekk dem før du publiserer.';
+    melding.textContent = t('export.copied_ao3');
     if (fane && !fane.closed) {
       fane.location.replace(adresse);
       kopier.disabled = false;
@@ -264,7 +263,7 @@ function visAo3Reserve(dom, utvalg, gyldig) {
       åpne.target = '_blank';
       åpne.rel = 'noopener';
       åpne.className = kopier.className;
-      åpne.textContent = 'Åpne AO3';
+      åpne.textContent = t('export.open_ao3');
       kopier.replaceWith(åpne);
     }
   });
@@ -303,24 +302,25 @@ function _visDublettAdvarsel(antallSendt, antallTotalt, sendtTs) {
     const nye = antallTotalt - antallSendt;
     const naar = sendtTs ? new Date(sendtTs) : null;
     const naarTekst = naar && !isNaN(naar)
-      ? ` ${naar.toDateString() === new Date().toDateString() ? 'i dag' : 'tidligere'} kl. ${String(naar.getHours()).padStart(2, '0')}:${String(naar.getMinutes()).padStart(2, '0')}`
+      ? t(naar.toDateString() === new Date().toDateString() ? 'export.duplicate_today' : 'export.duplicate_before', {
+        time: `${String(naar.getHours()).padStart(2, '0')}:${String(naar.getMinutes()).padStart(2, '0')}`,
+      })
       : '';
 
     const knapp = 'padding:9px 14px;border-radius:8px;font-size:0.9em;cursor:pointer;width:100%;margin-top:8px;';
     box.innerHTML = `
-      <h3 style="margin:0 0 10px 0;font-size:1.05em;">⚠️ Noen er allerede sendt</h3>
+      <h3 style="margin:0 0 10px 0;font-size:1.05em;">${t('export.duplicate_title')}</h3>
       <p style="margin:0 0 16px 0;font-size:0.9em;line-height:1.45;">
-        ${antallSendt} av disse ${antallTotalt} ble sendt til AO${naarTekst}.
-        Sender du alt nå, blir de liggende dobbelt.
+        ${t('export.duplicate_body', { sent: antallSendt, total: antallTotalt, time: naarTekst })}
       </p>
       <button id="dub-nye" style="${knapp}border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:500;">
-        Send bare ${nye === 1 ? 'den nye' : `de ${nye} nye`}
+        ${t(nye === 1 ? 'export.duplicate_new_single' : 'export.duplicate_new_many', { count: nye })}
       </button>
       <button id="dub-alt" style="${knapp}border:1px solid var(--border,rgba(148,163,184,0.25));background:transparent;color:var(--text);">
-        Send alt likevel
+        ${t('export.duplicate_all')}
       </button>
       <button id="dub-avbryt" style="${knapp}border:none;background:transparent;color:var(--muted);">
-        Avbryt
+        ${t('common.cancel')}
       </button>`;
 
     overlay.appendChild(box);
@@ -357,18 +357,17 @@ export function _visOfflineInnsendingBekreftelse(antall) {
     });
 
     const knapp = 'padding:10px 14px;border-radius:8px;font-size:0.92em;cursor:pointer;width:100%;margin-top:8px;';
-    const obsTekst = antall === 1 ? '1 observasjon' : `${antall} observasjoner`;
+    const obsTekst = `${antall} ${observasjonsord(antall)}`;
     box.innerHTML = `
-      <h3 style="margin:0 0 10px 0;font-size:1.05em;">📴 Du er i Offline-modus</h3>
+      <h3 style="margin:0 0 10px 0;font-size:1.05em;">${t('export.offline_title')}</h3>
       <p style="margin:0 0 16px 0;font-size:0.9em;line-height:1.45;">
-        Innsending av ${obsTekst} til Artsobservasjoner krever nettverkstilkobling.
-        Vil du tillate bruk av nettverk for denne innsendingen? Merk at mobildatakostnader kan påløpe.
+        ${t('export.offline_body', { observasjoner: obsTekst })}
       </p>
       <button type="button" id="offline-send-tillat" style="${knapp}border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:600;">
-        Tillat nettverk og send inn
+        ${t('export.offline_allow')}
       </button>
       <button type="button" id="offline-send-avbryt" style="${knapp}border:1px solid var(--border,rgba(148,163,184,0.25));background:transparent;color:var(--muted);">
-        Avbryt
+        ${t('common.cancel')}
       </button>`;
 
     overlay.appendChild(box);
@@ -451,21 +450,21 @@ export async function handleDirectSend(observations, dom, callbacks) {
 
   const future = _findFutureObservation(observations);
   if (future) {
-    const navn = (future.species && future.species.taxonName) || 'En observasjon';
+    const navn = artsnavnFraAo(future.species && future.species.taxonName) || t('export.single_observation');
     dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
-    dom.aoDirectStatus.textContent = `❌ ${navn} har tidspunkt frem i tid — AO godtar den ikke. Rett tidspunktet før du sender.`;
+    dom.aoDirectStatus.textContent = t('export.future', { name: navn });
     return;
   }
 
   if (innhentet && erAo3Modus()) {
     dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
-    dom.aoDirectStatus.textContent = '❌ En innhentet arbeidsliste kan bare sendes med AO 2. Bytt til AO 2 under Profil.';
+    dom.aoDirectStatus.textContent = t('export.ao3_imported_list');
     return;
   }
 
   if (innhentet) {
-    const kopitid = new Date(innhentet.lagretTs * 1000).toLocaleString('nb-NO');
-    if (!confirm(`Lista ble kopiert ${kopitid}. Sjekk hos AO om funnene allerede er sendt fra den andre enheten. Vil du publisere fra denne enheten?`)) return;
+    const kopitid = new Date(innhentet.lagretTs * 1000).toLocaleString(getLocale());
+    if (!confirm(t('export.confirm_imported', { time: kopitid }))) return;
   }
 
   // Allerede publiserte funn i lista → la brukeren velge før noe sendes
@@ -483,7 +482,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
 
   const uavklarte = lesUavklarteFunn();
   if (utvalg.some((o) => uavklarte.has(aoFunnNøkkel(o)))
-      && !confirm('Lista inneholder funn fra en tidligere sending eller AO3-kopi. Har du sjekket både publiserte funn og funn til gjennomgang hos Artsobservasjoner før du prøver igjen?')) return;
+      && !confirm(t('export.uncertain_retry'))) return;
 
   const total = utvalg.length;
 
@@ -496,7 +495,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
   }
 
   dom.aoDirectBtn.disabled = true;
-  _renderProgress(dom, 1, 3, 'Logger inn på AO…');
+  _renderProgress(dom, 1, 3, t('export.signed_in_progress'));
 
   const extraHeaders = allowOfflineBypass ? { 'X-Allow-Offline-Network': '1' } : {};
   const listeVedStart = JSON.stringify(observations);
@@ -534,7 +533,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
     } else {
       setTimeout(() => {
         try {
-          if (confirm('Sending vellykket! Vil du tømme observasjonslisten?')) {
+          if (confirm(t('export.confirm_clear'))) {
             doClearList(forventetListe);
           }
         } catch (_) {}
@@ -547,9 +546,9 @@ export async function handleDirectSend(observations, dom, callbacks) {
     const count = (res && res.count) || total;
     dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:${_statusColor('success')};`;
     const mottaker = res?.via === 'ao3' ? 'AO3' : 'AO';
-    let statusText = `✅ ${count} observasjon${count !== 1 ? 'er' : ''} sendt til ${mottaker}!`;
+    let statusText = t('export.success', { count, ord: observasjonsord(count), service: mottaker });
     if (res && res.imagesFailed && res.imagesFailed.length) {
-      statusText += ` ⚠️ Bilde ikke lastet opp for: ${res.imagesFailed.join(', ')} — observasjonen er likevel sendt, prøv å laste opp bildet på nytt direkte på AO.`;
+      statusText += ` ${t('export.photo_failed', { species: res.imagesFailed.join(', ') })}`;
     }
     dom.aoDirectStatus.textContent = statusText;
     dom.aoDirectBtn.disabled = false;
@@ -579,12 +578,12 @@ export async function handleDirectSend(observations, dom, callbacks) {
       const nøkkel = aoFunnNøkkel(o);
       return sisteUavklarte.has(nøkkel) && !uavklarte.has(nøkkel);
     })) {
-      dom.aoDirectStatus.textContent = 'Lista eller AO-kontoen er endret. Start sendingen på nytt.';
+      dom.aoDirectStatus.textContent = t('export.list_changed');
       return;
     }
     senderTilAo = true;
     dom.aoDirectBtn.disabled = true;
-    _renderProgress(dom, 2, 3, 'Sender via AO3 …');
+    _renderProgress(dom, 2, 3, t('export.ao3_progress'));
     oppdaterUavklarteFunn(utvalg, true);
     let resultat;
     try {
@@ -605,13 +604,12 @@ export async function handleDirectSend(observations, dom, callbacks) {
       completeSuccessfulSend(resultat);
     } else if (resultat?.code === 'ao3_kvote') {
       oppdaterUavklarteFunn(utvalg.filter((o) => !uavklarte.has(aoFunnNøkkel(o))), false);
-      dom.aoDirectStatus.textContent = 'For mange sendinger til AO 3 på kort tid. Ingenting er sendt, og lista er beholdt. Prøv igjen om noen minutter.';
+      dom.aoDirectStatus.textContent = t('export.ao3_rate_limit');
     } else if (resultat?.code === 'ao3_manual') {
       oppdaterUavklarteFunn(utvalg.filter((o) => !uavklarte.has(aoFunnNøkkel(o))), false);
       if (reserveGyldig()) visAo3Reserve(dom, utvalg, reserveGyldig);
     } else {
-      dom.aoDirectStatus.textContent = 'Sending via AO3 kunne ikke bekreftes. Lista er beholdt. '
-        + 'Sjekk publiserte og upubliserte funn hos AO3 før du prøver igjen.';
+      dom.aoDirectStatus.textContent = t('export.ao3_unconfirmed');
     }
   };
 
@@ -620,7 +618,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
     senderTilAo = false;
     if (!username.includes('@')) {
       dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
-      dom.aoDirectStatus.textContent = `❌ ${t('ao_modus.ao3_requires_email')} Ingenting er sendt.`;
+      dom.aoDirectStatus.textContent = `❌ ${t('ao_modus.ao3_requires_email')} ${t('export.nothing_sent')}`;
     } else {
       await sendTilAo3();
     }
@@ -640,13 +638,13 @@ export async function handleDirectSend(observations, dom, callbacks) {
     });
     const loginResult = await loginResp.json();
     if (!loginResp.ok || !loginResult.success) {
-      throw feilVedAoSending(loginResult, 'Innlogging feilet');
+      throw feilVedAoSending(loginResult, t('export.innlogging_feilet'));
     }
     if (loginResult.via === 'ao3') {
-      throw feilVedAoSending({ code: 'ao2_login_via_ao3' }, 'AO2-innloggingen feilet.');
+      throw feilVedAoSending({ code: 'ao2_login_via_ao3' }, t('export.ao2_login_failed'));
     }
     if (!sammeListe() || !sammeKontoKontekst(konto)) {
-      throw new Error('Lista eller AO-kontoen ble endret. Kontroller lista før du prøver igjen.');
+      throw new Error(t('export.liste_endret'));
     }
 
     const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
@@ -660,7 +658,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
       localStorage.removeItem('ao_private_sites');
     }
 
-    _renderProgress(dom, 2, 3, `Sender ${total} observasjon${total !== 1 ? 'er' : ''} …`, 0);
+    _renderProgress(dom, 2, 3, t('export.sending_progress', { count: total, ord: observasjonsord(total) }), 0);
 
     // Serveren fullfører sendingen selv om siden lukkes mens strømmen pågår.
     oppdaterUavklarteFunn(utvalg, true);
@@ -678,7 +676,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
 
     // Feil før strømmen starter (f.eks. 400-validering) kommer som vanlig JSON
     if (!importResp.ok) {
-      let msg = 'Import feilet';
+      let msg = t('export.import_failed');
       try {
         const j = await importResp.json();
         msg = j.error || msg;
@@ -699,7 +697,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
 
     // Et tomt svar bekrefter aldri at AO tok imot observasjonene.
     if (importResp.status === 204 || !importResp.body) {
-      throw new Error('Sendingen kunne ikke bekreftes. Listen er beholdt. Kontroller funnene hos Artsobservasjoner før du prøver på nytt.');
+      throw new Error(t('export.unconfirmed'));
     } else if (typeof importResp.body.getReader !== 'function') {
       // Fallback for miljøer der getReader ikke er tilgjengelig: les hele kroppen som tekst
       const fullText = await importResp.text();
@@ -711,9 +709,9 @@ export async function handleDirectSend(observations, dom, callbacks) {
         const errorEvt = [...events].reverse().find((e) => e.phase === 'error');
         if (errorEvt) {
           awaitingImportReceipt = false;
-          throw feilVedAoSending(errorEvt, 'Import feilet');
+          throw feilVedAoSending(errorEvt, t('export.import_failed'));
         }
-        throw new Error('Import feilet');
+        throw new Error(t('export.import_failed'));
       }
     } else {
       // Les SSE-strømmen og oppdater fremdrift i sanntid
@@ -744,7 +742,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
           const errorEvt = [...bufferedEvents].reverse().find((e) => e.phase === 'error');
           if (errorEvt) {
             awaitingImportReceipt = false;
-            throw feilVedAoSending(errorEvt, 'Import feilet');
+            throw feilVedAoSending(errorEvt, t('export.import_failed'));
           }
 
           throw streamErr;
@@ -764,25 +762,25 @@ export async function handleDirectSend(observations, dom, callbacks) {
           try { evt = JSON.parse(dataLine.slice(5).trim()); } catch (_) { continue; }
 
           if (evt.phase === 'importing') {
-            const t = evt.total || total;
-            const behandlet = Math.max(0, t - (evt.remaining || 0));
-            const pct = t ? Math.round((behandlet / t) * 100) : null;
-            _renderProgress(dom, 2, 3, `Behandler ${behandlet} av ${t} …`, pct);
+            const totalt = evt.total || total;
+            const behandlet = Math.max(0, totalt - (evt.remaining || 0));
+            const pct = totalt ? Math.round((behandlet / totalt) * 100) : null;
+            _renderProgress(dom, 2, 3, t('export.processing_progress', { done: behandlet, total: totalt }), pct);
           } else if (evt.phase === 'uploading-images') {
-            const t = evt.total || 0;
+            const totalt = evt.total || 0;
             const d = evt.done || 0;
-            const pct = t ? Math.round((d / t) * 100) : null;
-            _renderProgress(dom, 2, 3, `Laster opp bilder (${d}/${t}) …`, pct);
+            const pct = totalt ? Math.round((d / totalt) * 100) : null;
+            _renderProgress(dom, 2, 3, t('export.uploading_progress', { done: d, total: totalt }), pct);
           } else if (evt.phase === 'publishing') {
-            const t = evt.total || total;
-            _renderProgress(dom, 3, 3, `Publiserer ${t} observasjon${t !== 1 ? 'er' : ''} …`, null);
+            const totalt = evt.total || total;
+            _renderProgress(dom, 3, 3, t('export.publishing_progress', { count: totalt, ord: observasjonsord(totalt) }), null);
           } else if (evt.phase === 'done') {
             importResult = evt;
             streamDone = true;
             break;
           } else if (evt.phase === 'error') {
             awaitingImportReceipt = false;
-            throw feilVedAoSending(evt, 'Import feilet');
+            throw feilVedAoSending(evt, t('export.import_failed'));
           }
         }
       }
@@ -802,7 +800,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
         const errorEvt = [...bufferedEvents].reverse().find((e) => e.phase === 'error');
         if (errorEvt) {
           awaitingImportReceipt = false;
-          throw feilVedAoSending(errorEvt, 'Import feilet');
+          throw feilVedAoSending(errorEvt, t('export.import_failed'));
         }
 
       }
@@ -812,7 +810,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
       awaitingImportReceipt = false;
     }
     if (!importResult || importResult.success !== true) {
-      throw new Error((importResult && importResult.error) || 'Import feilet');
+      throw new Error((importResult && importResult.error) || t('export.import_failed'));
     }
 
     if (importResult.refreshedAuthCookie && !innhentet) {
@@ -824,23 +822,22 @@ export async function handleDirectSend(observations, dom, callbacks) {
     const notPublished = importResult.notPublished || [];
     if (notPublished.length || importResult.heldBack) {
       const biter = [];
-      if (importResult.count) {
-        biter.push(`✅ ${importResult.count} observasjon${importResult.count !== 1 ? 'er' : ''} publisert.`);
+      // AO oppgir importert antall før funn som ble liggende i kø, trekkes fra.
+      const publisert = Math.max(0, (importResult.count || 0) - (importResult.heldBack || 0));
+      if (publisert) {
+        biter.push(t('export.partial_published', { count: publisert, ord: observasjonsord(publisert) }));
       }
       if (notPublished.length) {
         const n = notPublished.length;
-        biter.push(`⚠️ ${n} observasjon${n !== 1 ? 'er' : ''} ble <b>ikke</b> publisert, fordi `
-          + `${n !== 1 ? 'de' : 'den'} ikke kunne gjenfinnes entydig i AOs gjennomgangskø: `
-          + `<span style="opacity:.85">${notPublished.join(', ')}</span>.`);
+        biter.push(t('export.partial_unclear', { count: n, ord: observasjonsord(n) })
+          + ` <span style="opacity:.85">${notPublished.join(', ')}</span>.`);
       }
       if (importResult.heldBack) {
         const detaljer = importResult.heldBackDetails
           ? ` <span style="opacity:.85">${importResult.heldBackDetails}</span>` : '';
-        biter.push(`⚠️ ${importResult.heldBack} observasjon${importResult.heldBack !== 1 ? 'er' : ''} `
-          + `ble <b>ikke</b> publisert og ligger til gjennomgang på AO.${detaljer}`);
+        biter.push(t('export.partial_held', { count: importResult.heldBack, ord: observasjonsord(importResult.heldBack) }) + detaljer);
       }
-      biter.push('Det som ligger igjen kan publiseres manuelt: '
-        + '<a href="https://www.artsobservasjoner.no/ReviewSighting" target="_blank" rel="noopener">Åpne gjennomgang</a>');
+      biter.push(t('export.review_remaining'));
 
       dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.4);color:${_statusColor('error')};`;
       dom.aoDirectStatus.innerHTML = biter.join('<br>');
@@ -860,18 +857,18 @@ export async function handleDirectSend(observations, dom, callbacks) {
         const loggInn = document.createElement('a');
         loggInn.href = '/profil.html#ao-username';
         loggInn.className = 'btn btn-secondary-action';
-        loggInn.textContent = 'Gå til AO-innlogging';
-        visAo3Valg(dom, 'AO2 er utilgjengelig. Legg inn e-postadressen til samme AO-konto for å publisere via AO3.', loggInn);
+        loggInn.textContent = t('export.ao3_open_login');
+        visAo3Valg(dom, t('export.ao3_manual_email'), loggInn);
       } else if (innhentet || utvalg.some((o) => o.photo)) {
         visAo3Reserve(dom, utvalg, reserveGyldig);
       } else {
         const fortsett = document.createElement('button');
         fortsett.type = 'button';
         fortsett.className = 'btn btn-primary-action';
-        fortsett.textContent = 'Publiser via AO3';
+        fortsett.textContent = t('export.ao3_publish');
         fortsett.addEventListener('click', sendTilAo3);
-        const grunn = innloggetViaAo3 ? 'AO2-innloggingen feilet.' : 'AO2 er utilgjengelig.';
-        visAo3Valg(dom, `${grunn} Vil du publisere de valgte funnene via AO3?`, fortsett);
+        const grunn = innloggetViaAo3 ? t('export.ao2_login_failed') : t('export.ao2_unavailable');
+        visAo3Valg(dom, `${grunn} ${t('export.ao3_switch_prompt')}`, fortsett);
       }
       dom.aoDirectBtn.disabled = false;
       return;
@@ -879,7 +876,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
     // Brudd uten fullstendig done-kvittering er usikkert, aldri grunnlag for å tømme listen.
     const uavklart = awaitingImportReceipt || error.code === 'ao2_import_unconfirmed';
     const message = uavklart
-      ? 'Sendingen kunne ikke bekreftes. Listen er beholdt. Kontroller funnene hos Artsobservasjoner før du prøver på nytt.'
+      ? t('export.unconfirmed')
       : error.message;
     dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:${_statusColor('error')};`;
     dom.aoDirectStatus.textContent = `❌ ${message}`;

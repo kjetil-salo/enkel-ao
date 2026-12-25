@@ -682,6 +682,7 @@
               <li><strong>+/–</strong> justerer antall. Trykk på tallet for å skrive inn et nytt.</li>
               <li>Sletter du noe, har du 5 sekunder på å angre.</li>
               <li><strong>✏️ ved stedsnavnet</strong> endrer lokalitet, aktivitet eller fra/til-tid på hele besøket på én gang. Det som allerede er sendt, endres ikke der – det retter du under <a href="#tidligere-sendt">Tidligere sendt</a>.</li>
+              <li><strong>Glemte du å bytte plass?</strong> Hold inne på arten og dra den til riktig lokalitet i lista. Med mus kan du dra med en gang. Klokkeslettet endres ikke.</li>
             </ul>
 
             <h3>🔒 Lås besøk</h3>
@@ -1062,6 +1063,7 @@
             <li>Trykk på talet for å skriva inn eit nytt tal</li>
             <li>Slett med angrefrist på 5 sekund</li>
             <li>Klokkeslett (frå–til) vert vist ved stadnamn. Trykk <strong>✏️</strong> ved lokaliteten for å endra lokalitet, aktivitet eller frå/til-klokkeslett på alle observasjonane i gruppa på éin gong. Observasjonar som alt er sende, vert ikkje endra der – dei rettar du under «Tidlegare sendt».</li>
+            <li><strong>Gløymde du å byta plass?</strong> Hald inne på arten og dra han til rett lokalitet i lista. Med mus kan du dra med ein gong. Klokkeslettet vert ikkje endra.</li>
             <li>Trykk <strong>↩</strong> ved eit stadnamn for å gå tilbake til det besøket og leggja inn fleire artar der – sjå under.</li>
           </ul>
 
@@ -1359,6 +1361,116 @@
         <p>Utvikla av <strong>Kjetil Salomonsen</strong> som eit personleg verktøy for effektiv registrering av fugleobservasjonar i felt, med bidrag frå <strong>Espen Bore Hollund</strong>.</p>
         <p style="font-size: 0.88rem; margin-top: 12px;">Kontakt: <a href="mailto:k@vikebo.com" style="color: var(--accent); text-decoration: none;">k@vikebo.com</a></p>
     </template>
+    <template id="help-card-en">
+      <header>
+        <div class="title"><span aria-hidden="true">📖</span><span>Help</span></div>
+        <a href="/" class="back-link">← Back</a>
+      </header>
+      <p>Enkel-AO is a field notebook for recording bird observations and publishing them to Artsobservasjoner.</p>
+
+      <h2 id="kom-i-gang">Quick start</h2>
+      <ol>
+        <li>Choose a location using <strong>Find nearby sites</strong>, the map or the place-name field.</li>
+        <li>Enter a species name and choose a result. You can search by Norwegian or scientific name.</li>
+        <li>Enter the count. Tap an activity shortcut or the ✓ button to add the observation.</li>
+        <li>Review your observation list. Tap <strong>Undo</strong> after an accidental entry, or edit the entry in the list later.</li>
+        <li>When you are ready, tap <strong>Publish to AO</strong>. You can also copy the list for manual import.</li>
+      </ol>
+      <p class="note">Your list is stored on this device. Uploading, sharing, joining a shared trip and transferring the list can send data off this device.</p>
+
+      <details class="tema" id="ikoner">
+        <summary><h2>Toolbar and shortcuts</h2></summary>
+        <div class="tema-innhold">
+          <p>Use ⋯ to open the menu. The map opens from the location section. Use the profile to sign in and Settings to change language, network mode, theme and activity shortcuts.</p>
+        </div>
+      </details>
+      <details class="tema" id="kart">
+        <summary><h2>Map and locations</h2></summary>
+        <div class="tema-innhold">
+          <p>Open the map to pick a site, or search by name. Allow location access to find nearby sites. If the site does not exist, use the plus button to create one on the map while signed in with AO 2.</p>
+        </div>
+      </details>
+      <details class="tema" id="registrere">
+        <summary><h2>Add observations</h2></summary>
+        <div class="tema-innhold">
+          <p><strong>Field</strong> mode uses the current time. <strong>Backfill</strong> lets you choose a date and an optional time range. Tap the mode button near the top to switch.</p>
+          <p>An activity shortcut saves the observation in one tap. Age and sex are optional. Under <strong>More fields</strong>, add a comment, photo, project or other details for the next observation. An observation photo is sent to AO when you submit the observation.</p>
+          <p>In Settings you can enable unknown and estimated counts. In the age list, 1K means the first calendar year, 2K means the second, and so on.</p>
+          <p>Voice commands use Norwegian, including when app menus are in English. With voice commands enabled, tap the microphone, speak, then tap again to stop. Voice recognition needs a connection.</p>
+        </div>
+      </details>
+      <details class="tema" id="liste">
+        <summary><h2>Observation list</h2></summary>
+        <div class="tema-innhold">
+          <p>Tap a count to edit it, the pencil on a row to edit the observation, or the pencil on a visit to edit the group. Return to a previous visit with ↩. Close a visit with the lock to start a new visit the next time you record at the same location.</p>
+          <p>Use <strong>Show all on map</strong> to see locations that have coordinates. A submitted observation has a sent marker.</p>
+        </div>
+      </details>
+      <details class="tema" id="sende">
+        <summary><h2>Publish to Artsobservasjoner</h2></summary>
+        <div class="tema-innhold">
+          <p>Sign in under <a href="/profil.html">Profile</a>, then choose <strong>Publish to AO</strong>. Enkel-AO publishes the observations from this submission and leaves any existing items in the AO review queue alone.</p>
+          <p>If publishing is only partly successful or the result cannot be confirmed, check both published observations and the AO review queue before retrying. Use <strong>Copy and open AO import</strong> for manual import.</p>
+        </div>
+      </details>
+      <details class="tema" id="tidligere-sendt">
+        <summary><h2>Submitted observations</h2></summary>
+        <div class="tema-innhold">
+          <p>With AO 2 you can see recent observations, add photos and edit observations you reported. If you are a co-observer, you can add a photo or remove yourself from the observation.</p>
+          <p><strong>Submitted from this device</strong> shows receipts for the past seven days and works offline. When using AO 3, the list still shows your submissions, but you edit them on the AO 3 site.</p>
+        </div>
+      </details>
+      <details class="tema" id="offline">
+        <summary><h2>Work offline</h2></summary>
+        <div class="tema-innhold">
+          <p>Before heading out, download your area from the map so sites and saved map tiles are available without a connection. Choose Offline in the ⋯ menu to use saved data only. Hybrid uses saved data when needed. Publishing to AO requires a connection.</p>
+        </div>
+      </details>
+      <details class="tema" id="dele">
+        <summary><h2>Share observations</h2></summary>
+        <div class="tema-innhold">
+          <p>Choose <strong>Share observations</strong> and review what will be visible before you create the link. Use <strong>My shared lists</strong> on the same device to update or revoke it.</p>
+        </div>
+      </details>
+      <details class="tema" id="fellestur">
+        <summary><h2>Shared trips</h2></summary>
+        <div class="tema-innhold">
+          <p>Open <strong>Shared trip</strong> from the menu to start or join a trip. Record from the usual home screen while the trip banner is visible. One person collects the shared log and submits it to AO at the end.</p>
+        </div>
+      </details>
+      <details class="tema" id="arbeidsliste-overforing">
+        <summary><h2>Continue on another device</h2></summary>
+        <div class="tema-innhold">
+          <p>Use the ⋯ menu to save a private copy, then retrieve it on the other device with the same AO account. Check your AO submission history before publishing observations from a transferred list. You can also use a JSON backup under Settings.</p>
+        </div>
+      </details>
+      <details class="tema" id="profil">
+        <summary><h2>Profile and AO account</h2></summary>
+        <div class="tema-innhold">
+          <p><a href="/profil.html">Profile</a> has the AO sign-in and service selector. An Artsobservasjoner account is required to publish. You can record observations while signed out.</p>
+        </div>
+      </details>
+      <details class="tema" id="innstillinger">
+        <summary><h2>Settings and backups</h2></summary>
+        <div class="tema-innhold">
+          <p>Choose a language and customise shortcuts in <a href="/settings.html">Settings</a>. Save a backup before clearing browser data or switching devices. Restoring a backup replaces the current local list.</p>
+        </div>
+      </details>
+      <details class="tema" id="installer">
+        <summary><h2>Install on your home screen</h2></summary>
+        <div class="tema-innhold">
+          <p>On iPhone, open the site in Safari and use Share → Add to Home Screen, or install Enkel-AO from the App Store. On Android, use Install or Add to home screen in the browser menu.</p>
+        </div>
+      </details>
+      <details class="tema" id="feilsoking">
+        <summary><h2>Troubleshooting</h2></summary>
+        <div class="tema-innhold">
+          <p>If GPS is unavailable, check browser permissions or search for the place by name. If species search has no results, enter more of the name or try the scientific name. Offline search uses the list saved on the device.</p>
+        </div>
+      </details>
+      <h2 id="om">About Enkel-AO</h2>
+      <p>Developed by Kjetil Salomonsen, with contributions from Espen Bore Hollund. Contact <a href="mailto:k@vikebo.com">k@vikebo.com</a>.</p>
+    </template>
     <script>
       if (typeof window.__isNynorsk === 'function' && window.__isNynorsk()) {
         var tpl = document.getElementById('help-card-nn');
@@ -1423,7 +1535,20 @@
     </script>
     <script type="module">
       import { VERSION } from './js/version.js';
+      import { getLanguage } from './js/i18n.js?v=v1.81.0';
       document.getElementById('version').textContent = VERSION;
+      if (getLanguage() === 'en') {
+        const english = document.getElementById('help-card-en');
+        document.querySelector('.card').replaceChildren(english.content.cloneNode(true));
+        document.documentElement.lang = 'en';
+        document.title = 'Help – Enkel-AO';
+        const footer = document.querySelector('footer');
+        footer.firstChild.textContent = 'Version ';
+        const links = footer.querySelectorAll('a');
+        links[0].textContent = 'What’s new';
+        links[1].textContent = 'Terms and privacy';
+        if (location.hash) window.dispatchEvent(new Event('hashchange'));
+      }
     </script>
   </body>
 </html>

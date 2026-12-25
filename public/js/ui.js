@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t } from './i18n.js?v=v1.79.0';
+import { t, getLocale } from './i18n.js?v=v1.81.0';
 
 /**
  * Flash en knapp med suksessmelding
@@ -312,7 +312,7 @@ export function setLocationStatus(locDot, locText, mode, text) {
     // Legg til klokkeslett kun når ferdig (ok) eller feilet (error), ikke under lasting (pending)
     if (mode === 'ok' || mode === 'error') {
       const now = new Date();
-      const timeStr = now.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
+      const timeStr = now.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' });
       displayText = `${text} (${t('ui.location.time_prefix')} ${timeStr})`;
     }
     locText.textContent = displayText;
@@ -359,8 +359,8 @@ export function setLocationStatus(locDot, locText, mode, text) {
  * @param {string} [melding='Denne funksjonen krever nettverkstilkobling og kan ikke brukes mens du er i offline-modus.']
  */
 export function showOfflineNotAvailableDialog(
-  tittel = 'Ikke tilgjengelig i offline-modus!',
-  melding = 'Denne funksjonen krever nettverkstilkobling og kan ikke brukes mens du er i offline-modus.'
+  tittel = t('main.offline_dialog.title'),
+  melding = t('ui.offline_dialog.tekst')
 ) {
   // Fjern eventuell eksisterende dialog først
   const eksisterende = document.getElementById('offline-not-available-modal');

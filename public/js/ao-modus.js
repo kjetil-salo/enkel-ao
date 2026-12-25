@@ -6,6 +6,8 @@
  * som ikke kan lykkes. Ren modul uten DOM, så den kan brukes fra alle sider.
  */
 
+import { t } from './i18n.js?v=v1.81.0';
+
 export const AO_MODUS_NOKKEL = 'aoModus_v1';
 
 /** @returns {'ao2'|'ao3'} — alt annet enn en lagret 'ao3' gir standarden AO 2. */
@@ -44,5 +46,5 @@ export const SESJONSNOKLER = ['ao_password', 'ao_tokens', 'ao_private_sites', 'a
 
 /** Kort forklaring der en AO2-funksjon ikke finnes i AO3-modus. */
 export function ao3Mangler(funksjon) {
-  return `${funksjon} er ikke tilgjengelig med AO 3 ennå. Bytt til AO 2 under Profil for å bruke det.`;
+  return t('ao_modus.mangler', { funksjon });
 }

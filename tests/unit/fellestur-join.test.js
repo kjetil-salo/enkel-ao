@@ -1,6 +1,9 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../public/js/storage.js', () => ({ loadObservations: vi.fn(), saveObservations: vi.fn() }));
+vi.mock('../../public/js/storage.js?v=v1.81.0', () => ({
+  loadObservations: vi.fn(), saveObservations: vi.fn(),
+  artsnavnFraAo: (navn) => navn, ventPaaArtsnavn: () => Promise.resolve(),
+}));
 vi.mock('../../public/js/visits.js', () => ({ resolveVisitIdForNewObservation: vi.fn() }));
 vi.mock('../../public/js/ui.js', () => ({ showToast: vi.fn() }));
 vi.mock('../../public/js/ao-observer-autocomplete.js', () => ({ attachAoObserverAutocomplete: vi.fn() }));

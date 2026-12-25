@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import nb from '../../public/js/i18n/nb.js';
 import nn from '../../public/js/i18n/nn.js';
+import en from '../../public/js/i18n/en.js';
 
 const store = {};
 const localStorageMock = {
@@ -118,6 +119,15 @@ describe('applyTranslations()', () => {
     i18n.setLanguage('nb');
     expect(document.querySelector('span').textContent).toBe('Nynorsk');
   });
+
+  it('bruker lagret engelsk språk og deklarerer dokumentspråket ved innlasting', () => {
+    document.body.innerHTML = '<span data-i18n="registration.locked_hint"></span>';
+    store.app_language_v1 = 'en';
+    document.documentElement.lang = 'nb';
+    i18n.applyTranslations();
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.querySelector('span').textContent).toBe('Choose a species to enable the fields.');
+  });
 });
 
 describe('nb.js og nn.js har samme nøkler', () => {
@@ -136,14 +146,23 @@ describe('nb.js og nn.js har samme nøkler', () => {
     const manglerINb = Object.keys(nn).filter((key) => !(key in nb));
     expect(manglerINb).toEqual([]);
   });
+
+  it('har samme nøkler og plassholdere på engelsk som på bokmål', () => {
+    const plassholdere = (tekst) => (tekst.match(/\{\w+\}/g) || []).sort();
+    expect(Object.keys(en).sort()).toEqual(Object.keys(nb).sort());
+    for (const [nøkkel, tekst] of Object.entries(nb)) {
+      expect(plassholdere(en[nøkkel]), nøkkel).toEqual(plassholdere(tekst));
+    }
+  });
 });
 
 describe('getAvailableLanguages()', () => {
-  it('lister nb og nn med lesbare navn', () => {
+  it('lister alle tilgjengelige språk med lesbare navn', () => {
     const langs = i18n.getAvailableLanguages();
     expect(langs).toEqual([
       { code: 'nb', label: 'Bokmål' },
       { code: 'nn', label: 'Nynorsk' },
+      { code: 'en', label: 'English' },
     ]);
   });
 });

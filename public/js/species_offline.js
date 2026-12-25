@@ -13,7 +13,7 @@ import {
   isGenericSubspeciesName,
   translateDedicatedSubspeciesToNynorsk,
   isHybridItem,
-} from './species-matcher.js?v=v1.79.0';
+} from './species-matcher.js?v=v1.81.0';
 
 export {
   searchSpecies,
@@ -130,6 +130,8 @@ function buildCandidateEntry(item, fallbackNorwegian, isSub, parentArt = null) {
   if (nameNno !== undefined) {
     entry.nameNno = nameNno;
   }
+  if (item.nameEng) entry.nameEng = item.nameEng;
+  if (item.nameEngAlt) entry.nameEngAlt = item.nameEngAlt;
   if (item.latinName !== undefined) {
     entry.latinName = item.latinName;
   }

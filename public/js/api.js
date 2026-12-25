@@ -2,7 +2,8 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
@@ -684,13 +685,13 @@ export async function ensureAoTokens() {
 }
 
 export async function createAoSite(name, lat, lon, accuracy) {
-  if (erAo3Modus()) return { success: false, message: ao3Mangler('Å opprette lokaliteter fra appen') };
+  if (erAo3Modus()) return { success: false, message: ao3Mangler(t('ao_modus.f.opprett_lokalitet')) };
   const savedTokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
   const loginToken = savedTokens.loginToken;
   const authCookie = savedTokens.authCookie;
 
   if (!loginToken || !authCookie) {
-    return { success: false, message: 'Ikke innlogget på AO' };
+    return { success: false, message: t('location.create.not_logged_in') };
   }
 
   // Må leses FØR opprettingen: var lista over egne lokaliteter tom eller utløpt, er det

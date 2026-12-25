@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Varsler</title>
+    <title data-i18n="varsler.sidetittel">Varsler</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
@@ -53,10 +53,10 @@
     <script src="/js/theme.js"></script>
     <div class="shell">
       <header>
-        <h1>🔔 Varsler</h1>
-        <a href="/" class="back-link">← Tilbake</a>
+        <h1 data-i18n="varsler.overskrift">🔔 Varsler</h1>
+        <a href="/" class="back-link" data-i18n="settings.back_link">← Tilbake</a>
       </header>
-      <p class="ingress">
+      <p class="ingress" data-i18n="varsler.ingress">
         Få beskjed på telefonen, også når appen er lukket. Du velger selv hva du vil
         varsles om, og kan slå det av igjen når som helst. Valget gjelder bare denne enheten.
       </p>
@@ -66,35 +66,38 @@
 
     <dialog id="ao-dialog">
       <form method="dialog">
-        <h2>✉️ Meldinger fra Artsobservasjoner <span class="beta">BETA</span></h2>
-        <p>
+        <h2><span data-i18n="varsler.ao.tittel">✉️ Meldinger fra Artsobservasjoner</span> <span class="beta">BETA</span></h2>
+        <p data-i18n="varsler.dialog.1">
           Artsobservasjoner sender ikke varsler selv. Enkel-AO sjekker derfor om du har noe
           nytt, to ganger i timen mellom 06 og 23. Om natta sjekkes det ikke. Det som har kommet
           i løpet av natta, får du beskjed om litt etter 06.
         </p>
-        <p>
+        <p data-i18n-html="varsler.dialog.2">
           For å kunne gjøre det også når appen er lukket, logger Enkel-AO inn på kontoen din
           én ekstra gang, med en egen innlogging som ikke påvirker den du bruker i appen. Vi
           leser bare <em>antallet</em> uleste, aldri innholdet, og ingenting blir markert som lest.
         </p>
-        <p>Du kan slå det av når som helst. Da slettes innloggingen fra serveren.</p>
-        <label for="ao-passord">Bekreft med passordet for <strong id="ao-brukernavn"></strong></label>
+        <p data-i18n="varsler.dialog.3">Du kan slå det av når som helst. Da slettes innloggingen fra serveren.</p>
+        <label for="ao-passord"><span data-i18n="varsler.dialog.passord">Bekreft med passordet for</span> <strong id="ao-brukernavn"></strong></label>
         <input id="ao-passord" type="password" autocomplete="current-password" required />
         <div class="knapper">
-          <button type="button" class="avbryt" value="avbryt">Avbryt</button>
-          <button type="submit" class="bekreft" value="ok">Slå på</button>
+          <button type="button" class="avbryt" value="avbryt" data-i18n="common.cancel">Avbryt</button>
+          <button type="submit" class="bekreft" value="ok" data-i18n="varsler.dialog.pa">Slå på</button>
         </div>
       </form>
     </dialog>
 
     <script type="module">
       // Registrerer service workeren (varsler trenger den), samme som de andre sidene.
-      import './js/offline-db.js?v=v1.79.0';
+      import './js/offline-db.js?v=v1.81.0';
       import {
         VARSELTYPER, pushStotte, aktiveEmner, settEmner, fornyHosServer, lesValgteEmner,
         slaPaAoMeldinger, slaAvAoMeldinger, aoMeldingerStatus, aoMeldingerTilgjengelig,
-      } from './js/push-varsel.js?v=v1.79.0';
-      import { erAo3Modus } from './js/ao-modus.js?v=v1.79.0';
+      } from './js/push-varsel.js?v=v1.81.0';
+      import { erAo3Modus } from './js/ao-modus.js?v=v1.81.0';
+
+      import { t, applyTranslations } from './js/i18n.js?v=v1.81.0';
+      applyTranslations();
 
       const AO = 'ao-meldinger';
       const melding = document.getElementById('melding');
@@ -106,7 +109,7 @@
       // Beta-typer vises når serveren kjører vakten (AO_MELDINGSVAKT=1); ?beta-flagget er fjernet.
       // Meldingsvakten logger inn på AO 2, så den skjules i AO3-modus (docs/ao2-ao3-modus.md).
       const visBeta = !erAo3Modus() && await aoMeldingerTilgjengelig();
-      const synlige = VARSELTYPER.filter((t) => !t.beta || visBeta);
+      const synlige = VARSELTYPER.filter((v) => !v.beta || visBeta);
 
       const brytere = new Map();
       for (const type of synlige) {
@@ -133,7 +136,7 @@
         if (type.id === AO && !aoBrukernavn()) {
           const ekstra = document.createElement('div');
           ekstra.className = 'varseltype-ekstra';
-          ekstra.innerHTML = 'Logg inn på Artsobservasjoner først, på <a href="/profil.html">profilsiden</a>.';
+          ekstra.innerHTML = t('varsler.logg_inn_forst');
           rad.querySelector('.varseltype-tekst').after(ekstra);
         }
         const bryter = rad.querySelector('input');
@@ -184,7 +187,7 @@
           if (!status.aktiv || status.pause) {
             brytere.get(AO).checked = false;
             if (status.pause) {
-              vis('⏸️ Varsler om meldinger er satt på pause fordi innloggingen hos Artsobservasjoner utløp. Slå på igjen for å fortsette.');
+              vis(t('varsler.pause'));
             }
           }
         }
@@ -196,7 +199,7 @@
         if (!bryter.checked) {
           await slaAvAoMeldinger();
           await settEmner(valgte());
-          vis('Varsler om meldinger er slått av. Innloggingen er slettet fra serveren.');
+          vis(t('varsler.ao_av'));
           return;
         }
         // Tillatelse og push-abonnement FØRST, direkte i trykket. Nettleseren (særlig
@@ -214,7 +217,7 @@
           await settEmner(valgte());
           return;
         }
-        vis('Logger inn på Artsobservasjoner …');
+        vis(t('varsler.logger_inn'));
         try {
           await slaPaAoMeldinger(aoBrukernavn(), passord);
         } catch (e) {
@@ -222,7 +225,7 @@
           try { await settEmner(valgte()); } catch { /* emnet ryddes uansett av serveren */ }
           throw e;
         }
-        vis('✅ Slått på. Du får beskjed når det kommer noe nytt på Artsobservasjoner.');
+        vis(t('varsler.ao_pa'));
       }
 
       brytere.forEach((bryter, id) => {
@@ -233,7 +236,7 @@
               await endreAo(bryter);
             } else {
               await settEmner(valgte());
-              vis(valgte().length ? '✅ Lagret. Du får beskjed når det skjer noe.' : 'Varsler er slått av på denne enheten.');
+              vis(t(valgte().length ? 'varsler.lagret' : 'varsler.av'));
             }
           } catch (e) {
             if (id !== AO) bryter.checked = !bryter.checked;

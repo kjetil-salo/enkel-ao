@@ -35,20 +35,20 @@
   // bevisst smal, read-only unntaks-global for nettopp dette: pre-paint-bruk
   // i et klassisk <script> som ikke kan importere i18n.js. Modulkode skal
   // importere isNynorsk()/getLanguage() fra i18n.js direkte, ikke denne.
-  function checkIsNynorsk() {
+  function hentSprak() {
     try {
-      var lang = localStorage.getItem('app_language_v1');
-      if (lang === 'nn') return true;
-      if (lang === 'nb') return false;
+      var lang = (localStorage.getItem('app_language_v1') || '').trim().toLowerCase();
+      if (lang === 'nb' || lang === 'nn' || lang === 'en') return lang;
       var ny = localStorage.getItem('nynorsk_artsnavn_v1');
-      return ny === '1' || ny === 'true';
+      return ny === '1' || ny === 'true' ? 'nn' : 'nb';
     } catch (e) {
-      return false;
+      return 'nb';
     }
   }
 
-  window.__isNynorsk = checkIsNynorsk;
+  window.__isNynorsk = function () { return hentSprak() === 'nn'; };
   if (document.documentElement) {
-    document.documentElement.lang = checkIsNynorsk() ? 'nn' : 'nb';
+    // Sider med engelsk innhold setter selv lang når teksten er oversatt.
+    document.documentElement.lang = window.__isNynorsk() ? 'nn' : 'nb';
   }
 })();

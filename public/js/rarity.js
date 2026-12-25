@@ -17,6 +17,7 @@
  * feilmelding brukeren merker mens skjemaet fylles ut.
  */
 
+import { aoMerknad } from './ao-merknad.js?v=v1.81.0';
 import { getVisitTimeSpan, visitExists } from './visits.js';
 import { getNetworkMode, isOfflineMode as isAppOfflineMode } from './offline-db.js';
 import { oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon } from './api.js';
@@ -197,8 +198,11 @@ function hideRarityBox(dom) {
 
 function showRarityBox(dom, warning) {
   if (!dom.rarityWarning) return;
-  dom.rarityWarningHeader.textContent = warning.Header || '';
-  dom.rarityWarningBody.textContent = warning.Body || '';
+  for (const [el, tekst] of [[dom.rarityWarningHeader, warning.Header], [dom.rarityWarningBody, warning.Body]]) {
+    el.textContent = aoMerknad(tekst);
+    // AOs egen tekst er den som lagres på funnet, så lista følger språkvalget
+    if (el.dataset) el.dataset.ao = tekst || '';
+  }
   dom.rarityWarning.style.display = '';
 }
 

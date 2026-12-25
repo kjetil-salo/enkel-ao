@@ -4,11 +4,17 @@
  */
 
 import { getObservationPlaceKey } from './visits.js';
-import { speciesDisplayName } from './storage.js?v=v1.79.0';
+import { speciesDisplayName } from './storage.js?v=v1.81.0';
+import { t, getLanguage } from './i18n.js?v=v1.81.0';
 
 const MANEDER = [
   'januar', 'februar', 'mars', 'april', 'mai', 'juni',
   'juli', 'august', 'september', 'oktober', 'november', 'desember',
+];
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
 function normaliserStedsnavn(navn) {
@@ -44,7 +50,8 @@ function trekkUtDatoNokkel(verdi) {
 }
 
 /**
- * Formaterer én eller flere «YYYY-MM-DD»-datoer på norsk (f.eks. «6. desember 2026»).
+ * Formaterer én eller flere «YYYY-MM-DD»-datoer på norsk (f.eks. «6. desember 2026»),
+ * på engelsk uten punktum etter dagen («6 December 2026»).
  * @param {string[]} datoer
  * @returns {string}
  */
@@ -59,18 +66,20 @@ export function formaterFunnDato(datoer) {
 
   const forste = parse(unike[0]);
   const siste = parse(unike[unike.length - 1]);
-  const mndNavn = (m) => MANEDER[m - 1] || '';
+  const engelsk = getLanguage() === 'en';
+  const p = engelsk ? '' : '.';
+  const mndNavn = (m) => (engelsk ? MONTHS : MANEDER)[m - 1] || '';
 
   if (unike.length === 1) {
-    return `${forste.dag}. ${mndNavn(forste.mnd)} ${forste.ar}`;
+    return `${forste.dag}${p} ${mndNavn(forste.mnd)} ${forste.ar}`;
   }
   if (forste.ar === siste.ar && forste.mnd === siste.mnd) {
-    return `${forste.dag}.–${siste.dag}. ${mndNavn(forste.mnd)} ${forste.ar}`;
+    return `${forste.dag}${p}–${siste.dag}${p} ${mndNavn(forste.mnd)} ${forste.ar}`;
   }
   if (forste.ar === siste.ar) {
-    return `${forste.dag}. ${mndNavn(forste.mnd)} – ${siste.dag}. ${mndNavn(siste.mnd)} ${siste.ar}`;
+    return `${forste.dag}${p} ${mndNavn(forste.mnd)} – ${siste.dag}${p} ${mndNavn(siste.mnd)} ${siste.ar}`;
   }
-  return `${forste.dag}. ${mndNavn(forste.mnd)} ${forste.ar} – ${siste.dag}. ${mndNavn(siste.mnd)} ${siste.ar}`;
+  return `${forste.dag}${p} ${mndNavn(forste.mnd)} ${forste.ar} – ${siste.dag}${p} ${mndNavn(siste.mnd)} ${siste.ar}`;
 }
 
 /**
@@ -137,7 +146,7 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
     if (!gruppe) {
       gruppe = {
         placeKey,
-        placeName: (obs.placeName && String(obs.placeName).trim()) || 'Uten stedsnavn',
+        placeName: (obs.placeName && String(obs.placeName).trim()) || t('observations.uten_sted'),
         placeId: (obs.placeId !== null && obs.placeId !== undefined && String(obs.placeId).trim() !== '')
           ? obs.placeId
           : null,
@@ -154,8 +163,8 @@ export function samleFunnPerLokalitet(observations, knownSites = []) {
     if (dato) gruppe.datoSet.add(dato);
 
     const artNavn = obs.species
-      ? (speciesDisplayName(obs.species) || obs.species.taxonName || 'Ukjent art')
-      : 'Ukjent art';
+      ? (speciesDisplayName(obs.species) || obs.species.taxonName || t('kart.ukjent_art'))
+      : t('kart.ukjent_art');
     const artKey = artNavn.toLowerCase();
     const eksisterendeArt = gruppe.arterMap.get(artKey);
     const numCount = typeof obs.count === 'number' && Number.isFinite(obs.count)
@@ -271,7 +280,7 @@ export function byggFunnPopupDom(punkt) {
 
   const tittel = document.createElement('div');
   tittel.className = 'obs-map-popup-title';
-  tittel.textContent = punkt?.placeName || 'Uten stedsnavn';
+  tittel.textContent = punkt?.placeName || t('observations.uten_sted');
   tittelRad.appendChild(tittel);
 
   header.appendChild(tittelRad);
@@ -295,7 +304,7 @@ export function byggFunnPopupDom(punkt) {
       const li = document.createElement('li');
       const navnSpan = document.createElement('span');
       navnSpan.className = 'obs-map-popup-species';
-      navnSpan.textContent = art.navn || 'Ukjent art';
+      navnSpan.textContent = art.navn || t('kart.ukjent_art');
       li.appendChild(navnSpan);
 
       if (art.antall !== null && art.antall !== undefined) {

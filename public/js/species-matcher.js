@@ -14,6 +14,8 @@
  * @property {string|number} [id] - Unik identifikator for arten (t.d. taxonId)
  * @property {string|null} [nameNno] - Artsnamn på nynorsk
  * @property {string|null} [nameNob] - Artsnamn på bokmål
+ * @property {string} [nameEng] - Engelsk artsnamn (IOC), berre til vising og søk
+ * @property {string} [nameEngAlt] - Britisk namn når det skil seg frå IOC, berre til søk
  * @property {string|null} [latinName] - Vitskapleg (latinsk) namn
  * @property {number} [antallFunn] - Antall rapporterte funn i Noreg (valfritt; brukast som tie-breaker)
  * @property {string|number} [taxonId] - Eksisterande ID-felt fra AO
@@ -63,6 +65,11 @@ export function isNynorskLanguage(userLanguage) {
   }
   const normalized = String(userLanguage).trim().toLowerCase();
   return normalized === 'nn' || normalized === 'nno' || normalized === 'nynorsk';
+}
+
+/** Engelsk er valt eksplisitt med 'en'; norsk oppførsel er uendra. */
+function erEngelsk(userLanguage) {
+  return userLanguage === 'en';
 }
 
 /**
@@ -454,8 +461,12 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
   const nameNob = getSpeciesNameNob(species).toLowerCase();
   const latinName = getSpeciesLatinName(species).toLowerCase();
 
-  const primaryName = useNynorsk ? nameNno : nameNob;
-  const altName = useNynorsk ? nameNob : nameNno;
+  const nameEng = erEngelsk(userLanguage) ? normalizeName(species.nameEng ?? '').toLowerCase() : '';
+  const primaryName = nameEng || (useNynorsk ? nameNno : nameNob);
+  // På engelsk skal både dei norske namna og det britiske alternativet gje treff
+  const altNames = nameEng
+    ? [normalizeName(species.nameEngAlt ?? '').toLowerCase(), nameNob, nameNno].filter(Boolean)
+    : [useNynorsk ? nameNob : nameNno].filter(Boolean);
 
   // 1. 1000 poeng – Eksakt match på visningsspråk
   if (primaryName && primaryName === q) {
@@ -463,7 +474,7 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
   }
 
   // 2. 900 poeng – Eksakt match på alternativt språk
-  if (altName && altName === q) {
+  if (altNames.includes(q)) {
     return MATCH_SCORES.EXACT_ALT;
   }
 
@@ -473,7 +484,7 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
   }
 
   // 4. 600 poeng – Prefiks-match på alternativt språk
-  if (altName && altName.startsWith(q)) {
+  if (altNames.some((n) => n.startsWith(q))) {
     return MATCH_SCORES.PREFIX_ALT;
   }
 
@@ -483,7 +494,7 @@ export function calculateSpeciesScore(query, species, userLanguage = 'nn') {
   }
 
   // 6. 200 poeng – Ordgrense-match på alternativt språk
-  if (altName && matchesWordBoundaryOrCompound(altName, q)) {
+  if (altNames.some((n) => matchesWordBoundaryOrCompound(n, q))) {
     return MATCH_SCORES.WORD_BOUNDARY_ALT;
   }
 
@@ -598,7 +609,8 @@ function erStarttreff(score) {
  * arten er vanligere. Poengmodellen kan ikke skille dem: begge får 400
  * (WORD_BOUNDARY_PRIMARY).
  */
-function sluttarPaSoket(species, q, useNynorsk) {
+function sluttarPaSoket(species, q, userLanguage) {
+  const useNynorsk = isNynorskLanguage(userLanguage);
   const term = (q || '').trim().toLowerCase();
   // Under tre bokstaver er et etterledd bare tilfeldige bokstaver: «st» ga
   // svarttrost, gråtrost og måltrost øverst fordi «-trost» slutter på «st».
@@ -612,7 +624,9 @@ function sluttarPaSoket(species, q, useNynorsk) {
   const nob = hovuddel(getSpeciesNameNob(species));
   const primary = useNynorsk ? nno : nob;
   const alt = useNynorsk ? nob : nno;
-  return primary.endsWith(term) || alt.endsWith(term);
+  if (primary.endsWith(term) || alt.endsWith(term)) return true;
+  return erEngelsk(userLanguage)
+    && [species.nameEng, species.nameEngAlt].some((n) => hovuddel(n).endsWith(term));
 }
 
 /**
@@ -644,7 +658,8 @@ function erGruppeTakson(species) {
  * skriver man «mestersanger», skal man få mestersanger selv om den har to
  * funn totalt.
  */
-function compareScoredEntries(a, b, useNynorsk, q) {
+function compareScoredEntries(a, b, userLanguage, q) {
+  const useNynorsk = isNynorskLanguage(userLanguage);
   const aEksakt = erEksaktTreff(a.score);
   const bEksakt = erEksaktTreff(b.score);
 
@@ -690,8 +705,8 @@ function compareScoredEntries(a, b, useNynorsk, q) {
   // 6. Navn som slutter på søkeordet først: etterleddet er artsgruppa, og det
   //    er slik fuglefolk søker. «ugle» skal gi kattugle og jordugle før
   //    fuglekonge, som bare har bokstavene liggende inne i seg.
-  const aSlutt = sluttarPaSoket(a.species, q, useNynorsk);
-  const bSlutt = sluttarPaSoket(b.species, q, useNynorsk);
+  const aSlutt = sluttarPaSoket(a.species, q, userLanguage);
+  const bSlutt = sluttarPaSoket(b.species, q, userLanguage);
   if (aSlutt !== bSlutt) {
     return aSlutt ? -1 : 1;
   }
@@ -768,8 +783,6 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
     return [];
   }
 
-  const useNynorsk = isNynorskLanguage(userLanguage);
-
   // Indekser alle hovudartar på ID (id / taxonId) slik at underartar kan koblast via parentId
   const mainSpeciesById = new Map();
   const mainEntries = [];
@@ -804,7 +817,7 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
       }
     }
 
-    const score = calculateSpeciesScore(q, mainSpecies, useNynorsk);
+    const score = calculateSpeciesScore(q, mainSpecies, userLanguage);
     if (score > MATCH_SCORES.NO_MATCH) {
       scoredTopLevel.push({ species: mainSpecies, score });
       const rawId = mainSpecies.id ?? mainSpecies.taxonId;
@@ -835,7 +848,7 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
       sub.nameNob = derivedNob;
     }
 
-    const subScore = calculateSpeciesScore(q, sub, useNynorsk);
+    const subScore = calculateSpeciesScore(q, sub, userLanguage);
 
     if (parentKey && matchedParentIds.has(parentKey)) {
       if (!linkedSubsByParentId.has(parentKey)) {
@@ -848,7 +861,7 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
   }
 
   // 3. Sorter toppnivå (hovudartar + frittståande underartar)
-  scoredTopLevel.sort((a, b) => compareScoredEntries(a, b, useNynorsk, q));
+  scoredTopLevel.sort((a, b) => compareScoredEntries(a, b, userLanguage, q));
 
   // 4. Bygg resultatliste med tilhøyrande underartar grupperte direkte under kvar sin hovudart
   const result = [];
@@ -860,7 +873,7 @@ export function searchSpecies(query, speciesList, userLanguage = 'nn') {
       const parentKey = rawId !== undefined && rawId !== null && rawId !== '' ? String(rawId) : null;
       if (parentKey && linkedSubsByParentId.has(parentKey)) {
         const subs = linkedSubsByParentId.get(parentKey);
-        subs.sort((a, b) => compareScoredEntries(a, b, useNynorsk, q));
+        subs.sort((a, b) => compareScoredEntries(a, b, userLanguage, q));
         for (const subEntry of subs) {
           result.push(subEntry.species);
         }

@@ -24,6 +24,14 @@ describe('velgAktivitet', () => {
   it('matcher uavhengig av store bokstaver', () => {
     expect(velgAktivitet('næringssøkende', opts).textContent).toBe('Næringssøkende');
   });
+  it('matcher norsk kommando når aktivitetsnavnet vises på engelsk', () => {
+    const foraging = { value: '25', textContent: 'Foraging', dataset: { aoLabel: 'Næringssøkende' } };
+    expect(velgAktivitet('næringssøkende', [foraging])).toBe(foraging);
+  });
+  it('matcher fortsatt nynorsk visningsnavn', () => {
+    const næringssøk = { value: '25', textContent: 'Næringssøkjande', dataset: { aoLabel: 'Næringssøkende' } };
+    expect(velgAktivitet('næringssøkjande', [næringssøk])).toBe(næringssøk);
+  });
   it('null for ukjent aktivitet', () => {
     expect(velgAktivitet('danser', opts)).toBeNull();
   });

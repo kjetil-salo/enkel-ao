@@ -614,3 +614,60 @@ test('endre krever artsvalg fra liste ved artsbytte og sender ny taxon_id ved la
   await expect(page.locator('#funn-1 .funn-art')).toContainText(/kjøttmeis/i);
 });
 
+
+test.describe('AO 3', () => {
+  const ao3Funn = funn.map((f) => ({ ...f, canRemoveSelf: false, url: `https://mobil.artsobservasjoner.no/sighting/${f.sightingId}` }));
+
+  async function aapneAo3(page: Page, svar: object, lagret: Record<string, string>) {
+    const kall: { path: string; body: any }[] = [];
+    await page.addInitScript((l) => {
+      Object.entries(l).forEach(([k, v]) => localStorage.setItem(k, v));
+    }, lagret);
+    await page.route('**/api/**', async route => {
+      kall.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataJSON() });
+      await route.fulfill({ json: kall.at(-1)!.path === '/api/ao-my-sightings' ? svar : { count: 0 } });
+    });
+    await page.goto('/sendt.html');
+    return kall;
+  }
+  const modus = { aoModus_v1: 'ao3', ao_username: 'test@example.org', ao_password: 'pw' };
+
+  test('viser funnene, uten handlinger som bare finnes mot AO 2', async ({ page }) => {
+    const kall = await aapneAo3(page, { sightings: ao3Funn, total: 3, truncated: false, utenDetaljer: 1 }, modus);
+    await expect(page.locator('.funn')).toHaveCount(3);
+    await expect(page.locator('#funn-1')).toContainText('Stokkand');
+    await expect(page.locator('#funn-1 a.ikonknapp')).toHaveAttribute('href', 'https://mobil.artsobservasjoner.no/sighting/1');
+    await expect(page.locator('#ao-liste')).toContainText('Hentet fra AO 3');
+    await expect(page.locator('#ao-liste')).toContainText('1 av funnene vises uten antall');
+    await expect(page.locator('#funn-2')).toContainText('Med på');
+    await expect(page.locator('[data-endre], [data-slett], [data-bilde], [data-fjern-meg], [data-sted-handlinger]')).toHaveCount(0);
+    expect(kall.filter((k) => k.path === '/api/ao-my-sightings').map((k) => k.body)).toEqual(
+      [{ mode: 'ao3', username: 'test@example.org', password: 'pw', days: 2 }]);
+    expect(kall.map((k) => k.path)).not.toContain('/api/ao-login');
+    expect(kall.map((k) => k.path)).not.toContain('/api/ao-queue-count');
+  });
+
+  test('AO 3-reserven i AO 2-modus henter også lista fra AO 3', async ({ page }) => {
+    await aapneAo3(page, { sightings: ao3Funn, total: 3 }, { ao_username: 'test@example.org', ao_password: 'pw' });
+    await expect(page.locator('.funn')).toHaveCount(3);
+    await expect(page.locator('#ao-liste')).toContainText('logg inn på nytt på profilen');
+  });
+
+  test('skiller nede, avvist innlogging og ingen funn', async ({ page }) => {
+    const svar: any = { sightings: [], degradert: true };
+    await aapneAo3(page, svar, modus);
+    await expect(page.locator('#ao-liste')).toContainText('Kunne ikke hente funnene fra AO 3');
+    delete svar.degradert; svar.needsLogin = true;
+    await page.getByRole('button', { name: 'Oppdater' }).click();
+    await expect(page.locator('#ao-liste')).toContainText('AO 3 trenger innlogging');
+    delete svar.needsLogin;
+    await page.getByRole('button', { name: 'Oppdater' }).click();
+    await expect(page.locator('#ao-liste')).toContainText('Ingen');
+  });
+
+  test('uten lagret innlogging spørres ikke serveren', async ({ page }) => {
+    const kall = await aapneAo3(page, { sightings: [] }, { aoModus_v1: 'ao3' });
+    await expect(page.locator('#ao-liste')).toContainText('AO 3 trenger innlogging');
+    expect(kall.map((k) => k.path)).not.toContain('/api/ao-my-sightings');
+  });
+});

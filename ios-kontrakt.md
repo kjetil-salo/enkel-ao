@@ -9,7 +9,7 @@ Appen kaller **`/api/v1/...`**, mens PWA-en kaller `/api/...`. `app-skall.js` sk
 - **PWA-en lastes alltid fersk** og er i takt med serveren. `/api/x` kan derfor endres sammen med PWA-en.
 - **`/api/v1/x` er låst** for appversjonene som er ute. Det gjelder også felles kode i `src/`: `/api/x` og `/api/v1/x` kjører samme kode, så enhver endring treffer appen. Må `/api/x` endres på en måte som bryter reglene under, beholder endepunktet den gamle oppførselen med `if self.api_versjon == 'v1':` (satt av `Handler._les_api_versjon`). Ingen kopi av endepunktet.
 - **Ny API-versjon** (`v2`) er bare aktuelt når en ny appversjon trenger et API som ikke kan legges til v1. Da settes `API_VERSJON` i `app-skall.js`, og `v1` lever til `IOS_MIN_VERSJON` er hevet forbi alle v1-apper.
-- **Unntak, uten versjon:** `GET /api/app-status`, som alle appversjoner må nå for å få beskjed om å oppdatere, og arbeidsliste-overføringen (`/api/arbeidsliste-overforing`), som ikke tillater CORS.
+- **Unntak, uten versjon:** `GET /api/app-status`, som alle appversjoner må nå for å få beskjed om å oppdatere. Fram til og med 1.0.2 gikk også arbeidsliste-overføringen (`/api/arbeidsliste-overforing`) uten versjon, men den var skjult i appen.
 
 `tests/test_ios_kontrakt.py` kaller som appen, altså `/api/v1/`, og sjekker det som står her. Den kjøres med resten av pytest, også av `deploy-staging-pi.sh`.
 
@@ -47,7 +47,7 @@ Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kal
 | Endepunkt | Leser |
 |---|---|
 | `POST /api/ao-login`, `/api/share`, `/api/feedback` | ved feil: `error` (streng) |
-| `POST /api/ao-my-sightings` | `sightings[]`, `total`, `truncated`, `needsLogin` |
+| `POST /api/ao-my-sightings` | `sightings[]`, `total`, `truncated`, `needsLogin` (`mode: 'ao3'` er nytt og brukes ikke av disse versjonene) |
 | `POST /api/ao-queue-count` | `count` (tall eller `null` = vet ikke) |
 | `POST /api/ao-messages` | `nyeMeldinger`, `nyeVarsler` |
 | `POST /api/ao-private-sites` | `sites[]`, `needsLogin` |
@@ -69,3 +69,17 @@ Appen er hele web-appen, så den bruker alle `/api/`-endepunktene frontenden kal
 ## enkel-ao-ios 1.0.2
 
 Bruker API-et som 1.0.0. Ny frontend-krok: snarveien «naermeste» (Siri: «Bytt til nærmeste lokasjon») åpner `/index.html?lokasjon=naermeste`, som `velgNaermesteFraUrl` i `main.js` håndterer.
+
+## enkel-ao-ios 1.1.0
+
+Tar i bruk arbeidsliste-overføringen, som `/api/v1/arbeidsliste-overforing` med `X-App`. Serveren godtar den bare fra egen nettside og fra appens faste opprinnelse `capacitor://localhost` (`_IOS_ORIGIN` i `server.py`), aldri `*`.
+
+| Endepunkt | Leser |
+|---|---|
+| `GET …/status` | `aktiv` |
+| `POST …/innlogging` | `sesjon` (`token`, `eier`, `utloperTs`), `error` |
+| `GET …`, `POST …` | `kopi` (`null` = ingen) |
+| `GET …/innhold` | `kopi`, `liste` |
+| `POST …/slett`, `POST …/logg-ut` | status, `error` |
+
+Preflight må tillate `Authorization`, `Content-Type`, `X-Arbeidsliste-Kopi` og `X-App`. Låst av `test_iphone_appen_slipper_inn_fra_sin_faste_opprinnelse`.

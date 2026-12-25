@@ -10,8 +10,8 @@
 // og en manglende navngitt eksport gir SyntaxError som stopper HELE main.js,
 // ikke bare den ene funksjonen. Bump ved hver nye eksport vi blir avhengige
 // av. Samme fallgruve som storage.js-importen under og map.js sin api.js-import.
-import { erAo3Modus } from './ao-modus.js?v=v1.79.0';
-import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCachedPrivateSites } from './api.js?v=v1.79.0';
+import { erAo3Modus } from './ao-modus.js?v=v1.81.0';
+import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCachedPrivateSites } from './api.js?v=v1.81.0';
 // Versjonert import: denne linjen har en HARD avhengighet til to navngitte
 // eksporter (loadAoDirectAutoClear/saveAoDirectAutoClear) som ikke fantes i
 // tiderligere versjoner av storage.js. Uten ?v= her kan Cloudflare servere en
@@ -20,10 +20,10 @@ import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCac
 // altså hele appen, se samme fallgruve for map.js/location.js (v1.53.15) og
 // sjekklisten i CLAUDE.md. Bump SAMTIDIG som index.html sin egen ?v=-tag for
 // main.js, hver gang storage.js får en ny eksport main.js begynner å bruke.
-import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js?v=v1.79.0';
-import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js?v=v1.79.0';
-import { t, applyTranslations } from './i18n.js?v=v1.79.0';
-import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js?v=v1.79.0';
+import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js?v=v1.81.0';
+import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js?v=v1.81.0';
+import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.81.0';
+import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js?v=v1.81.0';
 // Versjonert import: observations.js sitt eget innhold (ikke bare hvilke
 // eksporter den har) endret seg vesentlig i dag (speciesDisplayName-bruk i
 // ③-lista og slett-toasten). En stale cachet kopi av selve FILEN - ikke bare
@@ -33,11 +33,12 @@ import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMa
 // timer, uten noen SyntaxError som varsler om det (funksjonene fantes jo
 // allerede - bare med gammel logikk). Se species-search.js/
 // observation-commit.js under for samme fiks, og docs/CLAUDE.md.
-import { renderObservations } from './observations.js?v=v1.79.0';
-import { samleFunnPerLokalitet } from './funn-kart.js?v=v1.79.0';
+import { renderObservations } from './observations.js?v=v1.81.0';
+import { samleFunnPerLokalitet } from './funn-kart.js?v=v1.81.0';
 import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
-import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.79.0';
-import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.79.0';
+import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.81.0';
+import { initFlyttFunn } from './flytt-funn.js?v=v1.81.0';
+import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.81.0';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';
@@ -47,18 +48,18 @@ import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';
 // gang har vært versjonert. Dette var den faktiske årsaken til at Kjetil
 // testet v1.53.25 og fortsatt bare så gammel oppførsel i vanlig søk -
 // nettleseren hans hadde en cachet species-search.js fra v1.53.24.
-import { fetchResults, renderResults, chooseItem, updateSubtaxaCheckboxState } from './species-search.js?v=v1.79.0';
-import { commitObservation, renderActivityPills } from './observation-commit.js?v=v1.79.0';
+import { fetchResults, renderResults, chooseItem, updateSubtaxaCheckboxState } from './species-search.js?v=v1.81.0';
+import { commitObservation, renderActivityPills } from './observation-commit.js?v=v1.81.0';
 import { handleExport, handleCopy, handleCopyAndOpen, handleClear, handleDirectSend, oppdaterAoKoHint, aoSendingPagar }
-  from './export-operations.js?v=v1.79.0';
-import { openShareDialog } from './share.js';
-import { initAutocomplete } from './autocomplete.js?v=v1.79.0';
-import { initNewsSplash } from './news-splash.js?v=v1.79.0';
-import { initFirstRunHint, shouldShowHint } from './first-run-hint.js?v=v1.79.0';
+  from './export-operations.js?v=v1.81.0';
+import { openShareDialog } from './share.js?v=v1.81.0';
+import { initAutocomplete } from './autocomplete.js?v=v1.81.0';
+import { initNewsSplash } from './news-splash.js?v=v1.81.0';
+import { initFirstRunHint, shouldShowHint } from './first-run-hint.js?v=v1.81.0';
 import { hentAktivFellestur, forlatFellestur } from './fellestur-client.js';
 import { oppdaterSpeilFraServer, hentSpeilVersjon, lastSpeil } from './fellestur-sync.js';
 import { aktivInnhentetListe, lukkInnhentetListe } from './arbeidsliste-lokal.js';
-import { initArbeidslisteOverforing } from './arbeidsliste-overforing.js?v=v1.79.0';
+import { initArbeidslisteOverforing } from './arbeidsliste-overforing.js?v=v1.81.0';
 import {
   getNetworkMode,
   setNetworkMode,
@@ -68,12 +69,12 @@ import {
   fetchLocationsWithNetworkMode,
   saveOpportunisticOfflineLocations,
   syncNetworkModeToServiceWorker,
-} from './offline-db.js?v=v1.79.0';
-import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js?v=v1.79.0';
-import { initModalTastatur } from './modal-tastatur.js?v=v1.79.0';
-import { initTale, finnNaermeste, PRIVAT_ADVARSEL } from './tale.js?v=v1.79.0';
-import { initAoStatus } from './ao-status.js?v=v1.79.0';
-import { aktiveEmner } from './push-varsel.js?v=v1.79.0';
+} from './offline-db.js?v=v1.81.0';
+import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js?v=v1.81.0';
+import { initModalTastatur } from './modal-tastatur.js?v=v1.81.0';
+import { initTale, finnNaermeste, privatAdvarsel } from './tale.js?v=v1.81.0';
+import { initAoStatus } from './ao-status.js?v=v1.81.0';
+import { aktiveEmner } from './push-varsel.js?v=v1.81.0';
 
 // ============================================================
 // Applikasjonstilstand
@@ -443,7 +444,7 @@ function renderAoStatusBadge(statusDot, username, hasCredentials) {
   } else {
     // Rødt leses som «noe er galt» — men å ikke være innlogget er appens
     // helt normale starttilstand. Tekst i stedet for farge fjerner tvetydigheten.
-    statusDot.textContent = 'Logg inn';
+    statusDot.textContent = t('index.log_in');
     statusDot.title = t('main.ao_badge.logged_out_title');
     statusDot.setAttribute('aria-label', t('main.ao_badge.logged_out_aria'));
   }
@@ -543,9 +544,7 @@ function updateFellesturBanner() {
   }
   if (varselEl) {
     if (avsluttet) {
-      varselEl.innerHTML = `🛑 <strong>Turen er avsluttet:</strong> ${tekst(fellesturAvsluttetAv)} har hentet loggen
-        inn i sin lokale liste og sender den til AO. <strong>Ikke registrer flere funn eller send selv</strong> —
-        si fra til ${tekst(fellesturAvsluttetAv)} hvis noe mangler.`;
+      varselEl.innerHTML = `🛑 <strong>${t('fellestur.avsluttet')}:</strong> ${t('fellestur.avsluttet_tekst', { navn: tekst(fellesturAvsluttetAv) })}`;
       varselEl.style.display = 'block';
       varselEl.style.fontSize = '1em';
     } else {
@@ -576,7 +575,7 @@ function oppdaterInnsendingssperreForFellestur(aktiv) {
   [dom.aoDirectBtn, dom.copyOpenBtn, dom.shareBtn, dom.clearBtn].forEach((btn) => {
     if (!btn) return;
     btn.disabled = aktiv || !appState.observations.length;
-    btn.title = aktiv ? 'Deaktivert under fellestur — bruk 👥 Fellestur-siden for å hente inn og sende til AO' : '';
+    btn.title = aktiv ? t('fellestur.sperret') : '';
   });
   if (dom.fellesturSperreHint) dom.fellesturSperreHint.style.display = aktiv ? 'block' : 'none';
   // Fellestur-sperren og tom-hinten deler plass i ④ og utelukker hverandre.
@@ -605,7 +604,7 @@ function kopierFellesturSpeilTilPrivatListeOgForlat() {
  * kopieres inn i den private arbeidslista.
  */
 function forlatFellesturMedValg() {
-  const kopier = confirm('Vil du kopiere fellestur-lista inn i din egen lokale liste før du forlater?');
+  const kopier = confirm(t('fellestur.kopier_sporsmal'));
 
   if (kopier) {
     kopierFellesturSpeilTilPrivatListeOgForlat();
@@ -672,7 +671,7 @@ async function pollFellestur() {
     loadState();
     doRenderObservations();
     updateFellesturBanner();
-    showToast('Fellesturen er utløpt eller slettet — det du hadde ble lagt i din private liste', { raw: true, borderColor: '#f59e0b', duration: 4500 });
+    showToast(t('fellestur.utlopt'), { raw: true, borderColor: '#f59e0b', duration: 4500 });
     return;
   }
   if (!r.ok) return;
@@ -689,7 +688,7 @@ async function pollFellestur() {
     // midt på skjermen første gang dette oppdages, i tillegg til at banneret
     // forblir rødt resten av økta (se updateFellesturBanner()).
     if (erNyttAvsluttetVarsel) {
-      showToast(`🛑 ${fellesturAvsluttetAv} har avsluttet fellesturen og sender til AO — ikke registrer flere funn eller send selv`,
+      showToast(`🛑 ${t('fellestur.avsluttet_toast', { navn: fellesturAvsluttetAv })}`,
         { raw: true, borderColor: '#ef4444', duration: 6000 });
     }
   }
@@ -791,9 +790,7 @@ function oppdaterEtterregMerke() {
   // så tida aldri settes i det skjulte.
   const laast = isVisitLocked(appState.observations, appState.etterregVisitKey);
   merke.textContent = `${laast ? '🔒 ' : ''}↩ ${visittid(span)}`;
-  merke.title = laast
-    ? 'Avsluttet besøk. Nye arter legges likevel inn her, med besøkets klokkeslett.'
-    : 'Nye arter legges inn i dette besøket og får dette klokkeslettet';
+  merke.title = t(laast ? 'main.visit.merke_laast' : 'main.visit.merke');
   merke.style.display = '';
 }
 
@@ -856,7 +853,7 @@ function expandLocation() {
   // (den nullstiller alltid aoSitesEl aller først), altså når den ferske
   // bakgrunnsdataen faktisk er klar og lista tegnes på nytt.
   if (hadCachedSites && visDropdown && dom.locBtn && dom.aoSitesEl && gpsStøttet) {
-    dom.aoSitesEl.textContent = '🔄 Henter oppdaterte lokaliteter …';
+    dom.aoSitesEl.textContent = t('main.henter_lokaliteter');
     dom.aoSitesEl.style.display = 'block';
   }
 }
@@ -1094,13 +1091,23 @@ function setupEventListeners() {
     const nye = (e.detail && e.detail.coObservers) || [];
     const obs = appState.observations;
     if (nye.length === 0) return;
-    if (obs.length === 0) { alert('Ingen observasjoner funnet.'); return; }
+    if (obs.length === 0) { alert(t('main.medobs_ingen_obs')); return; }
     const navn = nye.map((it) => (it && typeof it === 'object' ? it.name : it)).join(', ');
-    if (!confirm(`Legg til ${navn} på alle ${obs.length} obs?`)) return;
+    if (!confirm(t('main.medobs_sporsmal', { navn, n: obs.length }))) return;
     obs.forEach((o) => { o.coObservers = leggTilMedobservatorer(o.coObservers, nye); });
     saveState();
     doRenderObservations();
     e.detail.antall = obs.length;
+  });
+
+  initFlyttFunn({
+    listeEl: dom.obsListEl,
+    observations: appState.observations,
+    hentAktivPlass: () => ({ navn: appState.currentPlaceName, id: appState.currentPlaceId }),
+    lagre: saveState,
+    tegn: doRenderObservations,
+    varsle: showToast,
+    sendingPagar: aoSendingPagar,
   });
 
   document.addEventListener('obs:rediger-gruppe', (e) => {
@@ -1571,6 +1578,7 @@ async function init() {
     activities.forEach(a => {
       const opt = document.createElement('option');
       opt.value = a.value;
+      opt.dataset.aoLabel = a.label;
       opt.textContent = activityDisplayName(a.label);
       if (a.selected) opt.selected = true;
       dom.activitySelect.appendChild(opt);
@@ -1636,7 +1644,7 @@ async function velgNaermesteFraUrl(settLokalitet) {
   if (url.searchParams.get('lokasjon') !== 'naermeste') return;
   url.searchParams.delete('lokasjon');
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-  showToast('📍 Finner nærmeste lokasjon …', { raw: true, duration: 10000 });
+  showToast(t('main.naermeste.finner'), { raw: true, duration: 10000 });
   const res = await finnNaermeste(appState.currentPosition);
   if (res.feil) {
     showToast(`❌ ${res.feil}`, { raw: true, duration: 5000 });
@@ -1644,8 +1652,8 @@ async function velgNaermesteFraUrl(settLokalitet) {
   }
   appState.currentPosition = res.posisjon;
   settLokalitet(res.site.name, res.site.id ?? null);
-  const tekst = `📍 ${res.site.name} (${Math.round(res.avstand)} m unna)`;
-  showToast(res.privatMangler ? `${tekst} — ${PRIVAT_ADVARSEL}` : tekst, { raw: true, duration: res.privatMangler ? 6000 : 3000 });
+  const tekst = `📍 ${res.site.name} (${t('tale.unna', { m: Math.round(res.avstand) })})`;
+  showToast(res.privatMangler ? `${tekst} — ${privatAdvarsel()}` : tekst, { raw: true, duration: res.privatMangler ? 6000 : 3000 });
 }
 
 /**
@@ -1752,7 +1760,7 @@ function updateLocationTuningVisibility() {
 /**
  * Oppdater UI for modus-pill (Felt vs Etterregistrering)
  */
-function updateModeUI() {
+function updateModeUI({ beholdTid = false } = {}) {
   const modePill = document.getElementById('mode-pill');
   // Kun teksten byttes — bytte-ikonet i pillen er statisk markup og skal
   // overleve modusskiftet.
@@ -1775,7 +1783,7 @@ function updateModeUI() {
   modePill.title = t('main.mode_pill.title');
 
   if (isAfterMode) {
-    if (modePillText) modePillText.textContent = 'Etterregistrering';
+    if (modePillText) modePillText.textContent = t('index.mode.after');
     modePill.className = 'pill mode-pill after-mode';
     modePill.setAttribute('aria-label', t('main.mode_pill.aria_after'));
     datetimeFields.style.display = 'block';
@@ -1798,17 +1806,18 @@ function updateModeUI() {
     }
     if (aoSitesDropdown) aoSitesDropdown.style.display = 'none';
 
-    // Sett dagens dato som default
-    const today = new Date();
-    const yyyy = today.getFullYear();
-    const mm = String(today.getMonth() + 1).padStart(2, '0');
-    const dd = String(today.getDate()).padStart(2, '0');
-    if (obsDateInput) obsDateInput.value = `${yyyy}-${mm}-${dd}`;
-    if (obsTimeInput) obsTimeInput.value = ''; // Ingen tid som default
-    const obsTimeToInput = document.getElementById('obs-time-to');
-    if (obsTimeToInput) obsTimeToInput.value = ''; // Clear "til"-tid
+    if (!beholdTid) {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      if (obsDateInput) obsDateInput.value = `${yyyy}-${mm}-${dd}`;
+      if (obsTimeInput) obsTimeInput.value = '';
+      const obsTimeToInput = document.getElementById('obs-time-to');
+      if (obsTimeToInput) obsTimeToInput.value = '';
+    }
   } else {
-    if (modePillText) modePillText.textContent = 'Felt';
+    if (modePillText) modePillText.textContent = t('index.mode.field');
     modePill.className = 'pill mode-pill field-mode';
     modePill.setAttribute('aria-label', t('main.mode_pill.aria_field'));
     datetimeFields.style.display = 'none';
@@ -1826,7 +1835,7 @@ function updateModeUI() {
     // en 430 px-skjerm.
     if (mapBtnLabel) {
       mapBtnLabel.style.display = 'inline-block';
-      mapBtnLabel.textContent = 'Kart';
+      mapBtnLabel.textContent = t('index.map.label');
     }
     // aoSitesDropdown styres av egen logikk
   }
@@ -1997,7 +2006,7 @@ async function vedNyNettverksmodus(nextMode) {
         });
       } catch (e) {
         console.warn('Kunne ikke laste offline-lokaliteter:', e);
-        showToast('📴 Offline-modus aktivert', {
+        showToast(t('main.offline_aktivert'), {
           raw: true,
           duration: MODE_SPLASH_DURATION_MS,
         });
@@ -2026,7 +2035,7 @@ async function vedNyNettverksmodus(nextMode) {
         duration: MODE_SPLASH_DURATION_MS,
       });
     } else {
-      showToast('🌐 Online-modus aktivert', {
+      showToast(t('main.online_aktivert'), {
         raw: true,
         duration: MODE_SPLASH_DURATION_MS,
       });
@@ -2038,6 +2047,7 @@ updateOfflineModeUI();
 // Statisk data-i18n-markup i index.html (nav-lenker, modaler, placeholders) -
 // må kjøres selv ved første lasting, ikke bare ved et senere språkbytte.
 applyTranslations();
+document.title = t('index.page_title');
 
 // De elementene over som er EGEN-styrt av app-tilstand i tillegg til språk
 // (AO-badge, modus-pille, nettverksmodus-knapp, kart-knapp) eies av sine egne
@@ -2046,14 +2056,27 @@ applyTranslations();
 // her i stedet, slik at et språkbytte også oppdaterer DEM riktig.
 document.addEventListener('i18n:language-changed', () => {
   updateAoDirectVisibility();
-  updateModeUI();
+  updateModeUI({ beholdTid: true });
+  document.title = t('index.page_title');
+  dom.input.placeholder = t(dom.input.disabled ? 'search.location_first' : 'index.search_placeholder');
   updateOfflineModeUI();
   updateMapBtnVisibility();
+  for (const opt of dom.activitySelect.options) {
+    opt.textContent = opt.value === '' ? t('index.common.not_specified') : activityDisplayName(opt.dataset.aoLabel);
+  }
+  renderActivityPills(dom, commitFromActivity);
+  doRenderObservations();
 });
+
+document.addEventListener('artsnavn:lastet', () => doRenderObservations());
 
 // Gjenopprettet fra bfcache (tilbake-knappen) eller vanlig navigasjon —
 // les innlogging og nettverksmodus på nytt så badge og modusvelger aldri er utdatert.
 window.addEventListener('pageshow', () => {
+  if (document.documentElement.lang !== getLanguage()) {
+    applyTranslations();
+    document.dispatchEvent(new CustomEvent('i18n:language-changed', { detail: { language: getLanguage() } }));
+  }
   renderAoDirectVisibility();
   updateOfflineModeUI();
   syncNetworkModeToServiceWorker(getNetworkMode()).catch(() => {});

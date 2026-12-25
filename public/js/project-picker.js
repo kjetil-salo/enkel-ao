@@ -10,7 +10,8 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
 
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;
@@ -115,15 +116,15 @@ export function initProjectPicker({ input, list, clearBtn, onChange }) {
   async function sok() {
     const tekst = input.value.trim();
     const min = ++sekvens;
-    melding('Søker …');
+    melding(t('prosjekt.soker'));
     const svar = await hentProsjekter(tekst);
     if (min !== sekvens) return; // et nyere søk er underveis
     const prosjekter = (svar && svar.projects) || [];
     if (!prosjekter.length) {
-      if (svar && svar.ao3) melding(ao3Mangler('Prosjekter'));
-      else if (svar && svar.needsLogin) melding('Logg inn på AO for å søke i prosjekter');
-      else if (svar && svar.feil) melding('Fikk ikke kontakt med AO');
-      else melding(tekst ? 'Ingen prosjekter funnet' : 'Du har ingen egne prosjekter — skriv for å søke');
+      if (svar && svar.ao3) melding(ao3Mangler(t('ao_modus.f.prosjekter')));
+      else if (svar && svar.needsLogin) melding(t('prosjekt.logg_inn'));
+      else if (svar && svar.feil) melding(t('prosjekt.ingen_kontakt'));
+      else melding(t(tekst ? 'prosjekt.ingen' : 'prosjekt.ingen_egne'));
       return;
     }
     list.innerHTML = '';

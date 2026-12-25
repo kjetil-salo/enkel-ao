@@ -3,13 +3,13 @@
  */
 
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.79.0';
-import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.79.0';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
+import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.81.0';
 import { setLocationStatus, haversine } from './ui.js';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js';
-import { t } from './i18n.js?v=v1.79.0';
-import { initStedsnavnForslag } from './stedsnavn.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.81.0';
 
 /**
  * Standard kartsenter (Svortland, Bømlo) som brukes når brukerens GPS-posisjon
@@ -302,7 +302,7 @@ export function setAoSiteSuggestions(sites, currentPosition, dropdown, aoSitesEl
     // Kartknapp
     const mapBtn = document.createElement('button');
     mapBtn.textContent = '🗺️';
-    mapBtn.title = 'Vis i kart';
+    mapBtn.title = t('location.vis_i_kart');
     mapBtn.style.cssText = `
       background: transparent;
       border: 1px solid rgba(148, 163, 184, 0.3);
@@ -362,7 +362,7 @@ export function initLocation(elements, onPositionUpdate, aoSizeMeters = 1000) {
   console.log('[initLocation] Fant #loc-btn, setter event-listener');
   
   if (!navigator.geolocation) {
-    setLocationStatus(locDot, locText, 'error', 'Ingen geolokasjon-støtte i denne nettleseren.');
+    setLocationStatus(locDot, locText, 'error', t('location.geolocation_unsupported'));
     return;
   }
 
@@ -824,47 +824,47 @@ export function initCreateSite(getPosition, getPlaceName, onSiteCreated) {
   submitBtn.addEventListener('click', async () => {
     const name = nameInput.value.trim();
     if (!name) {
-      showStatus('Skriv inn et lokalitetsnavn', true);
+      showStatus(t('location.create.navn'), true);
       return;
     }
 
     const pos = getPosition();
     if (!pos || !pos.lat || !pos.lon) {
-      showStatus('Ingen GPS-posisjon tilgjengelig', true);
+      showStatus(t('location.create.ingen_gps'), true);
       return;
     }
 
     submitBtn.disabled = true;
-    showStatus('Logger inn på AO...', false);
+    showStatus(t('location.create.logger_inn'), false);
 
     try {
       if (erAo3Modus()) {
-        showStatus(ao3Mangler('Å opprette lokaliteter fra appen'), true);
+        showStatus(ao3Mangler(t('ao_modus.f.opprett_lokalitet')), true);
         submitBtn.disabled = false;
         return;
       }
       const loggedIn = await ensureAoTokens();
       if (!loggedIn) {
-        showStatus('Innlogging feilet. Sjekk brukernavn/passord i innstillinger.', true);
+        showStatus(t('location.create.feilet_sjekk'), true);
         submitBtn.disabled = false;
         return;
       }
 
-      showStatus('Oppretter lokasjon...', false);
+      showStatus(t('location.create.oppretter'), false);
       const result = await createAoSite(name, pos.lat, pos.lon, parseInt(accuracySelect.value));
 
       if (result.success) {
-        showStatus(result.message || 'Lokasjon opprettet!', false);
+        showStatus(result.message || t('location.create.opprettet'), false);
         setTimeout(() => {
           closeModal();
           if (onSiteCreated) onSiteCreated(name, result.siteId > 0 ? result.siteId : null);
         }, 1500);
       } else {
-        showStatus(result.message || result.error || 'Ukjent feil', true);
+        showStatus(result.message || result.error || t('location.create.ukjent_feil'), true);
         submitBtn.disabled = false;
       }
     } catch (e) {
-      showStatus('Nettverksfeil: ' + e.message, true);
+      showStatus(t('location.create.nettfeil', { feil: e.message }), true);
       submitBtn.disabled = false;
     }
   });

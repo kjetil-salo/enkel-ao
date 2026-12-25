@@ -9,8 +9,9 @@
  * se CLAUDE.md), så ordbøkene er ES-moduler og ikke JSON - det sparer en
  * ekstra fetch og passer stilen resten av public/js/ allerede bruker.
  */
-import nb from './i18n/nb.js?v=v1.79.0';
-import nn from './i18n/nn.js?v=v1.79.0';
+import nb from './i18n/nb.js?v=v1.81.0';
+import nn from './i18n/nn.js?v=v1.81.0';
+import en from './i18n/en.js?v=v1.81.0';
 
 // Navnet er videreført fra Espens opprinnelige nynorsk-arbeid (samme nøkkel
 // brukes av den tidlige, ikke-modul-baserte sjekken i theme.js før denne
@@ -22,7 +23,7 @@ const LANGUAGE_KEY = 'app_language_v1';
 // ble innført etter at valget ble lagret.
 const LEGACY_NYNORSK_KEY = 'nynorsk_artsnavn_v1';
 
-const DICTIONARIES = { nb, nn };
+const DICTIONARIES = { nb, nn, en };
 export const DEFAULT_LANGUAGE = 'nb';
 export const SUPPORTED_LANGUAGES = Object.keys(DICTIONARIES);
 
@@ -41,7 +42,8 @@ function readStoredLanguage() {
 
     // Finnes ingen LANGUAGE_KEY ennå, men brukeren har tidligere slått på
     // nynorske artsnavn - behandle det som et nynorsk-valg også her.
-    if (window.localStorage.getItem(LEGACY_NYNORSK_KEY) === '1') return 'nn';
+    const legacy = window.localStorage.getItem(LEGACY_NYNORSK_KEY);
+    if (legacy === '1' || legacy === 'true') return 'nn';
   } catch (e) {
     // localStorage utilgjengelig (f.eks. privat nettlesing) - bruk default.
   }
@@ -110,6 +112,11 @@ export function setLanguage(code) {
   return true;
 }
 
+/** Lokale for dato, klokkeslett og tall på aktivt språk. */
+export function getLocale() {
+  return { nn: 'nn-NO', en: 'en-GB' }[getLanguage()] || 'nb-NO';
+}
+
 /**
  * Oversett en nøkkel til et EKSPLISITT språk, uten å lese getLanguage(). For
  * rene funksjoner som selv tar språk som parameter (f.eks. kart-visning.js
@@ -170,6 +177,7 @@ export function t(key, vars) {
 export function applyTranslations(root) {
   const scope = root || (typeof document !== 'undefined' ? document : null);
   if (!scope || typeof scope.querySelectorAll !== 'function') return;
+  if (scope.documentElement) scope.documentElement.lang = getLanguage();
 
   scope.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.getAttribute('data-i18n'));

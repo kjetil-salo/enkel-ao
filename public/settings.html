@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.79.0" />
+    <link rel="stylesheet" href="style.css?v=v1.81.0" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -183,20 +183,20 @@
       </div>
 
       <div class="settings-row">
-        <span class="settings-label">🎙️ Talekommandoer</span>
+        <span class="settings-label" data-i18n="settings.voice.label">🎙️ Talekommandoer</span>
         <label class="switch">
           <input type="checkbox" id="tale-kommandoer" />
           <span class="slider"></span>
         </label>
       </div>
-      <div style="font-size:0.92em;color:var(--muted,#aaa);margin-bottom:18px;">
+      <div style="font-size:0.92em;color:var(--muted,#aaa);margin-bottom:18px;" data-i18n="settings.voice.desc">
         Viser en mikrofonknapp øverst til høyre. Si «ny lokasjon Solheimsviken», «sett lokasjon nærmeste»,
         «to gråmåke næringssøkende» eller «legg til to gråmåker». Opptaket tolkes av en språkmodell (Google Gemini).
       </div>
 
       <div class="settings-row" style="flex-direction: column; align-items: flex-start; gap: 10px;">
         <span class="settings-label" data-i18n="settings.language.label">Språk</span>
-        <div class="theme-seg" id="lang-seg" role="radiogroup" aria-label="Språk"></div>
+        <div class="theme-seg" id="lang-seg" role="radiogroup" aria-label="Språk" data-i18n-attr="aria-label:settings.language.label"></div>
       </div>
 
       <div class="settings-row" style="flex-direction: column; align-items: flex-start; gap: 10px;">
@@ -223,7 +223,7 @@
       </div>
 
       <div style="margin-bottom:18px;">
-        <a href="/varsler.html" style="color:#3b82f6;text-decoration:underline;font-size:0.95em;">🔔 Varsler — få beskjed på telefonen når det kommer nyheter</a>
+        <a href="/varsler.html" style="color:#3b82f6;text-decoration:underline;font-size:0.95em;" data-i18n="settings.varsler_lenke">🔔 Varsler — få beskjed på telefonen når det kommer nyheter</a>
       </div>
 
       <div id="storage-management-section" style="margin-top:8px;margin-bottom:22px;padding:16px 0;border-top:1px solid rgba(148,163,184,0.12);border-bottom:1px solid rgba(148,163,184,0.12);">
@@ -409,10 +409,10 @@
     <div id="clear-offline-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="clear-offline-confirm-title"
       style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
       <div style="background:var(--card-bg,#0f172a);color:var(--text,#e5e7eb);border:1px solid rgba(239,68,68,0.45);border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 20px 40px rgba(0,0,0,0.45);">
-        <h3 id="clear-offline-confirm-title" style="margin:0 0 10px 0;font-size:1.08em;color:#ef4444;">
+        <h3 id="clear-offline-confirm-title" data-i18n="settings.storage.clear_tittel" style="margin:0 0 10px 0;font-size:1.08em;color:#ef4444;">
           ⚠️ Slett offline-data?
         </h3>
-        <p id="clear-offline-confirm-text" style="margin:0 0 18px 0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
+        <p id="clear-offline-confirm-text" data-i18n="settings.storage.clear_tekst" style="margin:0 0 18px 0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
           Er du sikker på at du vil slette alle nedlastede lokaliteter og kartlag? Dette kan ikke angres.
         </p>
         <div style="display:flex;gap:10px;justify-content:flex-end;">
@@ -433,10 +433,10 @@
       style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
       <div style="background:var(--card-bg,#0f172a);color:var(--text,#e5e7eb);border:1px solid rgba(239,68,68,0.45);border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 20px 40px rgba(0,0,0,0.45);text-align:center;">
         <div style="font-size:2.2em;margin-bottom:10px;">⚠️</div>
-        <h3 id="offline-update-title" style="margin:0 0 10px 0;font-size:1.1em;color:#ef4444;font-weight:700;">
+        <h3 id="offline-update-title" data-i18n="settings.update.offline_tittel" style="margin:0 0 10px 0;font-size:1.1em;color:#ef4444;font-weight:700;">
           Du er offline!
         </h3>
-        <p id="offline-update-text" style="margin:0 0 20px 0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
+        <p id="offline-update-text" data-i18n="settings.update.offline" style="margin:0 0 20px 0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
           Du er offline! Kan ikke hente nyeste versjon.
         </p>
         <div style="display:flex;gap:10px;justify-content:center;">
@@ -453,18 +453,18 @@
       style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
       <div style="background:var(--card-bg,#0f172a);color:var(--text,#e5e7eb);border:1px solid rgba(59,130,246,0.45);border-radius:14px;max-width:420px;width:100%;padding:22px 20px;box-shadow:0 20px 40px rgba(0,0,0,0.45);text-align:center;">
         <div id="update-progress-icon" style="font-size:2.2em;margin-bottom:10px;">🔄</div>
-        <h3 id="update-progress-title" style="margin:0 0 10px 0;font-size:1.1em;color:#3b82f6;font-weight:700;">
+        <h3 id="update-progress-title" data-i18n="settings.update.henter_tittel" style="margin:0 0 10px 0;font-size:1.1em;color:#3b82f6;font-weight:700;">
           Henter nyeste versjon
         </h3>
-        <p id="update-progress-text" style="margin:0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
+        <p id="update-progress-text" data-i18n="settings.update.sjekker" style="margin:0;font-size:0.95em;line-height:1.45;color:var(--text,#e5e7eb);">
           Sjekker kontakt med serveren …
         </p>
         <div id="update-progress-actions" style="display:none;gap:10px;justify-content:center;margin-top:18px;">
-          <button type="button" id="update-progress-close-btn"
+          <button type="button" id="update-progress-close-btn" data-i18n="common.close"
             style="padding:10px 16px;border-radius:8px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:var(--text,#e5e7eb);font-size:0.95em;cursor:pointer;">
             Lukk
           </button>
-          <button type="button" id="update-progress-retry-btn"
+          <button type="button" id="update-progress-retry-btn" data-i18n="settings.update.retry"
             style="padding:10px 16px;border-radius:8px;border:none;background:#3b82f6;color:white;font-weight:600;font-size:0.95em;cursor:pointer;">
             🔄 Prøv igjen
           </button>
@@ -475,16 +475,16 @@
     <script type="module">
       import { fjernOverforingssesjon } from './js/arbeidsliste-sesjon.js';
       import { apneInnhentetListe, lagreInnhentetKopi, lesInnhentetListe, lukkInnhentetListe } from './js/arbeidsliste-lokal.js';
-      import { loadActivityPills, saveActivityPills, ACTIVITY_SHORT_SUGGESTIONS, activityDisplayName, activityBokmalName } from './js/storage.js?v=v1.79.0';
-      import { loadActivities, fetchAoSitesByBounds, hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites } from './js/api.js?v=v1.79.0';
-      import { shouldShowOthersPrivateSites } from './js/location.js?v=v1.79.0';
+      import { loadActivityPills, saveActivityPills, ACTIVITY_SHORT_SUGGESTIONS, activityDisplayName, activityOptionName } from './js/storage.js?v=v1.81.0';
+      import { loadActivities, fetchAoSitesByBounds, hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites } from './js/api.js?v=v1.81.0';
+      import { shouldShowOthersPrivateSites } from './js/location.js?v=v1.81.0';
       import {
         getOfflineStorageStats,
         syncOfflineAreas,
         clearAllOfflineData,
         clearAppCachesPreservingMapTiles,
-      } from './js/offline-db.js?v=v1.79.0';
-      import { t, getLanguage, setLanguage, getAvailableLanguages, applyTranslations } from './js/i18n.js?v=v1.79.0';
+      } from './js/offline-db.js?v=v1.81.0';
+      import { t, getLanguage, setLanguage, getAvailableLanguages, applyTranslations } from './js/i18n.js?v=v1.81.0';
 
       // Service Worker registreres og modus synkroniseres av offline-db.js (importert over).
 
@@ -552,7 +552,7 @@
           if (storageStatusEl) storageStatusEl.style.display = 'none';
           if (syncProgressEl) {
             syncProgressEl.style.display = 'block';
-            syncProgressEl.textContent = '⏳ Starter synkronisering av lagrede offline-områder …';
+            syncProgressEl.textContent = `⏳ ${t('map.synk.starter')}`;
           }
 
           try {
@@ -565,9 +565,9 @@
               onProgress: ({ areaIndex, totalAreas, phase, completedTiles, totalTiles }) => {
                 if (!syncProgressEl) return;
                 if (phase === 'locations') {
-                  syncProgressEl.textContent = `⏳ Synkroniserer område ${areaIndex} av ${totalAreas}: oppdaterer lokaliteter …`;
+                  syncProgressEl.textContent = `⏳ ${t('map.synk.lokaliteter', { i: areaIndex, n: totalAreas })}`;
                 } else {
-                  syncProgressEl.textContent = `⏳ Synkroniserer område ${areaIndex} av ${totalAreas}: kartfliser (${completedTiles}/${totalTiles}) …`;
+                  syncProgressEl.textContent = `⏳ ${t('map.synk.fliser', { i: areaIndex, n: totalAreas, ferdig: completedTiles, total: totalTiles })}`;
                 }
               },
             });
@@ -575,15 +575,15 @@
             await refreshOfflineStorageStats();
 
             if (summary.syncedAreas === 0) {
-              showOfflineStorageStatus('ℹ️ Ingen lagrede offline-områder å synkronisere ennå. Du kan laste ned et område i kartvisningen.', false);
+              showOfflineStorageStatus(t('settings.storage.synk_ingen'), false);
             } else {
               showOfflineStorageStatus(
-                `✅ Synkroniserte ${summary.syncedAreas} offline-område${summary.syncedAreas === 1 ? '' : 'r'} (${summary.totalLocations} lokaliteter og ${summary.totalTilesCached} kartfliser).`,
+                t(summary.syncedAreas === 1 ? 'map.synk.ferdig_en' : 'map.synk.ferdig', { n: summary.syncedAreas, lok: summary.totalLocations, fliser: summary.totalTilesCached }),
                 false,
               );
             }
           } catch (err) {
-            showOfflineStorageStatus(`❌ Kunne ikke synkronisere offline-områder: ${err.message || 'Ukjent feil'}`, true);
+            showOfflineStorageStatus(t('map.synk.feil', { feil: err.message || t('common.unknown_error') }), true);
           } finally {
             if (syncProgressEl) syncProgressEl.style.display = 'none';
             syncOfflineBtn.disabled = false;
@@ -749,8 +749,8 @@
         const dragHandle = document.createElement('div');
         dragHandle.className = 'pill-drag-handle';
         dragHandle.textContent = '⠿';
-        dragHandle.title = 'Dra for å endre rekkefølge (eller bruk piltaster)';
-        dragHandle.setAttribute('aria-label', 'Dra for å endre rekkefølge');
+        dragHandle.title = t('settings.pills.dra_title');
+        dragHandle.setAttribute('aria-label', t('settings.pills.dra'));
         dragHandle.setAttribute('role', 'button');
         dragHandle.setAttribute('tabindex', '0');
 
@@ -843,6 +843,7 @@
         availableActivities.forEach(activity => {
           const option = document.createElement('option');
           option.value = activity.value;
+          option.dataset.aoLabel = activity.label;
           option.textContent = activityDisplayName(activity.label);
           if (pill && pill.value === activity.value) {
             option.selected = true;
@@ -861,7 +862,7 @@
         shortInput.className = 'pill-short-input';
         shortInput.maxLength = 5;
         shortInput.placeholder = 'Kort';
-        shortInput.title = 'Kort navn på knappen (maks 5 tegn). Tomt = fullt navn.';
+        shortInput.title = t('settings.pills.kort_title');
         shortInput.style.cssText = 'width: 72px; flex-shrink: 0; padding: 8px; border-radius: 6px; border: 1px solid rgba(148,163,184,0.45); background: rgba(15,23,42,0.95); color: var(--text); font-size: 1em;';
         if (pill && pill.short) {
           shortInput.value = pill.short;
@@ -873,7 +874,7 @@
         // Slett-knapp
         const deleteBtn = document.createElement('button');
         deleteBtn.textContent = '🗑️';
-        deleteBtn.title = 'Fjern aktivitet';
+        deleteBtn.title = t('settings.pills.fjern');
         deleteBtn.style.cssText = 'padding: 8px 10px; background: transparent; border: 1px solid var(--border, rgba(100,116,139,0.3)); border-radius: 6px; cursor: pointer; font-size: 1em; flex-shrink: 0; opacity: 0.6; transition: opacity 0.2s;';
         deleteBtn.addEventListener('click', () => {
           row.remove();
@@ -903,7 +904,7 @@
           const shortInput = row.querySelector('.pill-short-input');
           const selectedOption = select.options[select.selectedIndex];
           const pill = {
-            label: activityBokmalName(selectedOption.textContent),
+            label: activityOptionName(selectedOption),
             value: selectedOption.value
           };
           const short = (shortInput.value || '').trim().slice(0, 5);
@@ -979,10 +980,10 @@
       // <script> uten egen import. Nøyaktig det som manglet her og ga «ReferenceError»
       // på sikkerhetskopi-knappene (rapportert 14.11.2026, v1.60.19). AO-innlogging
       // flyttet til egen profilside i v1.60.21.
-      import { t } from './js/i18n.js?v=v1.79.0';
+      import { t } from './js/i18n.js?v=v1.81.0';
       import { apneInnhentetListe, lagreInnhentetKopi, lesInnhentetListe, lukkInnhentetListe } from './js/arbeidsliste-lokal.js';
-      import { loadTaksonomiskSortering, saveTaksonomiskSortering } from './js/taksonomisk-rekkefolge.js?v=v1.79.0';
-      import { loadAllowUnknownCount, saveAllowUnknownCount, loadAllowEstimatedCount, saveAllowEstimatedCount, loadRoundTime5, saveRoundTime5 } from './js/storage.js?v=v1.79.0';
+      import { loadTaksonomiskSortering, saveTaksonomiskSortering } from './js/taksonomisk-rekkefolge.js?v=v1.81.0';
+      import { loadAllowUnknownCount, saveAllowUnknownCount, loadAllowEstimatedCount, saveAllowEstimatedCount, loadRoundTime5, saveRoundTime5 } from './js/storage.js?v=v1.81.0';
 
       // Tema-avhengig statusfarge. Brukt av statusboksene i denne modulen («Hent nyeste
       // versjon», sikkerhetskopi). Fantes i AO-innlogging-blokken før den flyttet til egen
@@ -1096,7 +1097,7 @@
         }
         if (updateProgressIcon) updateProgressIcon.textContent = '🔄';
         if (updateProgressTitle) {
-          updateProgressTitle.textContent = 'Henter nyeste versjon';
+          updateProgressTitle.textContent = t('settings.update.henter_tittel');
           updateProgressTitle.style.color = '#3b82f6';
         }
         if (updateProgressActions) updateProgressActions.style.display = 'none';
@@ -1123,15 +1124,15 @@
         updateStallTimer = null;
         if (updateProgressIcon) updateProgressIcon.textContent = '⚠️';
         if (updateProgressTitle) {
-          updateProgressTitle.textContent = 'Tar uventet lang tid';
+          updateProgressTitle.textContent = t('settings.update.treg_tittel');
           updateProgressTitle.style.color = '#f59e0b';
         }
         setUpdateProgressText(
-          'Mellomlageret er ryddet, men vi fikk ikke bekreftet at siden lastet på nytt – dette skjer typisk ved svak nettforbindelse. Trykk «Prøv igjen», eller lukk og fortsett å bruke appen som normalt.',
+          t('settings.update.treg'),
         );
         if (updateProgressActions) updateProgressActions.style.display = 'flex';
         forceUpdateBtn.disabled = false;
-        forceUpdateBtn.textContent = '🔄 Hent nyeste versjon';
+        forceUpdateBtn.textContent = t('settings.update.btn');
         updateForceUpdateBtnState();
       }
 
@@ -1139,7 +1140,7 @@
         updateProgressCloseBtn.addEventListener('click', () => {
           closeUpdateProgressModal();
           forceUpdateBtn.disabled = false;
-          forceUpdateBtn.textContent = '🔄 Hent nyeste versjon';
+          forceUpdateBtn.textContent = t('settings.update.btn');
           updateForceUpdateBtnState();
         });
       }
@@ -1181,7 +1182,7 @@
         const offline = isAppOffline();
         if (offline) {
           forceUpdateBtn.setAttribute('aria-disabled', 'true');
-          forceUpdateBtn.title = 'Du er offline! Kan ikke hente nyeste versjon.';
+          forceUpdateBtn.title = t('settings.update.offline');
           forceUpdateBtn.style.opacity = '0.5';
           forceUpdateBtn.style.cursor = 'not-allowed';
           forceUpdateBtn.style.background = '#64748b';
@@ -1210,8 +1211,8 @@
 
         // Før vi sletter noe som helst: sjekk at vi faktisk har kontakt med serveren!
         forceUpdateBtn.disabled = true;
-        forceUpdateBtn.textContent = '⏳ Sjekker nettverk...';
-        openUpdateProgressModal('Sjekker kontakt med serveren …');
+        forceUpdateBtn.textContent = t('settings.update.sjekker_nett');
+        openUpdateProgressModal(t('settings.update.sjekker'));
         try {
           const ctrl = new AbortController();
           const tid = setTimeout(() => ctrl.abort(), 3500);
@@ -1226,10 +1227,10 @@
           return;
         }
 
-        forceUpdateBtn.textContent = '⏳ Henter ny versjon...';
-        setUpdateProgressText('Rydder mellomlager for appkode … (dine observasjoner, innstillinger og nedlastede kartfliser bevares)');
+        forceUpdateBtn.textContent = t('settings.update.henter');
+        setUpdateProgressText(t('settings.update.rydder'));
         updateStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;
-        updateStatus.textContent = '⏳ Rydder mellomlager og henter fersk versjon...';
+        updateStatus.textContent = t('settings.update.rydder_henter');
 
         try {
           if ('serviceWorker' in navigator) {
@@ -1250,7 +1251,7 @@
           // Fortsett uansett — cache-bustet reload henter fersk versjon selv om oppryddingen delvis feilet
         }
 
-        setUpdateProgressText('Laster siden på nytt med fersk kode …');
+        setUpdateProgressText(t('settings.update.laster'));
         await new Promise((resolve) => setTimeout(resolve, 500));
 
         // Selve navigasjonen kan stoppe opp uten feilmelding ved svak feltdekning —

@@ -9,20 +9,21 @@ import {
   lastSaveError,
   activityDisplayName,
   activityBokmalName,
+  activityOptionName,
   loadAllowUnknownCount,
   speciesDisplayName,
   loadLastKnownPosition,
-} from './storage.js';
-import { initPhotoPicker } from './photo-picker.js?v=v1.79.0';
+} from './storage.js?v=v1.81.0';
+import { initPhotoPicker } from './photo-picker.js?v=v1.81.0';
 import { initCoObserverPicker } from './coobserver-picker.js';
-import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.79.0';
+import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.81.0';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
-import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.79.0';
-import { t } from './i18n.js';
-import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.79.0';
-import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.79.0';
-import { initAutocomplete } from './autocomplete.js?v=v1.79.0';
-import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js?v=v1.79.0';
+import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.81.0';
+import { t } from './i18n.js?v=v1.81.0';
+import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.81.0';
+import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.81.0';
+import { initAutocomplete } from './autocomplete.js?v=v1.81.0';
+import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js?v=v1.81.0';
 import {
   getPlaceKey,
   getObservationVisitKey,
@@ -194,7 +195,7 @@ function showSelectedSpeciesView() {
       newSpan.textContent = currentText;
       const prevSpan = document.createElement('span');
       prevSpan.className = 'em-species-prev';
-      prevSpan.textContent = ` (var ${speciesLabel(originalSpecies)})`;
+      prevSpan.textContent = t('edit.previous_species', { species: speciesLabel(originalSpecies) });
       els.speciesDisplay.appendChild(newSpan);
       els.speciesDisplay.appendChild(prevSpan);
     } else {
@@ -268,7 +269,7 @@ async function runSpeciesSearch(term) {
     if (els.speciesStatus) els.speciesStatus.textContent = '';
     if (els.speciesEmpty) {
       els.speciesEmpty.style.display = q.length ? 'block' : 'none';
-      if (q.length) els.speciesEmpty.textContent = 'Skriv litt mer for å få treff.';
+      if (q.length) els.speciesEmpty.textContent = t('search.more');
     }
     return;
   }
@@ -280,7 +281,7 @@ async function runSpeciesSearch(term) {
     includeSubtaxa,
     onAoStart: () => {
       if (seq === speciesSearchSeq && els.speciesStatus) {
-        els.speciesStatus.textContent = 'Søker i Artsobservasjoner …';
+        els.speciesStatus.textContent = t('search.start');
       }
     },
   });
@@ -296,11 +297,11 @@ async function runSpeciesSearch(term) {
     if (!speciesResults.length) {
       els.speciesEmpty.style.display = 'block';
       if (res.source === 'offline_empty') {
-        els.speciesEmpty.textContent = 'Ingen treff i offline-listen.';
+        els.speciesEmpty.textContent = t('search.empty.offline');
       } else if (res.source === 'ao') {
-        els.speciesEmpty.textContent = 'Ingen treff fra Artsobservasjoner.';
+        els.speciesEmpty.textContent = t('search.empty.ao');
       } else {
-        els.speciesEmpty.textContent = 'Ingen treff i lokal artsliste.';
+        els.speciesEmpty.textContent = t('search.empty.local');
       }
     } else {
       els.speciesEmpty.style.display = 'none';
@@ -386,7 +387,7 @@ async function runEditModalGpsSearch() {
   }
 
   if (typeof navigator === 'undefined' || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
-    setPlaceStatus(t('location.not_supported'));
+    setPlaceStatus(t('location.geolocation_unsupported'));
     return;
   }
 
@@ -421,9 +422,7 @@ function handleEditModalMapClick() {
   if (!obs) return;
 
   const actOpt = els.activity && els.activity.options[els.activity.selectedIndex];
-  const activityLabel = (actOpt && actOpt.value !== '')
-    ? activityBokmalName((actOpt.text || '').trim())
-    : '';
+  const activityLabel = activityOptionName(actOpt);
 
   lagreVentendeEditKartvalg({
     index: currentIdx,
@@ -643,16 +642,15 @@ async function populateActivitySelect(currentActivity) {
   activities.forEach((a) => {
     const opt = document.createElement('option');
     opt.value = a.value;
+    opt.dataset.aoLabel = a.label;
     opt.textContent = activityDisplayName(a.label);
     els.activity.appendChild(opt);
   });
   if (currentActivity) {
-    // Sammenlign på kanonisk bokmål-form uansett hva som faktisk vises i
-    // <option>-teksten (bokmål eller nynorsk) - unngår å måtte stashe
-    // bokmål-originalen i en egen data-attributt per element.
+    // Sammenlign AO-navn uavhengig av visningsteksten.
     const targetNb = activityBokmalName(currentActivity.trim());
     for (let i = 0; i < els.activity.options.length; i++) {
-      if (activityBokmalName(els.activity.options[i].text.trim()) === targetNb) {
+      if (activityOptionName(els.activity.options[i]) === targetNb) {
         els.activity.selectedIndex = i;
         break;
       }
@@ -754,11 +752,7 @@ function handleSubmit(e) {
   if ((els.speciesSearchWrap && !els.speciesSearchWrap.hidden) || !selectedSpecies || !selectedSpecies.taxonName) {
     const usePickMsg = Boolean(els.speciesSearchWrap && !els.speciesSearchWrap.hidden && previousSelectedSpecies);
     const key = usePickMsg ? 'sendt.pick_species_from_list' : 'index.em.species_required';
-    const fallback = usePickMsg
-      ? 'Velg en art fra trefflisten før du lagrer, eller trykk Escape for å beholde opprinnelig art.'
-      : 'Du må velge art fra artslisten.';
-    const msg = t(key);
-    showSpeciesError(msg === key ? fallback : msg);
+    showSpeciesError(t(key));
     els.species.focus();
     if (els.species.value.trim().length >= 2 && (!els.speciesResults || els.speciesResults.hidden)) {
       clearTimeout(speciesDebounceTimer);
@@ -771,14 +765,14 @@ function handleSubmit(e) {
   let nyCount;
   if (!rawCount) {
     if (!loadAllowUnknownCount()) {
-      alert('Du må fylle inn antall, eller skru på «Tillat ukjent antall» i innstillinger.');
+      alert(t('rediger.antall_mangler'));
       return;
     }
     nyCount = null;
   } else {
     const parsedCount = parseInt(rawCount, 10);
     if (isNaN(parsedCount) || parsedCount <= 0) {
-      alert('Antall må være et positivt tall.');
+      alert(t('rediger.antall_positivt'));
       return;
     }
     nyCount = parsedCount;
@@ -794,11 +788,11 @@ function handleSubmit(e) {
   // observasjon AO importerer, men aldri publiserer.
   const naa = new Date();
   if (new Date(nyTimestamp) > naa) {
-    alert('Fra-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    alert(t('rediger.fra_fremtid'));
     return;
   }
   if (nyTilKlokkeslett && new Date(nyTilKlokkeslett) > naa) {
-    alert('Til-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    alert(t('rediger.til_fremtid'));
     return;
   }
 
@@ -816,7 +810,7 @@ function handleSubmit(e) {
   obs.count = nyCount;
 
   const actOpt = els.activity.options[els.activity.selectedIndex];
-  obs.activity = (actOpt && actOpt.value !== '') ? activityBokmalName((actOpt.text || '').trim()) : '';
+  obs.activity = activityOptionName(actOpt);
   obs.age = els.age.value || '';
   obs.gender = els.gender.value || '';
   obs.placeName = els.place.value.trim();
@@ -894,24 +888,18 @@ function handleSubmit(e) {
   // var borte neste gang man så etter.
   if (!lagret && obs.photo) {
     const nyttBilde = typeof photoValue === 'string' && photoValue !== '';
-    const kastBildet = nyttBilde || confirm(
-      'Det er ikke plass til å lagre endringene på denne enheten.\n\n'
-      + 'Vil du fjerne bildet fra denne observasjonen for å få plass? Bildet er da borte for godt.\n\n'
-      + 'Trykk Avbryt hvis du heller vil frigjøre plass først (f.eks. tømme gamle observasjoner).');
+    const kastBildet = nyttBilde || confirm(t('rediger.ikke_plass'));
     if (kastBildet) {
       delete obs.photo;
       currentObservations[currentIdx] = obs;
       lagret = saveObservations(currentObservations);
       if (lagret) {
-        alert(nyttBilde
-          ? 'Bildet var for stort til å lagres på denne enheten (tom lagringsplass). Resten av endringene er lagret, men uten bildet.'
-          : 'Endringene er lagret, men bildet måtte fjernes for å få plass.');
+        alert(t(nyttBilde ? 'rediger.bilde_for_stort' : 'rediger.bilde_fjernet'));
       }
     }
   }
   if (!lagret) {
-    alert('Kunne ikke lagre endringene — enheten har trolig ikke nok ledig lagringsplass. '
-      + 'Prøv å tømme noen gamle observasjoner eller last ned en sikkerhetskopi og forsøk igjen.'
+    alert(t('rediger.lagre_feilet')
       + (lastSaveError ? `\n\n(${lastSaveError})` : ''));
     return;
   }

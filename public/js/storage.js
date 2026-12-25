@@ -3,12 +3,16 @@
  */
 import { hentAktivFellestur } from './fellestur-client.js';
 import { lastSpeil, lagreSpeilOgSynk, hentTurMedobservatorer } from './fellestur-sync.js';
-import { translateDedicatedSubspeciesToNynorsk } from './species-matcher.js?v=v1.79.0';
+import { translateDedicatedSubspeciesToNynorsk } from './species-matcher.js?v=v1.81.0';
+import { engelskArtsnavn, lastEngelskeArtsnavn } from './engelske-artsnavn.js?v=v1.81.0';
 import { aktivInnhentetListe, lagreEndringerIInnhentetListe, lesInnhentetListe } from './arbeidsliste-lokal.js';
-import { getLanguage, setLanguage, isNynorsk } from './i18n.js?v=v1.79.0';
-import { isOfflineMode } from './offline-db.js?v=v1.79.0';
+import { getLanguage, setLanguage, isNynorsk, t } from './i18n.js?v=v1.81.0';
+import { isOfflineMode } from './offline-db.js?v=v1.81.0';
 
 export { isNynorsk };
+
+// Start hentingen tidlig, så engelske artsnavn er klare når listene tegnes.
+if (getLanguage() === 'en') lastEngelskeArtsnavn();
 
 const STORAGE_KEY = 'fugleobservasjoner_v1';
 const MEDOBS_KEY = 'medobs_list_v1';
@@ -667,6 +671,11 @@ export function loadNynorskArtsnavn() {
  */
 export function speciesDisplayName(species, userLanguage = undefined) {
   if (!species) return '';
+  if ((userLanguage || getLanguage()) === 'en') {
+    const engelsk = species.nameEng
+      || engelskArtsnavn(species.taxonName || species.nameNob || species.norwegian);
+    if (engelsk) return engelsk;
+  }
   let useNynorsk;
   if (userLanguage !== undefined && userLanguage !== null && userLanguage !== '') {
     if (typeof userLanguage === 'boolean') {
@@ -691,6 +700,25 @@ export function speciesDisplayName(species, userLanguage = undefined) {
     }
   }
   return species.taxonName || species.nameNob || species.norwegian || '';
+}
+
+/**
+ * Visningsnavn når vi bare har navnestrengen fra AO. Bokmål og nynorsk vises
+ * uendret, som før; på engelsk slås navnet opp.
+ * @param {string} taxonName
+ * @returns {string}
+ */
+export function artsnavnFraAo(taxonName) {
+  return getLanguage() === 'en' ? speciesDisplayName({ taxonName }) : (taxonName || '');
+}
+
+/**
+ * Vent på engelske artsnavn før en liste tegnes. Gjør ingenting på norsk, og
+ * venter høyst tre sekunder så dårlig dekning aldri holder igjen siden.
+ */
+export function ventPaaArtsnavn() {
+  if (getLanguage() !== 'en') return Promise.resolve();
+  return Promise.race([lastEngelskeArtsnavn(), new Promise((r) => setTimeout(r, 3000))]);
 }
 
 /**
@@ -789,12 +817,76 @@ const ACTIVITY_BOKMAL_MAP = (() => {
   return rev;
 })();
 
+// Visningsetiketter for aktivitetene i activities.json og eldre hurtigvalg.
+const ACTIVITY_ENGLISH_MAP = {
+  'Stasjonær': 'Stationary',
+  'Rastende': 'Resting',
+  'Overflygende': 'Flying over',
+  'Næringssøkende': 'Foraging',
+  'Ved fôring': 'At a feeding site',
+  'Trekkende': 'Migrating',
+  'Sang/spill, ikke hekking': 'Singing or displaying outside breeding',
+  'Lokkelyd, øvrige lyder': 'Contact or other calls',
+  'Revir, ikke hekking': 'Territorial outside breeding',
+  'Trekkende mot N': 'Migrating N',
+  'Trekkende mot NØ': 'Migrating NE',
+  'Trekkende mot Ø': 'Migrating E',
+  'Trekkende mot SØ': 'Migrating SE',
+  'Trekkende mot S': 'Migrating S',
+  'Trekkende mot SV': 'Migrating SW',
+  'Trekkende mot V': 'Migrating W',
+  'Trekkende mot NV': 'Migrating NW',
+  'Permanent revir': 'Permanent territory',
+  'Sang/spill i hekketid og passende hekkebiotop': 'Singing or displaying in suitable breeding habitat',
+  'Observasjon i hekketid, passende biotop': 'Seen in suitable habitat in the breeding season',
+  'Par i passende hekkebiotop': 'Pair in suitable breeding habitat',
+  'Paring/kurtise på mulig hekkeplass': 'Mating or courtship at a possible breeding site',
+  'Reirbygging': 'Nest building',
+  'Reirbesøk?': 'Possible nest visit',
+  'Besøker bebodd reir': 'Visiting an occupied nest',
+  'Reir i bruk': 'Nest in use',
+  'Rugende': 'Incubating',
+  'Rugeflekker': 'Brood patch',
+  'Reir med egg eller unger': 'Nest with eggs or young',
+  'Reir, unger hørt': 'Young heard in nest',
+  'Mat til unger': 'Carrying food for young',
+  'Bar ekskrementpose': 'Carrying a faecal sac',
+  'Unger utenfor reir, ikke utvokste': 'Dependent young outside the nest',
+  'Eggeskall': 'Eggshells',
+  'Brukt reir': 'Used nest',
+  'Engstelig adferd, indikasjon på hekking': 'Alarm behaviour indicating breeding',
+  'Avledningsmanøver': 'Distraction display',
+  'Mislykket hekking': 'Failed breeding',
+  'Ringmerket': 'Ringed',
+  'Individmerket (kontroll)': 'Marked individual (resighting)',
+  'Trekkforsøk': 'Attempted migration',
+  'Syk': 'Sick',
+  'Død - kollisjon med kraftledning': 'Dead – power line collision',
+  'Død - kollisjon med vindturbin': 'Dead – wind turbine collision',
+  'Død - kollisjon med vindu': 'Dead – window collision',
+  'Død - kollisjon med fyr': 'Dead – lighthouse collision',
+  'Død - kollisjon med fly': 'Dead – aircraft collision',
+  'Død - kollisjon med gjerde': 'Dead – fence collision',
+  'Drept av elektrokusjon (strømslag)': 'Electrocuted',
+  'Drept av olje': 'Killed by oil',
+  'Trafikkdrept': 'Roadkill',
+  'Garndød': 'Died in a fishing net',
+  'Skadet av fiskeredskap': 'Injured by fishing gear',
+  'Drept av predator': 'Killed by a predator',
+  'Død av sykdom/sult': 'Died of disease or starvation',
+  'Skutt/avlivet': 'Shot or euthanised',
+  'Død - ukjent dødsårsak': 'Dead – cause unknown',
+  'Ferske spor': 'Fresh tracks',
+  'Eldre spor': 'Older tracks',
+  'Fersk møkk': 'Fresh droppings',
+  'Eldre møkk': 'Older droppings',
+  'Sang/spill': 'Singing or displaying',
+};
+
 /**
  * Visningsnavn for en AO-aktivitetskode, etter aktivt språk (eller
  * `userLanguage` hvis gitt - samme mønster som speciesDisplayName()).
- * Engelsk har i dag ingen egen oversettelse og faller derfor tilbake til det
- * kanoniske bokmål-navnet, nøyaktig som et nynorsk-navn ville falt tilbake
- * til bokmål ved en manglende nøkkel i ACTIVITY_NYNORSK_MAP.
+ * Aktiviteter uten oversettelse vises med det kanoniske AO-navnet.
  * @param {string} label
  * @param {string} [userLanguage]
  * @returns {string}
@@ -806,7 +898,8 @@ export function activityDisplayName(label, userLanguage) {
     const trimmed = label.trim();
     return ACTIVITY_NYNORSK_MAP[label] || ACTIVITY_NYNORSK_MAP[trimmed] || label;
   }
-  return activityBokmalName(label);
+  const canonical = activityBokmalName(label);
+  return lang === 'en' ? (ACTIVITY_ENGLISH_MAP[canonical] || canonical) : canonical;
 }
 
 /**
@@ -821,6 +914,22 @@ export function activityBokmalName(label) {
   if (!label) return '';
   const trimmed = label.trim();
   return ACTIVITY_BOKMAL_MAP[label] || ACTIVITY_BOKMAL_MAP[trimmed] || label;
+}
+
+const ALDER_KJONN_NOKLER = {
+  Pulli: 'index.common.age_chick', Hann: 'index.common.gender_hann', Hunn: 'index.common.gender_hunn',
+  Hunnfarget: 'index.common.gender_hunnfarget', 'I par': 'index.common.gender_pair',
+};
+
+// Bare visningen oversettes. Verdien som lagres og sendes til AO, er alltid bokmål.
+export function alderKjonnDisplayName(verdi) {
+  return ALDER_KJONN_NOKLER[verdi] ? t(ALDER_KJONN_NOKLER[verdi]) : (verdi || '');
+}
+
+// Bruk AO-navnet fra skjemaet. Eldre skjemaer kan ha bare norsk option-tekst.
+export function activityOptionName(option) {
+  if (!option || option.value === '') return '';
+  return option.dataset?.aoLabel ?? activityBokmalName(option.textContent?.trim());
 }
 
 /**

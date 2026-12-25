@@ -1654,6 +1654,47 @@ body.theme-light #search:disabled::placeholder {
          innhold og klumper seg mot høyre. Ingen dødrom, ingen faste prosenter,
          og art-linja wrapper (aldri overflow) når plassen blir for liten. */
       .obs-table td.obs-cell-primary { width: 100%; }
+
+      /* Dra et funn til et annet besøk (flytt-funn.js). Uten user-select: none
+         starter iOS tekstmarkering på langt trykk i stedet for draget. */
+      .obs-table tr[data-obs-index] td.obs-cell-primary {
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      body.flytter-funn, body.flytter-funn * { cursor: grabbing !important; }
+      .obs-table tr.flytt-kilde { opacity: 0.25; }
+      .obs-table tr.flytt-maal td {
+        background: rgba(59, 130, 246, 0.22) !important;
+      }
+      .flytt-brikke {
+        border: 2px solid #3b82f6;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #1e293b;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        box-sizing: border-box;
+      }
+      body.theme-light .flytt-brikke { background: #fff; }
+      .flytt-brikke .obs-table td { border-bottom: 0; }
+      .flytt-ny-gruppe {
+        position: fixed;
+        z-index: 10001;
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
+        left: 12px;
+        right: 12px;
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 20px 14px;
+        border: 2px dashed #3b82f6;
+        border-radius: 12px;
+        background: #0f172a;
+        color: #fff;
+        font-weight: 700;
+        text-align: center;
+      }
+      .flytt-ny-gruppe.flytt-maal { background: #2563eb; border-style: solid; }
       .obs-table td.obs-cell-count,
       .obs-table td.action-td { width: 1%; white-space: nowrap; }
 

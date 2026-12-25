@@ -69,6 +69,9 @@ python3 tools/sync_species.py --dry-run        # vis hva som ville endret seg
 # Gruppe-takson (familier, ordener, «ub. …») — ~31 kall med 1 sek pause
 python3 tools/sync_species_groups.py --dry-run
 python3 tools/sync_species_groups.py
+
+# Engelske artsnavn (`nameEng`) fra IOC-lista. Kjør på nytt etter gruppe-synken
+python3 tools/enrich_english.py "Multiling IOC 15.2.xlsx"
 ```
 Begge skriver `public/data/norske_arter.json`, som følger med i docker-imaget og
 precaches av service workeren. Data som er like for ALLE brukere hentes her én gang,
@@ -79,6 +82,9 @@ og har bevisst **ikke** `antallFunn`: de skal ligge nederst, ikke konkurrere med
 i sorteringen. `tests/test_offline_species_data.py` vokter begge delene — artskravene
 (ettordslatin, antallFunn) gjelder kun radene uten `erGruppe`.
 Se `docs/artssok-rangering.md`.
+
+**Engelske artsnavn** brukes bare til visning og søk i engelsk modus; AO får alltid det norske navnet.
+Se `docs/engelske-artsnavn.md`.
 
 ### Load Testing
 ```bash
@@ -194,6 +200,8 @@ The `Handler` class routes requests:
   - **Bare fugl** (v1.67.0): søket setter AOs artsgruppefelt (`SpeciesGroup=8`), så pattedyr
     sendt fra `/pattedyr.html` ikke dukker opp i «Tidligere sendt». `fetch_raw_row` filtrerer ikke
   - Svarer `{sightings, total, truncated}`. Uinnlogget eller AO-feil → tom liste, 200
+  - **AO 3**: `{mode: 'ao3', username, password, days}` henter samme liste fra AO 3 (`src/ao3_sightings.py`),
+    med `via`, `degradert` og `utenDetaljer` i tillegg. Bare visning. Se `docs/ao2-ao3-modus.md`
   - Full kartlegging: `docs/ao-mine-funn-api.md`. Oversikt over hele funksjonen,
     inkludert hva som gikk galt underveis: `docs/bilder-i-etterkant.md`
 - `/api/ao-upload-image` (POST) → legg et bilde på et funn som ALLEREDE er publisert
@@ -345,7 +353,8 @@ The `Handler` class routes requests:
   `POST /innlogging` under denne stien verifiserer eier fra `EditUser.User.Id` på AOs egen
   profilside og utsteder en lokal 24-timers sesjon. Tokenprefikset fra AO varierer ved innlogging.
   Metadata, `/innhold`, lagring, `/slett` og `/logg-ut` bruker `Authorization: Bearer` og lokal
-  SQLite i `DB_PATH`. Alle svar har `no-store`, og API-et tillater samme opprinnelse.
+  SQLite i `DB_PATH`. Alle svar har `no-store`, og API-et tillater bare samme
+  opprinnelse og iPhone-appens `capacitor://localhost`.
   Kopien utløper etter sju døgn og ryddes i bakgrunnen. Sett `ARBEIDSLISTE_OVERFORING=0` for å
   deaktivere tilgang. `/status` viser om funksjonen er aktiv.
 - `/d/<slug>` → offentlig delingsside. Ukjent og utløpt slug gir **samme** 404-side (ingen enumerering)

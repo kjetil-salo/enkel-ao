@@ -33,6 +33,6 @@ describe('Map & Service Worker offline resilience for Leaflet', () => {
   it('4. map.js har guard mot manglende L i initMap og startMapUI', () => {
     expect(mapJs).toContain("typeof L === 'undefined'");
     expect(mapJs).toContain('function startMapUI()');
-    expect(mapJs).toContain('Kunne ikke laste kartet');
+    expect(mapJs).toContain("t('map.leaflet.tittel')");
   });
 });

@@ -1,7 +1,6 @@
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CURRENT_NEWS_SPLASH, STORAGE_KEY as NEWS_STORAGE_KEY } from '../../public/js/news-splash.js';
 
 // Hent verdiene uten å laste nettlesermodulene (og deres versjonerte imports) i Node.
 const hintSource = readFileSync(resolve(__dirname, '../../public/js/first-run-hint.js'), 'utf8');
@@ -12,6 +11,15 @@ function hintConstant(name: string): string {
 }
 const HINT_ID = hintConstant('HINT_ID');
 const HINT_STORAGE_KEY = hintConstant('STORAGE_KEY');
+
+const newsSource = readFileSync(resolve(__dirname, '../../public/js/news-splash.js'), 'utf8');
+function newsValue(pattern: RegExp): string {
+  const match = newsSource.match(pattern);
+  if (!match) throw new Error(`Fant ikke ${pattern} i news-splash.js`);
+  return match[1];
+}
+export const STORAGE_KEY = newsValue(/export const STORAGE_KEY = '([^']+)'/);
+export const CURRENT_NEWS_SPLASH = { id: newsValue(/CURRENT_NEWS_SPLASH = \{[^}]*?\bid: '([^']+)'/) };
 
 /**
  * Delt test-fixture for hele E2E-suiten. Alle spec-filer bør importere
@@ -35,7 +43,7 @@ export async function merkIntroLest(mal: BrowserContext | Page) {
         // localStorage kan være utilgjengelig i noen testkontekster.
       }
     },
-    { newsKey: NEWS_STORAGE_KEY, newsId: CURRENT_NEWS_SPLASH.id, hintKey: HINT_STORAGE_KEY, hintId: HINT_ID },
+    { newsKey: STORAGE_KEY, newsId: CURRENT_NEWS_SPLASH.id, hintKey: HINT_STORAGE_KEY, hintId: HINT_ID },
   );
 }
 

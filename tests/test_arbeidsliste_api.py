@@ -139,6 +139,50 @@ def test_sec_fetch_site_avgjor_foran_omskrevet_host(api):
         assert requests.get(url, headers=forfalsket, timeout=5).status_code == 403
 
 
+def test_iphone_appen_slipper_inn_fra_sin_faste_opprinnelse(api):
+    """Appen kaller /api/v1/ fra capacitor://localhost og får CORS-svar bare for den adressen."""
+    url, _, _, _ = api
+    v1 = url.replace('/api/', '/api/v1/')
+    app = {'Origin': 'capacitor://localhost', 'Sec-Fetch-Site': 'cross-site', 'X-App': 'enkel-ao-ios/1.1.0 (1)'}
+
+    def tillatt(svar):
+        return svar.headers.get('Access-Control-Allow-Origin'), svar.headers.get('Vary')
+
+    preflight = requests.options(v1 + '/innlogging', headers={
+        **app, 'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type,x-app,x-arbeidsliste-kopi'}, timeout=5)
+    assert preflight.status_code == 204
+    assert tillatt(preflight) == ('capacitor://localhost', 'Origin')
+    lovlige = {h.strip().lower() for h in preflight.headers['Access-Control-Allow-Headers'].split(',')}
+    assert {'authorization', 'content-type', 'x-app', 'x-arbeidsliste-kopi'} <= lovlige
+
+    svar = requests.post(v1 + '/innlogging', headers=app, json={'username': 'A', 'password': 'testpassord'}, timeout=5)
+    assert svar.ok
+    assert tillatt(svar) == ('capacitor://localhost', 'Origin')
+    auth = {**app, 'Authorization': f"Bearer {svar.json()['sesjon']['token']}"}
+    lagring = {'liste': LISTE, 'kilde': 'iPhone', 'forsok': '1234567890123456', 'erstatter': None}
+    kopi = requests.post(v1, headers=auth, json=lagring, timeout=5).json()['kopi']
+    svar = requests.get(v1 + '/innhold', headers={**auth, 'X-Arbeidsliste-Kopi': kopi['id']}, timeout=5)
+    assert svar.json()['liste'] == LISTE
+    # Feilsvar må også kunne leses av appen, ellers ser utløpt sesjon ut som nettfeil.
+    utlopt = requests.get(v1, headers={**app, 'Authorization': 'Bearer feil'}, timeout=5)
+    assert utlopt.status_code == 401
+    assert tillatt(utlopt) == ('capacitor://localhost', 'Origin')
+
+
+@pytest.mark.parametrize('origin', [
+    'capacitor://localhost.annen.example', 'capacitor://annen', 'http://localhost', 'https://localhost', 'null',
+])
+def test_naboer_av_appens_opprinnelse_avvises(api, origin):
+    url, _, login, _ = api
+    fremmed = {'Origin': origin, 'Sec-Fetch-Site': 'cross-site'}
+    for svar in (requests.options(url, headers=fremmed, timeout=5),
+                 requests.post(url + '/innlogging', headers=fremmed, json={}, timeout=5)):
+        assert svar.status_code in (403, 405)
+        assert 'Access-Control-Allow-Origin' not in svar.headers
+    login.assert_not_called()
+
+
 def test_brukerbeskjed_ved_ao_feil_og_lagerfeil(api, monkeypatch):
     url, lager, _, profil = api
     profil.side_effect = None

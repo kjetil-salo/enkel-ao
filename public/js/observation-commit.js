@@ -2,14 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, activityDisplayName, activityBokmalName, loadRoundTime5 } from './storage.js?v=v1.79.0';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityOptionName, loadRoundTime5 } from './storage.js?v=v1.81.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.79.0';
-import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.79.0';
+import { lagretProsjekt } from './project-picker.js?v=v1.81.0';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.81.0';
 import { initPillSortering } from './pill-sortering.js';
 
 /**
@@ -157,7 +157,7 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
   if (dom.activitySelect && !dom.activitySelect.disabled) {
     const opt = dom.activitySelect.options[dom.activitySelect.selectedIndex];
     if (opt) {
-      activity = opt.value === '' ? '' : activityBokmalName((opt.text || '').trim());
+      activity = activityOptionName(opt);
     }
   }
 
@@ -202,11 +202,11 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
   // skjemaet frem i tid mens man etterregistrerte inn i et besøk, ble
   // registreringen ellers avvist for en tid som aldri kom til å bli brukt.
   if (isAfterMode && new Date(timestamp) > now) {
-    showToast('Fra-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    showToast(t('registration.future_start'));
     return;
   }
   if (tilKlokkeslett && new Date(tilKlokkeslett) > now) {
-    showToast('Til-tidspunkt er frem i tid — AO underkjenner observasjonen');
+    showToast(t('registration.future_end'));
     return;
   }
 
@@ -258,8 +258,8 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
   // ellers er AOs advarsel usynlig igjen så snart neste art skrives inn.
   // AO garanterer ikke at Warning har en Header (kan i teorien være tom med
   // kun Body) — krev derfor bare at boksen faktisk vises, ikke at header har tekst.
-  const rarityHeaderText = dom.rarityWarningHeader ? dom.rarityWarningHeader.textContent : '';
-  const rarityBodyText = dom.rarityWarningBody ? dom.rarityWarningBody.textContent : '';
+  const rarityHeaderText = dom.rarityWarningHeader ? dom.rarityWarningHeader.dataset?.ao || dom.rarityWarningHeader.textContent : '';
+  const rarityBodyText = dom.rarityWarningBody ? dom.rarityWarningBody.dataset?.ao || dom.rarityWarningBody.textContent : '';
   if (dom.rarityWarning && dom.rarityWarning.style.display !== 'none'
       && (rarityHeaderText || rarityBodyText)) {
     obs.rarityWarning = {
@@ -359,7 +359,7 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
 
   const etterLagring = utkastSignatur(state, dom);
   if (obs.rarityWarning) {
-    try { celebrateRareFind(obs.species.taxonName); } catch { /* Feiring er kosmetisk. */ }
+    try { celebrateRareFind(artsnavnFraAo(obs.species.taxonName)); } catch { /* Feiring er kosmetisk. */ }
   }
   if (valg.stille) return;
   showToast(t('registration.added', {
@@ -472,7 +472,7 @@ export function renderActivityPills(dom, commitFn) {
 
   getActivePills().forEach(p => {
     const label = p.label; // kanonisk bokmål-navn, lagret i innstillingene
-    const translatedLabel = activityDisplayName(label);
+    const translatedLabel = p.value === '' ? t('index.common.not_specified') : activityDisplayName(label);
     const short = (p.short || '').trim();
     const display = short || translatedLabel;
 
@@ -498,7 +498,7 @@ export function renderActivityPills(dom, commitFn) {
         // p.value her, det ville hoppet bom på nettopp den pillen.
         for (let i = 0; i < dom.activitySelect.options.length; i++) {
           const opt = dom.activitySelect.options[i];
-          if (opt.value === p.value || activityBokmalName(opt.text.trim()) === label) {
+          if (opt.value === p.value || activityOptionName(opt) === label) {
             dom.activitySelect.selectedIndex = i;
             break;
           }

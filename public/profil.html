@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.79.0" />
+    <link rel="stylesheet" href="style.css?v=v1.81.0" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -94,7 +94,7 @@
               <strong data-i18n="ao_modus.ao3_label">AO 3</strong>
               <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">+ Den nye Artsobservasjoner, som skal erstatte AO 2</span>
               <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con">− Krever e-postadresse, ikke brukernavn</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− Færre funksjoner: ikke sjeldenhetsvarsel, «Tidligere sendt», prosjekter, meldinger eller nye lokaliteter fra appen</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− Færre funksjoner: ikke sjeldenhetsvarsel, retting av sendte funn, prosjekter, meldinger eller nye lokaliteter fra appen</span>
               <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− Funn med medobservatører, bilde eller ekstra markeringer må limes inn i AO 3s import</span>
             </span>
           </label>
@@ -134,12 +134,12 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.79.0';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.81.0';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.79.0';
-      import { initAoStatus } from './js/ao-status.js?v=v1.79.0';
-      import { hentAoModus, settAoModus, erAo3Modus, SESJONSNOKLER } from './js/ao-modus.js?v=v1.79.0';
-      import { slaAvAoMeldinger } from './js/push-varsel.js?v=v1.79.0';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.81.0';
+      import { initAoStatus } from './js/ao-status.js?v=v1.81.0';
+      import { hentAoModus, settAoModus, erAo3Modus, SESJONSNOKLER } from './js/ao-modus.js?v=v1.81.0';
+      import { slaAvAoMeldinger } from './js/push-varsel.js?v=v1.81.0';
       initAoStatus();
 
       applyTranslations();

@@ -6,7 +6,8 @@
 
 // Versjonert: bilde-rediger-modal.js er ny, og drar i sin tur inn bilde-editor.js.
 // Se «Versjonering» i CLAUDE.md — en stale kopi her ville tatt hele velgeren.
-import { apneBildeRedigering } from './bilde-rediger-modal.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
+import { apneBildeRedigering } from './bilde-rediger-modal.js?v=v1.81.0';
 
 const MAX_SIDE = 1600;
 
@@ -91,7 +92,7 @@ export function initPhotoPicker(els, isActive, onChange) {
       show(dataUrl);
     } catch (e) {
       console.warn('Kunne ikke lese bildet', e);
-      alert('Kunne ikke lese bildet — prøv et annet.');
+      alert(t('bilde.uleselig'));
     }
   }
 
@@ -145,13 +146,13 @@ export function initPhotoPicker(els, isActive, onChange) {
         items = await navigator.clipboard.read();
       } catch (e) {
         console.warn('navigator.clipboard.read() feilet:', e.name, e.message);
-        const arsak = e.name === 'NotAllowedError' ? 'tillatelse nektet' : e.name || 'ukjent feil';
-        alert(`Fikk ikke tilgang til utklippstavla (${arsak}) — velg bildet fra fil i stedet.`);
+        const arsak = e.name === 'NotAllowedError' ? t('bilde.nektet') : e.name || t('common.unknown_error');
+        alert(t('bilde.utklipp_nektet', { arsak }));
         return;
       }
 
       for (const element of items) {
-        const type = element.types.find((t) => t.startsWith('image/'));
+        const type = element.types.find((type) => type.startsWith('image/'));
         if (!type) {
           console.warn('Utklippstavle-element uten bilde-type, fant:', element.types);
           continue;
@@ -162,12 +163,12 @@ export function initPhotoPicker(els, isActive, onChange) {
           return;
         } catch (e) {
           console.warn('Fant bilde-type på utklippstavla, men klarte ikke hente den:', type, e.name, e.message);
-          alert(`Fant et bilde på utklippstavla, men klarte ikke hente det (${e.name || 'ukjent feil'}) — velg bildet fra fil i stedet.`);
+          alert(t('bilde.utklipp_feil', { arsak: e.name || t('common.unknown_error') }));
           return;
         }
       }
       console.warn('Utklippstavla hadde ingen elementer med bilde-type');
-      alert('Fant ikke noe bilde på utklippstavla — velg bildet fra fil i stedet.');
+      alert(t('bilde.utklipp_tom'));
     });
   }
 
@@ -196,7 +197,7 @@ export function initPhotoPicker(els, isActive, onChange) {
       if (fil) {
         handlePickedFile(fil);
       } else {
-        alert('Det du slapp var ikke et bilde — prøv en JPEG eller PNG.');
+        alert(t('bilde.ikke_bilde'));
       }
     });
   }

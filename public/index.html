@@ -29,7 +29,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.79.0" />
+    <link rel="stylesheet" href="style.css?v=v1.81.0" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -40,12 +40,12 @@
           <div class="title">
             <!-- Diskret inngang til pattedyrsiden (beta): et trykk på logoen. Pattedyr er en
                  egen, frakoblet side med egen logo som fører tilbake hit. Se docs/pattedyr-mvp.md. -->
-            <a href="/pattedyr.html" title="Pattedyr (beta)" aria-label="Bytt til pattedyr (beta)" style="display:flex;flex-shrink:0;padding:8px;margin:-8px;"><img src="/favicon.png" alt="" style="width:28px;height:28px;border-radius:6px;flex-shrink:0;"></a>
+            <a href="/pattedyr.html" title="Pattedyr (beta)" aria-label="Bytt til pattedyr (beta)" data-i18n-attr="title:index.pattedyr,aria-label:index.pattedyr_aria" style="display:flex;flex-shrink:0;padding:8px;margin:-8px;"><img src="/favicon.png" alt="" style="width:28px;height:28px;border-radius:6px;flex-shrink:0;"></a>
             <span id="app-title" style="cursor:default;user-select:none;">Enkel-AO</span>
             <!-- Teksten bor i sin egen span fordi updateModeUI() skriver den ved hvert
                  modusbytte — satte den textContent på selve pillen, ville
                  bytte-ikonet blitt slettet med det samme. -->
-            <button type="button" class="pill mode-pill" id="mode-pill" title="Klikk for å bytte mellom Felt og Etterregistrering" aria-label="Modus: Felt. Trykk for å bytte til Etterregistrering."><span id="mode-pill-text">Felt</span><span class="mode-pill-short" aria-hidden="true">Etterreg.</span><svg class="mode-pill-swap" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h14"/><path d="M13.5 4.5 17.5 8.5 13.5 12.5"/><path d="M21 15.5H7"/><path d="M10.5 11.5 6.5 15.5 10.5 19.5"/></svg></button>
+            <button type="button" class="pill mode-pill" id="mode-pill" title="Klikk for å bytte mellom Felt og Etterregistrering" aria-label="Modus: Felt. Trykk for å bytte til Etterregistrering."><span id="mode-pill-text">Felt</span><span class="mode-pill-short" aria-hidden="true" data-i18n="index.mode.after_short">Etterreg.</span><svg class="mode-pill-swap" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5h14"/><path d="M13.5 4.5 17.5 8.5 13.5 12.5"/><path d="M21 15.5H7"/><path d="M10.5 11.5 6.5 15.5 10.5 19.5"/></svg></button>
             <button type="button" class="pill offline-toggle-pill" id="offline-mode-toggle" title="Nettverksmodus" aria-label="Nettverksmodus. Trykk for å endre."><span id="offline-mode-toggle-text"></span></button>
             <script>
               (function() {
@@ -112,7 +112,7 @@
                  mobil-skjulingen under (header-actions > a) fordi dette er
                  nøyaktig den typen hint som skal synes i felt, ikke gjemmes
                  bak ⋯-menyen. -->
-            <a href="/artsobservasjoner.html#ao-messages-section" id="ao-mail-link" class="header-mail-link" style="display:none;color: var(--muted); text-decoration: none; font-size: 1.2rem; padding: 4px 8px; border-radius: 8px; transition: all 0.2s; align-items: center;" title="Meldinger fra Artsobservasjoner" aria-label="Meldinger fra Artsobservasjoner" onmouseover="this.style.color='var(--accent)'; this.style.background='var(--accent-soft)'" onmouseout="this.style.color='var(--muted)'; this.style.background='transparent'">✉️<span id="ao-mail-badge-count" class="header-mail-badge"></span></a>
+            <a href="/artsobservasjoner.html#ao-messages-section" id="ao-mail-link" class="header-mail-link" style="display:none;color: var(--muted); text-decoration: none; font-size: 1.2rem; padding: 4px 8px; border-radius: 8px; transition: all 0.2s; align-items: center;" title="Meldinger fra Artsobservasjoner" aria-label="Meldinger fra Artsobservasjoner" data-i18n-attr="title:index.meldinger,aria-label:index.meldinger" onmouseover="this.style.color='var(--accent)'; this.style.background='var(--accent-soft)'" onmouseout="this.style.color='var(--muted)'; this.style.background='transparent'">✉️<span id="ao-mail-badge-count" class="header-mail-badge"></span></a>
             <!-- Varsler fikk eget ikon fordi siden ellers bare var å finne under
                  Innstillinger og Hjelp, og ingen lette der. Står foran 📖/⚙️ og
                  er, som ✉️, unntatt mobil-skjulingen. Blir raden for smal, flytter
@@ -126,7 +126,7 @@
                  overtar innholdet deres, og den er da siste element uansett. -->
             <details class="header-menu" id="header-menu">
               <summary aria-label="Meny" title="Meny" data-i18n-attr="aria-label:index.menu,title:index.menu"><span aria-hidden="true">⋯</span></summary>
-              <nav class="header-menu-links" aria-label="Hovedmeny">
+              <nav class="header-menu-links" aria-label="Hovedmeny" data-i18n-attr="aria-label:index.hovedmeny">
                 <button type="button" id="arbeidsliste-overfor" hidden data-i18n="index.arbeidsliste.overfor">Fortsett på en annen enhet</button>
                 <button type="button" id="arbeidsliste-hent" data-i18n="index.arbeidsliste.hent">Hent liste fra en annen enhet</button>
                 <button type="button" id="arbeidsliste-lokal" hidden data-i18n="index.arbeidsliste.lokal">Åpne innhentet liste</button>
@@ -167,14 +167,14 @@
              høyde 0 rett under topplinja, så den ruller bort med siden og ikke flytter
              noe annet. Se js/tale.js -->
         <div class="tale-anker">
-          <button type="button" id="tale-knapp" class="tale-knapp" aria-label="Talekommando" title="Talekommando: «ny lokasjon …» eller «to gråmåke næringssøkende»">
+          <button type="button" id="tale-knapp" class="tale-knapp" data-i18n-attr="aria-label:index.voice.label,title:index.voice.title" aria-label="Talekommando" title="Talekommando: «ny lokasjon …» eller «to gråmåke næringssøkende»">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
           </button>
         </div>
         <script type="module">
           // Toppraden trappes ned bare så mye som faktisk trengs. Se
           // header-plass.js for hvorfor dette ikke kan gjøres i ren CSS.
-          import { tilpassHeader } from '/js/header-plass.js?v=v1.79.0';
+          import { tilpassHeader } from '/js/header-plass.js?v=v1.81.0';
 
           const appHeader = document.querySelector('.app-header');
 
@@ -254,9 +254,9 @@
         <!-- Vises kun når en fellestur er aktiv på denne enheten -->
         <div id="fellestur-banner" style="display:none;flex-direction:column;gap:6px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:0.85em;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span>👥 På fellestur: <strong id="fellestur-banner-navn"></strong> — det du registrerer havner i den delte loggen</span>
+            <span><span data-i18n="fellestur.banner.for">👥 På fellestur:</span> <strong id="fellestur-banner-navn"></strong> <span data-i18n="fellestur.banner.etter">— det du registrerer havner i den delte loggen</span></span>
             <span style="display:flex;gap:10px;align-items:center;white-space:nowrap;">
-              <a href="/fellestur.html" style="color:var(--accent);text-decoration:none;font-weight:600;">Se logg</a>
+              <a href="/fellestur.html" style="color:var(--accent);text-decoration:none;font-weight:600;" data-i18n="fellestur.banner.logg">Se logg</a>
               <button type="button" id="fellestur-forlat-btn" data-i18n="index.fellestur_banner.leave" style="background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:1em;padding:0;">Forlat</button>
             </span>
           </div>
@@ -270,7 +270,7 @@
             <span id="loc-pinned-name" class="loc-pinned-name"></span>
             <span id="loc-pinned-visit" class="loc-pinned-visit" style="display:none;"></span>
           </button>
-          <button type="button" id="loc-pinned-map-btn" class="loc-pinned-map-btn" aria-label="Åpne kart" title="Åpne kart">🗺️</button>
+          <button type="button" id="loc-pinned-map-btn" class="loc-pinned-map-btn" aria-label="Åpne kart" title="Åpne kart" data-i18n-attr="aria-label:main.map_btn.open_title,title:main.map_btn.open_title">🗺️</button>
           <button type="button" id="loc-change-btn" class="loc-change-btn" data-i18n="index.loc.change_btn">Bytt lokasjon</button>
         </div>
 
@@ -312,7 +312,7 @@
                 .row .icon-btn { height:34px !important; }
               }
             </style>
-            <button class="icon-btn" id="loc-map-btn" aria-label="Åpne kart" title="Åpne kart" style="font-size:1.5em;padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);height:38px;min-width:46px;transition:all 0.2s;box-shadow:0 2px 8px rgba(59,130,246,0.10);">🗺️<span id="loc-map-btn-label" style="font-size:0.8rem;font-weight:600;margin-left:6px;vertical-align:middle;">Kart</span></button>
+            <button class="icon-btn" id="loc-map-btn" aria-label="Åpne kart" title="Åpne kart" data-i18n-attr="aria-label:main.map_btn.open_title" style="font-size:1.5em;padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);height:38px;min-width:46px;transition:all 0.2s;box-shadow:0 2px 8px rgba(59,130,246,0.10);">🗺️<span id="loc-map-btn-label" style="font-size:0.8rem;font-weight:600;margin-left:6px;vertical-align:middle;">Kart</span></button>
             <button class="icon-btn" id="create-site-btn" aria-label="Opprett ny AO-lokasjon" title="Opprett ny AO-lokasjon" data-i18n-attr="aria-label:index.create_site.btn_title,title:index.create_site.btn_title" style="font-size:1.3em;padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);height:38px;min-width:46px;transition:all 0.2s;display:none;box-shadow:0 2px 8px rgba(59,130,246,0.10);">➕</button>
           </div>
           <div id="radius-row" class="radius-row" style="display:none;">
@@ -329,10 +329,10 @@
             />
             <span id="ao-size-value" class="radius-value">1 km</span>
           </div>
-          <div class="loc-sort-row" id="loc-sort-row" role="radiogroup" aria-label="Sortering av lokasjonsforslag" style="display:none;">
+          <div class="loc-sort-row" id="loc-sort-row" role="radiogroup" aria-label="Sortering av lokasjonsforslag" data-i18n-attr="aria-label:index.loc.sort_label" style="display:none;">
             <span class="loc-sort-label">Sortering</span>
-            <button type="button" id="loc-sort-standard" class="loc-sort-btn" role="radio" aria-checked="true" title="Gruppert etter type: egne private, superlokasjon, offentlig, andres private — nærmest først innad i hver gruppe" data-i18n-attr="title:index.loc.sort_standard_title">Gruppert</button>
-            <button type="button" id="loc-sort-avstand" class="loc-sort-btn" role="radio" aria-checked="false" title="Kun avstand, uansett type lokasjon" data-i18n-attr="title:index.loc.sort_distance_title">Avstand</button>
+            <button type="button" id="loc-sort-standard" class="loc-sort-btn" role="radio" aria-checked="true" title="Gruppert etter type: egne private, superlokasjon, offentlig, andres private — nærmest først innad i hver gruppe" data-i18n-attr="title:index.loc.sort_standard_title" data-i18n="index.loc.sort_group">Gruppert</button>
+            <button type="button" id="loc-sort-avstand" class="loc-sort-btn" role="radio" aria-checked="false" title="Kun avstand, uansett type lokasjon" data-i18n-attr="title:index.loc.sort_distance_title" data-i18n="index.loc.sort_distance">Avstand</button>
           </div>
           <div class="row" style="margin-top:10px;position:relative;">
             <!-- AO-lokasjoner custom dropdown (kun div) -->
@@ -345,7 +345,7 @@
               autocorrect="off"
               autocapitalize="off"
               spellcheck="false"
-              placeholder="F.eks. Osen, Herdla …"
+              placeholder="F.eks. Osen, Herdla …" data-i18n-attr="placeholder:index.location.example"
             />
             <div class="result-empty" id="ao-sites" style="display:none; margin-top:4px;"></div>
           </div>
@@ -353,19 +353,19 @@
         </fieldset>
 
         <fieldset class="section-main section-observasjon" style="margin:0 0 16px 0;padding:0 6px 12px 6px;box-sizing:border-box;">
-          <legend>② Registrer art</legend>
+          <legend data-i18n="index.registration.legend">② Registrer art</legend>
           <!-- TODO: Skjul status-raden til søk faktisk pågår. Vis kun når brukeren har begynt å skrive (>0 tegn). -->
           <div class="status-row" style="display:none;">
             <div class="status-left">
               <span class="status-dot" id="status-dot"></span>
-              <span id="status-text">Klar for søk</span>
+              <span id="status-text" data-i18n="search.ready">Klar for søk</span>
             </div>
-            <div class="badge" id="result-count">0 treff</div>
+            <div class="badge" id="result-count">0</div>
           </div>
 
           <div id="art-antall-row" style="display:flex;gap:8px;margin-top:10px;align-items:flex-end;">
             <div style="flex:1;min-width:0;">
-              <label for="search" style="display:block;">Art</label>
+              <label for="search" style="display:block;" data-i18n="index.em.species_label">Art</label>
               <div class="input-wrap" style="display:flex;align-items:center;gap:8px;">
                 <span class="search-icon">🔍</span>
                 <input
@@ -376,7 +376,6 @@
                   autocapitalize="off"
                   spellcheck="false"
                   placeholder="Skriv artsnavn her …"
-                  data-i18n-attr="placeholder:index.search_placeholder"
                   style="flex:1;"
                 />
               </div>
@@ -409,19 +408,19 @@
                 <span data-i18n="index.show_subtaxa">Vis underarter</span>
               </label>
               <span id="subtaxa-offline-warning" style="display:none;font-size:0.75em;color:#eab308;line-height:1;">
-                ⚠️ Ikke i offline
+                <span data-i18n="index.ikke_offline">⚠️ Ikke i offline</span>
               </span>
             </div>
             <div style="width:80px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;">
               <!-- Vist via JS kun når «Tillat estimert antall» er på i innstillingene. -->
-              <label id="count-estimated-row" style="display:none;font-size:0.75em;color:#b0b0b0;align-items:center;gap:2px;user-select:none;margin:0;" title="Legger automatisk til kommentaren «Estimert antal»">
+              <label id="count-estimated-row" style="display:none;font-size:0.75em;color:#b0b0b0;align-items:center;gap:2px;user-select:none;margin:0;" title="Legger automatisk til kommentaren «Estimert antal»" data-i18n-attr="title:index.estimert_title">
                 <input type="checkbox" id="count-estimated" style="margin:0 2px 0 0;vertical-align:middle;" />
                 ca
               </label>
               <!-- Vist via JS kun når «Tillat ukjent antall» er på i innstillingene
                    (av som standard). Sticky gjennom sesjonen — nullstilles IKKE per
                    observasjon som «ca» gjør, se observation-commit.js. -->
-              <label id="count-unknown-row" style="display:none;font-size:0.75em;color:#b0b0b0;align-items:center;gap:2px;user-select:none;margin:0;" title="Antall-feltet kan stå tomt for denne registreringen">
+              <label id="count-unknown-row" style="display:none;font-size:0.75em;color:#b0b0b0;align-items:center;gap:2px;user-select:none;margin:0;" title="Antall-feltet kan stå tomt for denne registreringen" data-i18n-attr="title:index.ukjent_title">
                 <input type="checkbox" id="count-unknown" style="margin:0 4px 0 0;vertical-align:middle;" />
                 <span data-i18n="index.count_unknown_label">Ukjent antall</span>
               </label>
@@ -431,7 +430,7 @@
           <div class="results-anchor">
             <div class="results" id="results" role="listbox" aria-label="Arter" data-i18n-attr="aria-label:index.results_aria"></div>
           </div>
-          <div class="result-empty" id="empty-msg" style="display:none;">Ingen treff ennå. Skriv minst 2 tegn.</div>
+          <div class="result-empty" id="empty-msg" style="display:none;" data-i18n="index.ingen_treff">Ingen treff ennå. Skriv minst 2 tegn.</div>
           <div class="rarity-warning" id="rarity-warning" style="display:none;" role="status" aria-live="polite">
             <span class="rarity-warning-icon">⚠️</span>
             <div class="rarity-warning-text">
@@ -442,12 +441,12 @@
           <p id="registration-locked-hint" class="registration-hint" data-i18n="registration.locked_hint">Velg art for å aktivere feltene.</p>
           <div class="row" style="margin-top:12px;display:flex;gap:8px;">
             <div style="flex:1;">
-              <label for="age" style="font-size:0.8em;color:var(--muted);">Alder</label>
+              <label data-i18n="index.field.age" for="age" style="font-size:0.8em;color:var(--muted);">Alder</label>
               <select id="age" disabled style="width:100%;">
-                <option value="">Ikke oppgitt</option>
+                <option value="" data-i18n="index.common.not_specified">Ikke oppgitt</option>
                 <option value="Adult">Adult</option>
                 <option value="Egg">Egg</option>
-                <option value="Pulli">Pulli</option>
+                <option value="Pulli" data-i18n="index.common.age_chick">Pulli</option>
                 <option value="1K">1K</option>
                 <option value="1K+">1K+</option>
                 <option value="2K">2K</option>
@@ -471,13 +470,13 @@
               </select>
             </div>
             <div style="flex:1;">
-              <label for="gender" style="font-size:0.8em;color:var(--muted);">Kjønn</label>
+              <label data-i18n="index.field.sex" for="gender" style="font-size:0.8em;color:var(--muted);">Kjønn</label>
               <select id="gender" disabled style="width:100%;">
-                <option value="">Ikke oppgitt</option>
-                <option value="Hann">Hann</option>
-                <option value="Hunn">Hunn</option>
-                <option value="Hunnfarget">Hunnfarget</option>
-                <option value="I par">I par</option>
+                <option value="" data-i18n="index.common.not_specified">Ikke oppgitt</option>
+                <option value="Hann" data-i18n="index.common.gender_hann">Hann</option>
+                <option value="Hunn" data-i18n="index.common.gender_hunn">Hunn</option>
+                <option value="Hunnfarget" data-i18n="index.common.gender_hunnfarget">Hunnfarget</option>
+                <option value="I par" data-i18n="index.common.gender_pair">I par</option>
               </select>
             </div>
           </div>
@@ -491,7 +490,7 @@
                 type="button"
                 id="activity-submit"
                 class="activity-submit-btn"
-                title="Registrer observasjon (Enter)"
+                title="Registrer observasjon (Enter)" data-i18n-attr="title:index.registration.submit_title,aria-label:index.registration.submit_title"
                 disabled
               >
                 ✓
@@ -502,6 +501,7 @@
                 class="activity-submit-btn activity-submit-btn-secondary"
                 title="Flere felt (usikker artsbestemming, privat kommentar m.m.) for neste registrering"
                 aria-label="Flere felt for neste registrering"
+                data-i18n-attr="title:index.flere_felt_title,aria-label:index.flere_felt"
                 data-i18n-attr="title:index.extra_open_title,aria-label:index.extra_open_aria"
               >
                 <!-- ☰ er hamburgerikonet og leses som «meny/navigasjon». Denne
@@ -520,17 +520,17 @@
 
           <!-- Dato/tid-felt for etterregistreringsmodus (skjult som default) -->
           <div class="row datetime-fields" id="datetime-fields" style="display:none;">
-            <label class="datetime-title">Dato og tid</label>
+            <label class="datetime-title" data-i18n="index.field.datetime">Dato og tid</label>
             <div class="datetime-grid">
               <div class="datetime-field datetime-date-field">
                 <input type="date" id="obs-date" />
               </div>
               <div class="datetime-field">
-                <label for="obs-time">Fra</label>
+                <label for="obs-time" data-i18n="observations.group_edit.from">Fra</label>
                 <input type="time" id="obs-time" placeholder="Valgfri" />
               </div>
               <div class="datetime-field">
-                <label for="obs-time-to">Til</label>
+                <label for="obs-time-to" data-i18n="observations.group_edit.to">Til</label>
                 <input type="time" id="obs-time-to" placeholder="Valgfri" />
               </div>
             </div>
@@ -541,7 +541,7 @@
 
         <div class="tablet-list-column">
         <fieldset class="section-main section-liste">
-          <legend>③ Lista di<span id="obs-list-count"></span></legend>
+          <legend><span data-i18n="index.list.legend">③ Lista di</span><span id="obs-list-count"></span></legend>
           <div class="obs-list-toolbar" id="obs-list-toolbar" style="display:none;">
             <button type="button" class="obs-map-all-btn" id="show-all-on-map-btn" title="Vis alle lokaliteter med funn på kart" data-i18n-attr="title:observations.show_all_on_map_title">
               <span aria-hidden="true">🗺️</span>
@@ -552,7 +552,7 @@
         </fieldset>
 
         <fieldset class="section-main section-handlinger">
-          <legend>④ Send inn</legend>
+          <legend data-i18n="index.submit.legend">④ Send inn</legend>
           <p id="fellestur-sperre-hint" style="display:none;font-size:0.85em;color:var(--muted);margin:0 0 10px;line-height:1.4;">
             <span id="fellestur-sperre-before" data-i18n="index.fellestur_sperre.before">👥 Du er på en fellestur — sending til AO gjøres samlet av én person via</span>
             <a id="fellestur-sperre-link" href="/fellestur.html" style="color:var(--accent);" data-i18n="index.fellestur_sperre.link">Fellestur-siden</a>
@@ -566,9 +566,9 @@
               <div id="ao-queue-hint" style="display:none;margin-bottom:8px;padding:8px 10px;border-radius:8px;font-size:0.82rem;line-height:1.4;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);"></div>
               <button class="btn btn-primary-action" id="ao-direct-btn" disabled>
                 <span>📡</span>
-                <span>Publiser til AO</span>
+                <span data-i18n="index.publish">Publiser til AO</span>
               </button>
-              <label style="font-size:0.8em;color:#b0b0b0;display:flex;align-items:center;gap:4px;user-select:none;margin:6px 0 0;" title="Hopper over spørsmålet om å tømme lista, og tømmer den automatisk med en gang sendingen er bekreftet vellykket">
+              <label style="font-size:0.8em;color:#b0b0b0;display:flex;align-items:center;gap:4px;user-select:none;margin:6px 0 0;" title="Hopper over spørsmålet om å tømme lista, og tømmer den automatisk med en gang sendingen er bekreftet vellykket" data-i18n-attr="title:index.auto_clear_title">
                 <input type="checkbox" id="ao-direct-auto-clear" style="margin:0 2px 0 0;vertical-align:middle;" />
                 <span data-i18n="index.ao_direct_auto_clear">Tøm listen automatisk ved vellykket sending</span>
               </label>
@@ -674,20 +674,20 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.79.0"></script>
+    <script type="module" src="/js/main.js?v=v1.81.0"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
       // en endret /sw.js kan bli liggende i edge-cachen og aldri nå installerte apper.
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
-      const VERSION = 'v1.79.0';
+      const VERSION = 'v1.81.0';
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
-    <footer class="footer-credit">Versjon <span id="version"></span>  |  <a href="/om.html" style="color:var(--accent);text-decoration:none;">Om</a>  |  <a href="/changelog.html" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
+    <footer class="footer-credit"><span data-i18n="index.footer.version">Versjon</span> <span id="version"></span>  |  <a href="/om.html" data-i18n="index.footer.about" style="color:var(--accent);text-decoration:none;">Om</a>  |  <a href="/changelog.html" data-i18n="index.footer.changelog" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
-      const VERSION = 'v1.79.0';
+      const VERSION = 'v1.81.0';
       document.getElementById('version').textContent = VERSION;
     </script>
 
@@ -754,7 +754,7 @@
     </style>
     <script type="module">
       import { loadMedobs, saveMedobs, refreshMedobsFromServer } from './js/storage.js';
-      import { t } from './js/i18n.js?v=v1.79.0';
+      import { t } from './js/i18n.js?v=v1.81.0';
 
       const modal = document.getElementById('medobs-modal');
       const tbody = document.getElementById('medobs-modal-tbody');
@@ -827,14 +827,14 @@
 
           clearTimeout(acDebounce);
           acDebounce = setTimeout(async () => {
-            dropdown.innerHTML = '<div class="medobs-ac-spinner">Søker…</div>';
+            dropdown.innerHTML = `<div class="medobs-ac-spinner">${t('sok.soker')}</div>`;
             dropdown.classList.add('show');
             acActiveIdx = -1;
 
             const results = await searchObservers(query);
             dropdown.innerHTML = '';
             if (results.length === 0) {
-              dropdown.innerHTML = '<div class="medobs-ac-spinner">Ingen treff</div>';
+              dropdown.innerHTML = `<div class="medobs-ac-spinner">${t('common.no_matches')}</div>`;
               return;
             }
             results.sort((a, b) => (b.isCoObserver ? 1 : 0) - (a.isCoObserver ? 1 : 0));
@@ -892,7 +892,7 @@
           tr.draggable = true;
           tr.innerHTML = `
             <td style="text-align:center;padding:4px 0;">
-              <span class="medobs-drag-handle" title="Dra for å endre rekkefølge (eller bruk piltaster)" aria-label="Dra for å endre rekkefølge" role="button" tabindex="0">⠿</span>
+              <span class="medobs-drag-handle" title="${t('settings.pills.dra_title')}" aria-label="${t('settings.pills.dra')}" role="button" tabindex="0">⠿</span>
             </td>
             <td style="padding:4px 2px;">
               <input type="text" data-i="${i}" value="${esc(it.name)}" autocomplete="off" placeholder="${t('index.medobs.name_placeholder')}"
@@ -902,7 +902,7 @@
               <input type="checkbox" data-i="${i}" ${it.active ? 'checked' : ''} style="width:20px;height:20px;" />
             </td>
             <td style="text-align:center;padding:4px 0;">
-              <button type="button" data-i="${i}" aria-label="Fjern person" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1em;padding:4px 5px;border-radius:5px;line-height:1;" title="Fjern">✕</button>
+              <button type="button" data-i="${i}" aria-label="${t('index.fjern_person')}" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1em;padding:4px 5px;border-radius:5px;line-height:1;" title="${t('common.remove')}">✕</button>
             </td>`;
           tbody.appendChild(tr);
           setupRowDrag(tr);
@@ -1090,7 +1090,7 @@
         const list = load();
         const active = list.filter(m => m.active && m.name.trim())
           .map(m => (m.alias ? { name: m.name.trim(), alias: m.alias } : m.name.trim()));
-        if (active.length === 0) { alert('Ingen aktive medobservatører valgt.'); return; }
+        if (active.length === 0) { alert(t('index.ingen_medobs')); return; }
 
         // Selve oppdateringen gjøres av main.js, som eier lista i minnet
         // (appState.observations). Skrev vi rett til localStorage her, ble
@@ -1100,7 +1100,7 @@
         document.dispatchEvent(new CustomEvent('obs:medobs-alle', { detail }));
         if (!detail.antall) return;
 
-        applyAllBtn.textContent = `Oppdatert ${detail.antall} obs!`;
+        applyAllBtn.textContent = t('index.oppdatert_obs', { n: detail.antall });
         applyAllBtn.style.background = '#22c55e';
         setTimeout(() => { applyAllBtn.textContent = t('index.medobs.apply_all'); applyAllBtn.style.background = ''; }, 2500);
       });
@@ -1170,7 +1170,7 @@
             <label for="extra-project" style="display:block;color:var(--muted);font-size:0.85em;margin:0;"><span data-i18n="index.extra.project_label">Prosjekt</span> <span style="opacity:0.8;" data-i18n="index.extra.project_hint">(huskes til neste funn)</span></label>
             <div class="prosjekt-rad">
               <input id="extra-project" type="text" autocomplete="off" placeholder="Søk etter AO-prosjekt" data-i18n-attr="placeholder:index.extra.project_placeholder" />
-              <button type="button" id="extra-project-clear" class="btn-ghost prosjekt-fjern" hidden aria-label="Fjern prosjekt">✕</button>
+              <button type="button" id="extra-project-clear" class="btn-ghost prosjekt-fjern" hidden aria-label="Fjern prosjekt" data-i18n-attr="aria-label:index.fjern_prosjekt">✕</button>
             </div>
             <ul id="extra-project-list" class="prosjekt-liste" hidden></ul>
           </div>
@@ -1216,8 +1216,8 @@
       }
     </style>
     <script type="module">
-      import { initPhotoPicker } from './js/photo-picker.js?v=v1.79.0';
-      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.79.0';
+      import { initPhotoPicker } from './js/photo-picker.js?v=v1.81.0';
+      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.81.0';
 
       const extraModal = document.getElementById('extra-fields-modal');
       const extraOpenBtn = document.getElementById('extra-fields-open-btn');
@@ -1312,7 +1312,7 @@
       <div class="em-modal-dialog" style="background:var(--card-bg);border-radius:12px;padding:0;max-width:440px;width:92%;box-shadow:0 8px 32px rgba(0,0,0,0.3);max-height:88vh;overflow-y:auto;">
         <form id="em-form">
           <div class="em-modal-header">
-            <h3 class="em-modal-title">✎ Rediger observasjon</h3>
+            <h3 class="em-modal-title">✎ <span data-i18n="index.em.edit">Rediger observasjon</span></h3>
             <div class="em-modal-header-actions">
               <button type="submit" id="em-save-btn" class="em-header-save-btn" data-i18n="common.save">Lagre</button>
               <button type="button" id="em-cancel-btn" class="em-header-close-btn" aria-label="Lukk" title="Lukk" data-i18n-attr="aria-label:common.close,title:common.close">✕</button>
@@ -1354,7 +1354,7 @@
             <div id="em-place-gps-dropdown" class="ao-sites-dropdown-list em-place-gps-dropdown" style="display:none;"></div>
           </div>
           <div class="em-species-field" style="margin:8px 0 0 0;">
-            <label for="em-species" style="display:block;color:var(--muted);font-size:0.85em;margin:0;">Art</label>
+            <label data-i18n="index.em.species_label" for="em-species" style="display:block;color:var(--muted);font-size:0.85em;margin:0;">Art</label>
             <div class="em-species-selected-row" id="em-species-selected-row">
               <span id="em-species-display" class="em-species-display"></span>
               <button type="button" class="btn-ghost em-species-change-btn" id="em-species-change-btn" data-i18n="sendt.change_species">Bytt art</button>
@@ -1388,16 +1388,16 @@
           <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.em.count_label">Antall</span>
             <input id="em-count" type="number" min="1" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
           </label>
-          <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Aktivitet
+          <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.activity">Aktivitet</span>
             <select id="em-activity" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;"></select>
           </label>
           <div style="display:flex;gap:8px;">
-            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Alder
+            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.age">Alder</span>
               <select id="em-age" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;">
                 <option value="" data-i18n="index.common.not_specified">Ikke oppgitt</option>
                 <option value="Adult">Adult</option>
                 <option value="Egg">Egg</option>
-                <option value="Pulli">Pulli</option>
+                <option value="Pulli" data-i18n="index.common.age_chick">Pulli</option>
                 <option value="1K">1K</option><option value="1K+">1K+</option>
                 <option value="2K">2K</option><option value="2K+">2K+</option><option value="2K-">2K-</option>
                 <option value="3K">3K</option><option value="3K+">3K+</option><option value="3K-">3K-</option>
@@ -1407,24 +1407,24 @@
                 <option value="7K">7K</option><option value="7K+">7K+</option><option value="7K-">7K-</option>
               </select>
             </label>
-            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Kjønn
+            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.sex">Kjønn</span>
               <select id="em-gender" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;">
                 <option value="" data-i18n="index.common.not_specified">Ikke oppgitt</option>
-                <option value="Hann">Hann</option>
+                <option value="Hann" data-i18n="index.common.gender_hann">Hann</option>
                 <option value="Hunn" data-i18n="index.common.gender_hunn">Hunn</option>
                 <option value="Hunnfarget" data-i18n="index.common.gender_hunnfarget">Hunnfarget</option>
-                <option value="I par">I par</option>
+                <option value="I par" data-i18n="index.common.gender_pair">I par</option>
               </select>
             </label>
           </div>
-          <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Dato
+          <label style="display:block;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.date">Dato</span>
             <input id="em-date" type="date" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
           </label>
           <div style="display:flex;gap:8px;">
-            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Fra klokkeslett
+            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.from_time">Fra klokkeslett</span>
               <input id="em-time-from" type="time" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
             </label>
-            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;">Til klokkeslett
+            <label style="display:block;flex:1;color:var(--muted);font-size:0.85em;margin:8px 0 0 0;"><span data-i18n="index.field.to_time">Til klokkeslett</span>
               <input id="em-time-to" type="time" style="width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(255,255,255,0.02);color:var(--text);box-sizing:border-box;" />
             </label>
           </div>
@@ -1465,7 +1465,7 @@
             <label for="em-project" style="display:block;color:var(--muted);font-size:0.85em;margin:0;"><span data-i18n="index.extra.project_label">Prosjekt</span> <span style="opacity:0.8;" data-i18n="index.extra.project_hint">(huskes til neste funn)</span></label>
             <div class="prosjekt-rad">
               <input id="em-project" type="text" autocomplete="off" placeholder="Søk etter AO-prosjekt" data-i18n-attr="placeholder:index.extra.project_placeholder" />
-              <button type="button" id="em-project-clear" class="btn-ghost prosjekt-fjern" hidden aria-label="Fjern prosjekt">✕</button>
+              <button type="button" id="em-project-clear" class="btn-ghost prosjekt-fjern" hidden aria-label="Fjern prosjekt" data-i18n-attr="aria-label:index.fjern_prosjekt">✕</button>
             </div>
             <ul id="em-project-list" class="prosjekt-liste" hidden></ul>
           </div>
@@ -1527,7 +1527,7 @@
     </div>
     <dialog id="arbeidsliste-dialog" class="arbeidsliste-dialog" aria-labelledby="arbeidsliste-tittel">
       <form method="dialog" class="arbeidsliste-dialoghode">
-        <h2 id="arbeidsliste-tittel">Overfør arbeidslista</h2>
+        <h2 id="arbeidsliste-tittel" data-i18n="overforing.tittel">Overfør arbeidslista</h2>
         <button class="btn" value="lukk" data-i18n="common.close">Lukk</button>
       </form>
       <p id="arbeidsliste-konto"></p>
@@ -1540,7 +1540,7 @@
         <button type="button" class="btn" id="arbeidsliste-forhandsvis" hidden data-i18n="index.arbeidsliste.forhandsvis">Forhåndsvis kopien</button>
         <button type="button" class="btn" id="arbeidsliste-slett" hidden data-i18n="index.arbeidsliste.slett">Slett serverkopien</button>
       </div>
-      <p id="arbeidsliste-advarsel" hidden>
+      <p id="arbeidsliste-advarsel" hidden data-i18n="overforing.advarsel">
         Lista finnes fortsatt på den andre enheten. Sjekk om funn allerede er sendt og publiser fra én enhet.
         Når du henter inn lista, blir den lagret i denne nettleseren og kan åpnes her uten nett.
       </p>

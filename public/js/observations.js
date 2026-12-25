@@ -2,13 +2,14 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { defaultCoObservers, loadMedobs, speciesDisplayName, activityDisplayName, activityBokmalName, loadAllowUnknownCount } from './storage.js?v=v1.79.0';
+import { aoMerknad } from './ao-merknad.js?v=v1.81.0';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityBokmalName, alderKjonnDisplayName, loadAllowUnknownCount } from './storage.js?v=v1.81.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.79.0';
-import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.79.0';
+import { openEditModal } from './edit-modal.js?v=v1.81.0';
+import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.81.0';
 
 /**
  * Render observasjoner i tabellvisning
@@ -43,7 +44,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
       idx = groups.length;
       indexByKey.set(visitKey, idx);
       groups.push({
-        key: (obs.placeName && obs.placeName.trim()) || 'Uten stedsnavn',
+        key: (obs.placeName && obs.placeName.trim()) || t('observations.uten_sted'),
         visitKey,
         items: [],
       });
@@ -68,8 +69,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         const bp = taksonomiskPlass(b.species);
         if (ap !== bp) return ap < bp ? -1 : 1;
       }
-      const an = (a.species && a.species.taxonName) ? a.species.taxonName.toLowerCase() : '';
-      const bn = (b.species && b.species.taxonName) ? b.species.taxonName.toLowerCase() : '';
+      const an = (a.species && a.species.taxonName) ? artsnavnFraAo(a.species.taxonName).toLowerCase() : '';
+      const bn = (b.species && b.species.taxonName) ? artsnavnFraAo(b.species.taxonName).toLowerCase() : '';
       return an.localeCompare(bn, 'nb');
     });
   });
@@ -124,6 +125,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
 
     const groupRow = document.createElement('tr');
     groupRow.className = 'obs-group-row';
+    groupRow.dataset.visitKey = group.visitKey;
     const groupCell = document.createElement('td');
     groupCell.colSpan = 3;
     groupCell.className = 'obs-group-title';
@@ -241,6 +243,9 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
 
     group.items.forEach((obs, obsIndex) => {
       const tr = document.createElement('tr');
+      // Leses av flytt-funn.js (dra et funn til et annet besøk)
+      tr.dataset.visitKey = group.visitKey;
+      tr.dataset.obsIndex = String(observations.indexOf(obs));
       
       // Alternerende bakgrunn (settes på td-er for full bredde)
       const altBg = obsIndex % 2 === 1 ? 'rgba(100,116,139,0.08)' : null;
@@ -282,10 +287,10 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         rarityMerke.className = 'obs-rarity-badge';
         rarityMerke.textContent = '⚠️';
         const titleParts = [];
-        if (obs.rarityWarning.header) titleParts.push(obs.rarityWarning.header);
-        if (obs.rarityWarning.body) titleParts.push(obs.rarityWarning.body);
+        if (obs.rarityWarning.header) titleParts.push(aoMerknad(obs.rarityWarning.header));
+        if (obs.rarityWarning.body) titleParts.push(aoMerknad(obs.rarityWarning.body));
         rarityMerke.title = titleParts.join('\n');
-        rarityMerke.setAttribute('aria-label', `Sjeldenhetsvarsel: ${obs.rarityWarning.header || obs.rarityWarning.body}`);
+        rarityMerke.setAttribute('aria-label', `${t('observations.sjelden')}: ${aoMerknad(obs.rarityWarning.header || obs.rarityWarning.body)}`);
         primaryLine.appendChild(rarityMerke);
       }
       // Skjul-merke (øye med strek) rett etter arten/aktiviteten på hovedlinja,
@@ -298,7 +303,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         const badge = document.createElement('span');
         badge.className = 'obs-hide-badge';
         badge.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
-        badge.title = `Skjult for offentligheten til ${full}. Ingen andre kan se funnet. Endre via blyant-ikonet.`;
+        badge.title = t('observations.skjult_til', { dato: full });
         primaryLine.appendChild(badge);
       }
       // Allerede publisert til AO. Lista tømmes ikke automatisk etter sending, så
@@ -307,8 +312,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         const sendtMerke = document.createElement('span');
         sendtMerke.className = 'obs-sent-badge';
         sendtMerke.textContent = '✓';
-        sendtMerke.title = 'Allerede sendt til Artsobservasjoner';
-        sendtMerke.setAttribute('aria-label', 'Allerede sendt til Artsobservasjoner');
+        sendtMerke.title = t('observations.sent.title');
+        sendtMerke.setAttribute('aria-label', t('observations.sent.title'));
         primaryLine.appendChild(sendtMerke);
       }
       // Viser at det er lagt inn en kommentar (offentlig og/eller privat) —
@@ -318,10 +323,10 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         kommentarMerke.className = 'obs-comment-badge';
         kommentarMerke.textContent = '💬';
         const titleParts = [];
-        if (obs.comment) titleParts.push(`Kommentar: ${obs.comment}`);
-        if (obs.privateComment) titleParts.push(`Privat kommentar: ${obs.privateComment}`);
+        if (obs.comment) titleParts.push(t('observations.kommentar', { tekst: obs.comment }));
+        if (obs.privateComment) titleParts.push(t('overforing.privat_kommentar', { tekst: obs.privateComment }));
         kommentarMerke.title = titleParts.join('\n');
-        kommentarMerke.setAttribute('aria-label', 'Kommentar lagt inn');
+        kommentarMerke.setAttribute('aria-label', t('observations.comment.title'));
         primaryLine.appendChild(kommentarMerke);
       }
       // AO-prosjekt (project-picker.js). Prosjektet huskes til neste funn, så uten
@@ -330,16 +335,16 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         const prosjektMerke = document.createElement('span');
         prosjektMerke.className = 'obs-project-badge';
         prosjektMerke.textContent = '📁';
-        prosjektMerke.title = `Prosjekt: ${obs.project.name}`;
-        prosjektMerke.setAttribute('aria-label', `Prosjekt: ${obs.project.name}`);
+        prosjektMerke.title = t('observations.project.title', { name: obs.project.name });
+        prosjektMerke.setAttribute('aria-label', t('observations.project.title', { name: obs.project.name }));
         primaryLine.appendChild(prosjektMerke);
       }
       primaryTd.appendChild(primaryLine);
 
       // Underlinje: kun alder/kjønn, og kun når noe faktisk er satt.
       const subParts = [];
-      if (obs.age) subParts.push(obs.age);
-      if (obs.gender) subParts.push(obs.gender);
+      if (obs.age) subParts.push(alderKjonnDisplayName(obs.age));
+      if (obs.gender) subParts.push(alderKjonnDisplayName(obs.gender));
       if (subParts.length) {
         const subline = document.createElement('div');
         subline.className = 'obs-subline';
@@ -564,7 +569,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
       const editBtn = document.createElement('button');
       editBtn.className = 'edit-obs-btn';
       editBtn.textContent = '✏️';
-      editBtn.title = 'Rediger observasjon';
+      editBtn.title = t('index.em.edit');
+      editBtn.setAttribute('aria-label', editBtn.title);
       editBtn.addEventListener('click', () => {
         if (globalIndex === -1) return;
         openEditModal(observations, globalIndex, () => {
@@ -578,7 +584,8 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'delete-obs-btn';
       deleteBtn.textContent = '🗑️';
-      deleteBtn.title = 'Slett observasjon';
+      deleteBtn.title = t('observations.delete.title');
+      deleteBtn.setAttribute('aria-label', deleteBtn.title);
       deleteBtn.style.marginLeft = '4px';
       deleteBtn.addEventListener('click', () => {
         if (globalIndex === -1) return;
@@ -586,7 +593,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         // Lagre slettet observasjon og posisjon for undo
         const deletedObs = observations[globalIndex];
         const deletedIndex = globalIndex;
-        const speciesName = (deletedObs.species && speciesDisplayName(deletedObs.species)) || 'Observasjon';
+        const speciesName = (deletedObs.species && speciesDisplayName(deletedObs.species)) || t('observations.observasjon');
 
         // Fjern fra array
         observations.splice(globalIndex, 1);

@@ -4,9 +4,8 @@
 
 import { checkRarity } from './rarity.js';
 
-// Placeholder i art-feltet forklarer hvorfor det er låst før lokasjon er valgt.
-const SEARCH_PLACEHOLDER_LOCKED = 'Velg lokasjon først ↑';
-const SEARCH_PLACEHOLDER_READY = 'Skriv artsnavn her …';
+import { t } from './i18n.js?v=v1.81.0';
+import { activityOptionName } from './storage.js?v=v1.81.0';
 
 export function updateSectionStates(state, dom) {
   const hasLocation = !!(dom.placeInput && dom.placeInput.value.trim());
@@ -32,7 +31,7 @@ export function updateSectionStates(state, dom) {
     }
     dom.input.disabled = !hasLocation;
     // Selvforklarende låst tilstand: feltet forteller hva som mangler.
-    dom.input.placeholder = hasLocation ? SEARCH_PLACEHOLDER_READY : SEARCH_PLACEHOLDER_LOCKED;
+    dom.input.placeholder = t(hasLocation ? 'index.search_placeholder' : 'search.location_first');
     dom.countInput.disabled = !hasLocation || !state.selectedSpecies || unknownCount;
     dom.activitySelect.disabled = !hasLocation || !state.selectedSpecies || !countOk;
     dom.activitySubmitBtn.disabled = dom.activitySelect.disabled;
@@ -60,7 +59,7 @@ export function updateSectionStates(state, dom) {
       const lastActivity = localStorage.getItem('lastActivity');
       if (lastActivity && dom.activitySelect) {
         for (let i = 0; i < dom.activitySelect.options.length; i++) {
-          if (dom.activitySelect.options[i].text === lastActivity) {
+          if (activityOptionName(dom.activitySelect.options[i]) === lastActivity) {
             dom.activitySelect.selectedIndex = i;
             break;
           }

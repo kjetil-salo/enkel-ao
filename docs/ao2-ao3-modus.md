@@ -34,7 +34,8 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
 | Pattedyr | Sendes via AO 3, som for e-postkontoer fra før |
 | Opprette lokalitet | Ikke tilgjengelig |
 | Sjeldenhetsvarsel, køteller | Vises ikke (krever AO2-tokens) |
-| Tidligere sendt (liste, redigering, sletting, bilde etterpå) | Melding med lenke til «Mine sider» på AO 3 |
+| Tidligere sendt: liste | Hentes fra AO 3 (`src/ao3_sightings.py`), se under |
+| Tidligere sendt: redigering, sletting, bilde etterpå | Knappene vises ikke. «AO ↗» åpner funnet på AO 3 |
 | Prosjekter | Melding i prosjektvelgeren |
 | Arts-tall og meldinger | Melding på `/artsobservasjoner.html`. Lista over egne lokaliteter virker |
 | Meldingsvakt (push) | Skjult på `/varsler.html` |
@@ -45,6 +46,30 @@ Den sentrale sperren er i `public/js/api.js`: `loggInnMedLagretLegitimasjon()` s
 `false` uten nettverkskall, og `ensureAoTokens()` henter bare egne lokaliteter via AO 3 og
 svarer `false`. Funksjonene som krever AO2-tokens, blir dermed stille i stedet for å logge
 inn på AO 2 i bakgrunnen.
+
+## «Tidligere sendt» fra AO 3
+
+`POST /api/ao-my-sightings` med `{mode: 'ao3', username, password, days}` gir samme svarformat
+som AO2-veien, pluss tre nye felt: `via: 'ao3'`, `degradert` (AO 3 svarte ikke: «vet ikke», ikke
+«ingen funn») og `utenDetaljer` (antall funn uten antall og aktivitet). Passordet følger kallet
+fordi AO3-modus ikke har tokens hos klienten. Det lagres ikke på serveren. Egen kvote per IP.
+
+Verifisert mot ekte AO 3 med testkontoen 25.12.2026, bare lesende kall:
+
+- `POST /core/SightingSearch/SearchAsList` med `myReports` og `myObservations` gir unionen: alt
+  brukeren har rapportert eller er med på.
+- `lastNumberOfDays` må alltid være med. Et søk uten tidsrom svarte ikke innen 20 sekunder.
+  60 dager tok 5–6 sekunder første gang.
+- Datoen er norsk midnatt som UTC (`2026-11-17T23:00:00Z` er 18. november).
+- Søket gir ikke antall, aktivitet eller kommentar. De hentes fra `GET /core/Sightings/{id}`
+  (0,1–0,2 s per funn): de 200 nyeste, fire om gangen, i høyst 12 sekunder. Resten vises
+  uten antall, og siden sier fra.
+- `site.id` og `taxon.id` er de samme som i AO 2. `reporter.id` sammenlignes med `user_id` fra
+  innloggingen for å skille egne funn fra dem man er med på.
+- AO 3 gir bare en tallkode for valideringsstatus, så AOs merknad (⚠️) vises ikke.
+
+Er AO2-modus valgt, men innloggingen gikk via AO3-reserven (e-post, ingen AO2-tokens), hentes
+lista også fra AO 3, med oppfordring om å logge inn på nytt for å få redigeringen tilbake.
 
 ## AO2-modus
 
@@ -60,5 +85,6 @@ byttet om man ikke vil ha varslene.
 
 - `tests/test_ao_import.py::test_ao_login_ao3_modus_spor_aldri_ao2`: AO 2 kalles aldri,
   alias og innhentet arbeidsliste avvises.
+- `tests/test_ao3_sightings.py` og «AO 3» i `tests/e2e_playwright/tests/sendt.spec.ts`: «Tidligere sendt».
 - `tests/unit/ao-modus.test.js`: standardverdi, lagring, og at api.js ikke spør AO 2.
 - `tests/unit/direct-send-stream.test.js`: sending i AO3-modus går rett til `/api/ao3-import`.

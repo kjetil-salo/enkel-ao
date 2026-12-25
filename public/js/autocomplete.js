@@ -2,11 +2,12 @@
  * Autocomplete-modul for stedsnavn i etterregistreringsmodus
  */
 
+import { t } from './i18n.js?v=v1.81.0';
 import { getNetworkMode, getAllOfflineLocations } from './offline-db.js';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 // Versjonert import: hard avhengighet til en navngitt eksport.
-import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.79.0';
+import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.81.0';
 
 // Serveren lagrer ikke passord og kan bare fornye en sesjon med logintokenet
 // (korreksjon 9). Sier serveren «utløpt», logger vi inn med legitimasjonen som
@@ -145,7 +146,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null, optio
         color: var(--muted);
         font-size: 0.9em;
       ">
-        🔍 Søker etter lokaliteter...
+        ${t('sok.lokaliteter')}
       </div>
     `;
     dropdown.style.display = 'block';
@@ -254,7 +255,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null, optio
           if (data.auth_expired) fornyInnloggingEnGang();
           const hint = document.createElement('div');
           hint.style.cssText = 'padding: 8px 12px; font-size: 0.75em; color: var(--muted); border-top: 1px solid var(--border);';
-          hint.innerHTML = '💡 <a href="/profil.html#ao-username" style="color: inherit; text-decoration: underline;">Logg inn</a> for flere lokaliteter';
+          hint.innerHTML = t('sok.logg_inn_flere');
           dropdown.appendChild(hint);
         }
       } else if (!privateLokaliteterHentet && (data.auth_expired || data.not_logged_in)) {
@@ -265,7 +266,7 @@ export function initAutocomplete(placeInput, onSelect, getPosition = null, optio
             color: var(--muted);
             font-size: 0.85em;
           ">
-            Ingen treff. <a href="/profil.html#ao-username" style="color: inherit; text-decoration: underline;">Logg inn</a> for å søke i alle AO-lokaliteter.
+            ${t('sok.ingen_logg_inn')}
           </div>
         `;
         dropdown.style.display = 'block';

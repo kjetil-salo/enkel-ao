@@ -9,8 +9,10 @@ import {
   getSpeciesMeta,
   findBokmalByNynorskTerm,
   searchSpecies,
-} from './species_offline.js?v=v1.79.0';
-import { speciesDisplayName, loadNynorskArtsnavn } from './storage.js?v=v1.79.0';
+} from './species_offline.js?v=v1.81.0';
+import { speciesDisplayName } from './storage.js?v=v1.81.0';
+
+import { t, getLanguage } from './i18n.js?v=v1.81.0';
 
 export { searchSpecies };
 
@@ -36,7 +38,7 @@ export function buildSpeciesResultItem(item, isSelected, onSelect) {
 
   const nameSpan = document.createElement('span');
   nameSpan.className = 'result-name';
-  nameSpan.textContent = speciesDisplayName(item) || item.norwegian || '(ukjent navn)';
+  nameSpan.textContent = speciesDisplayName(item) || item.norwegian || t('kart.ukjent_art');
   row.appendChild(nameSpan);
 
   if (item.scientificName || item.latin) {
@@ -64,7 +66,7 @@ export function renderResults(state, dom) {
   dom.resultsEl.innerHTML = '';
 
   if (!state.currentResults.length) {
-    dom.resultCount.textContent = '0 treff';
+    dom.resultCount.textContent = t('sok.treff', { n: 0 });
     return;
   }
 
@@ -75,7 +77,7 @@ export function renderResults(state, dom) {
     dom.resultsEl.appendChild(div);
   });
 
-  dom.resultCount.textContent = `${state.currentResults.length} treff`;
+  dom.resultCount.textContent = t('sok.treff', { n: state.currentResults.length });
 }
 
 export function chooseItem(index, state, dom, callbacks) {
@@ -278,7 +280,7 @@ function withTimeout(promise, ms) {
  * @param {object} [options]
  * @param {boolean} [options.includeSubtaxa=false]
  * @param {boolean} [options.forceOffline]
- * @param {'nb'|'nn'} [options.userLanguage]
+ * @param {'nb'|'nn'|'en'} [options.userLanguage]
  * @param {() => void} [options.onAoStart]
  * @param {(item: object) => boolean} [options.offlineFilter]
  * @returns {Promise<{results: Array<object>, source: 'short'|'offline'|'offline_empty'|'ao'|'offline_fallback', error?: Error}>}
@@ -294,7 +296,7 @@ export async function sokArter(term, options = {}) {
     options.forceOffline !== undefined
       ? Boolean(options.forceOffline)
       : localStorage.getItem('forceOfflineSpecies') === '1';
-  const userLanguage = options.userLanguage || (loadNynorskArtsnavn() ? 'nn' : 'nb');
+  const userLanguage = options.userLanguage || getLanguage();
   const offlineFilter = typeof options.offlineFilter === 'function' ? options.offlineFilter : null;
 
   const filterOffline = (rawList) => {
@@ -365,8 +367,8 @@ export async function fetchResults(term, state, dom, callbacks) {
     state.activeIndex = -1;
     renderResults(state, dom);
     dom.emptyMsgEl.style.display = q.length ? 'block' : 'none';
-    if (!q.length) dom.emptyMsgEl.textContent = 'Ingen treff ennå. Skriv minst 2 tegn.';
-    else dom.emptyMsgEl.textContent = 'Skriv litt mer for å få treff.';
+    if (!q.length) dom.emptyMsgEl.textContent = t('search.minimum');
+    else dom.emptyMsgEl.textContent = t('search.more');
     return;
   }
 
@@ -376,7 +378,7 @@ export async function fetchResults(term, state, dom, callbacks) {
   const res = await sokArter(q, {
     includeSubtaxa,
     onAoStart: () => {
-      callbacks.updateStatus('loading', 'Søker i Artsobservasjoner …');
+      callbacks.updateStatus('loading', t('search.start'));
     },
   });
 
@@ -386,23 +388,23 @@ export async function fetchResults(term, state, dom, callbacks) {
 
   if (res.source === 'offline') {
     dom.emptyMsgEl.style.display = state.currentResults.length ? 'none' : 'block';
-    callbacks.updateStatus('idle', 'Klar for søk');
+    callbacks.updateStatus('idle', t('search.ready'));
     return;
   }
 
   if (res.source === 'offline_empty') {
     dom.emptyMsgEl.style.display = 'block';
-    dom.emptyMsgEl.textContent = 'Ingen treff i offline-listen.';
-    callbacks.updateStatus('idle', 'Klar for søk');
+    dom.emptyMsgEl.textContent = t('search.empty.offline');
+    callbacks.updateStatus('idle', t('search.ready'));
     return;
   }
 
   if (res.source === 'ao') {
     if (!state.currentResults.length) {
       dom.emptyMsgEl.style.display = 'block';
-      dom.emptyMsgEl.textContent = 'Ingen treff fra Artsobservasjoner.';
+      dom.emptyMsgEl.textContent = t('search.empty.ao');
     }
-    callbacks.updateStatus('idle', 'Klar for søk');
+    callbacks.updateStatus('idle', t('search.ready'));
     return;
   }
 
@@ -417,20 +419,20 @@ export async function fetchResults(term, state, dom, callbacks) {
   );
 
   const settingsLenke =
-    '<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ Innstillinger</a>';
+    `<a href="/settings.html" style="color:#3b82f6;text-decoration:underline;">⚙️ ${t('settings.title')}</a>`;
   let årsak;
   if (serverNede) {
-    årsak = 'Ingen kontakt med server';
+    årsak = t('search.server_down');
   } else if (!navigator.onLine) {
-    årsak = 'Du er offline';
+    årsak = t('search.offline');
   } else {
-    årsak = 'AO svarer ikke';
+    årsak = t('search.ao_down');
   }
-  const statusHtml = årsak + ' — bruker lokal artsliste — ' + settingsLenke;
+  const statusHtml = årsak + ` — ${t('search.local_fallback')} — ` + settingsLenke;
   callbacks.updateStatus('error', årsak, statusHtml);
   if (!state.currentResults.length) {
     dom.emptyMsgEl.style.display = 'block';
-    dom.emptyMsgEl.textContent = 'Ingen treff i lokal artsliste.';
+    dom.emptyMsgEl.textContent = t('search.empty.local');
   }
 }
 

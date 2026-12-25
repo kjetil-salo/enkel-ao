@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { CURRENT_NEWS_SPLASH, STORAGE_KEY } from '../../../public/js/news-splash.js';
+import { CURRENT_NEWS_SPLASH, STORAGE_KEY } from '../fixtures';
 
 for (const modus of ['Felt', 'Etterregistrering']) {
   test(`bred visning i ${modus} viser publisering ved siden av en lang liste`, async ({ page }) => {

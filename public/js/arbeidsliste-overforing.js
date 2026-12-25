@@ -1,7 +1,8 @@
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.79.0';
+import { t, getLocale } from './i18n.js?v=v1.81.0';
+import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
-import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName } from './storage.js?v=v1.79.0';
+import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName, activityDisplayName, alderKjonnDisplayName } from './storage.js?v=v1.81.0';
 import {
   aktivInnhentetListe, apneInnhentetListe, lagreInnhentetKopi,
   lesInnhentetListe, lukkInnhentetListe,
@@ -12,27 +13,34 @@ import {
 } from './arbeidsliste-sesjon.js';
 
 function tidspunkt(ts) {
-  return new Date(ts * 1000).toLocaleString('nb-NO', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(ts * 1000).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' });
+}
+
+// Serveren lagrer kilden på norsk; bare visningen oversettes.
+function kildenavn(kilde) {
+  const nokkel = { Mobil: 'overforing.kilde.mobil', Datamaskin: 'overforing.kilde.datamaskin' }[kilde];
+  return nokkel ? t(nokkel) : kilde;
 }
 
 function oppsummer(kopi) {
-  if (!kopi) return 'Ingen lagret kopi. Lagre lista fra enheten du registrerte på.';
+  if (!kopi) return t('overforing.ingen_kopi');
   const periode = kopi.fraDato === kopi.tilDato ? kopi.fraDato : [kopi.fraDato, kopi.tilDato].filter(Boolean).join('–');
-  return [`${kopi.antall} observasjoner`, kopi.kilde, periode, `lagret ${tidspunkt(kopi.lagretTs)}`].filter(Boolean).join(' · ');
+  return [t(kopi.antall === 1 ? 'overforing.antall_en' : 'overforing.antall', { n: kopi.antall }), kildenavn(kopi.kilde), periode,
+    t('overforing.lagret_tid', { tid: tidspunkt(kopi.lagretTs) })].filter(Boolean).join(' · ');
 }
 
 function beskrivObservasjon(obs) {
   const rad = document.createElement('li');
   const navn = speciesDisplayName(obs.species) || obs.species?.scientificName ||
-    obs.species?.scientificNameHtml?.replace(/<[^>]+>/g, '') || 'Ukjent art';
+    obs.species?.scientificNameHtml?.replace(/<[^>]+>/g, '') || t('overforing.ukjent_art');
   const art = document.createElement('strong');
-  art.textContent = `${navn} · ${obs.count ?? 'Ukjent antall'}`;
+  art.textContent = `${navn} · ${obs.count ?? t('overforing.ukjent_antall')}`;
   rad.append(art);
   const tid = obs.timestamp?.replace('T', ' ');
   const til = obs.tilKlokkeslett?.replace('T', ' ');
-  const detaljer = [obs.placeName, tid, til && `til ${til}`, obs.activity, obs.age, obs.gender,
-    obs.hideUntil && `Skjult til ${obs.hideUntil}`, obs.sentTs && 'Allerede merket som sendt',
-    obs.comment, obs.privateComment && `Privat kommentar: ${obs.privateComment}`].filter(Boolean);
+  const detaljer = [obs.placeName, tid, til && t('overforing.til', { tid: til }), activityDisplayName(obs.activity), alderKjonnDisplayName(obs.age), alderKjonnDisplayName(obs.gender),
+    obs.hideUntil && t('overforing.skjult_til', { dato: obs.hideUntil }), obs.sentTs && t('overforing.alt_sendt'),
+    obs.comment, obs.privateComment && t('overforing.privat_kommentar', { tekst: obs.privateComment })].filter(Boolean);
   if (detaljer.length) {
     const tekst = document.createElement('p');
     tekst.textContent = detaljer.join(' · ');
@@ -40,11 +48,11 @@ function beskrivObservasjon(obs) {
   }
   if (obs.photo?.startsWith('data:image/jpeg;base64,')) {
     const bilde = document.createElement('img');
-    bilde.alt = `Bilde av ${navn}`;
+    bilde.alt = t('overforing.bilde_av', { navn });
     bilde.loading = 'lazy';
     bilde.addEventListener('error', () => {
       const tekst = document.createElement('p');
-      tekst.textContent = 'Bildet kunne ikke vises.';
+      tekst.textContent = t('overforing.bilde_feil');
       bilde.replaceWith(tekst);
     }, { once: true });
     bilde.src = obs.photo;
@@ -96,7 +104,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     taInn.hidden = !aktivPaServer || !sesjon || !vistKopi;
     for (const knapp of handlinger) knapp.disabled = Boolean(jobb);
     info.textContent = sesjon ? oppsummer(kopi) : '';
-    kontoInfo.textContent = sesjon ? `AO-konto: ${sesjon.alias}` : '';
+    kontoInfo.textContent = sesjon ? t('overforing.konto', { alias: sesjon.alias }) : '';
   }
 
   function oppdaterLokalt() {
@@ -104,7 +112,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     try {
       const innhentet = aktivInnhentetListe();
       lokal.hidden = !innhentet && !lesInnhentetListe();
-      lokal.textContent = innhentet ? 'Vis lista fra denne enheten' : 'Åpne innhentet liste';
+      lokal.textContent = t(innhentet ? 'overforing.vis_lokal' : 'index.arbeidsliste.lokal');
     } catch {
       lokal.hidden = true;
     }
@@ -118,7 +126,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
         throw new DOMException('Kontokonteksten er endret.', 'AbortError');
       }
       if (brukSesjon && lesOverforingssesjon()?.token !== brukSesjon.token) {
-        const feil = new Error('Logg inn på nytt for å fortsette overføringen.');
+        const feil = new Error(t('overforing.logg_inn_igjen'));
         feil.status = 401;
         throw feil;
       }
@@ -134,7 +142,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     const data = await svar.json().catch(() => null);
     kontrollerKontekst();
     if (!svar.ok || !data || data.error) {
-      const feil = new Error(data?.error || 'Kunne ikke kontakte serveren. Prøv igjen.');
+      const feil = new Error(data?.error || t('overforing.ingen_server'));
       feil.status = svar.status;
       throw feil;
     }
@@ -144,7 +152,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
   function brukNett(tekst, handling) {
     if (jobb) return;
     if (isOfflineMode() || navigator.onLine === false) {
-      status.textContent = 'Overføring krever nett. Velg Hybrid eller Online og prøv igjen.';
+      status.textContent = t('overforing.krever_nett');
       return;
     }
     const aktivJobb = new AbortController();
@@ -159,9 +167,9 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
         visKopi();
       }
       if (feil.name === 'QuotaExceededError') {
-        status.textContent = 'Denne enheten har for lite lagringsplass. Serverkopien er beholdt.';
+        status.textContent = t('overforing.lite_plass');
       } else if (feil instanceof TypeError) {
-        status.textContent = 'Kunne ikke kontakte serveren. Kontroller nettet og prøv igjen.';
+        status.textContent = t('overforing.sjekk_nett');
       } else {
         status.textContent = feil.message;
       }
@@ -188,31 +196,31 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     kopi = null;
     visKopi();
     dialog.showModal();
-    brukNett('Sjekker overføring …', async (signal) => {
+    brukNett(t('overforing.sjekker'), async (signal) => {
       const { aktiv } = await api('/status', signal, { medSesjon: false });
       aktivPaServer = aktiv;
       if (!aktiv) {
-        status.textContent = 'Listeoverføring er midlertidig utilgjengelig.';
+        status.textContent = t('overforing.utilgjengelig');
         return;
       }
       if (sesjon) {
         await lastMetadata(signal);
         if (vilHente) await lastForhandsvisning(signal);
       }
-      status.textContent = sesjon ? '' : 'Logg inn med samme AO-konto på begge enhetene.';
+      status.textContent = sesjon ? '' : t('overforing.samme_konto');
     });
   }
 
   function bekreftPrivatListe() {
-    if (hentAktivFellestur()) throw new Error('Kopier først fellesturen til privat liste fra Fellestur-siden.');
+    if (hentAktivFellestur()) throw new Error(t('overforing.fellestur_forst'));
     return bekreftLagretListe();
   }
 
   function bekreftLagretListe() {
-    if (sendingPagar()) throw new Error('Vent til den pågående AO-sendingen er ferdig.');
+    if (sendingPagar()) throw new Error(t('overforing.vent_sending'));
     const lagret = lesArbeidslisteForOverforing();
     if (JSON.stringify(lagret) !== JSON.stringify(synligeFunn())) {
-      throw new Error('Den synlige lista har endringer som mangler i lokal lagring. Ta vare på dem og prøv igjen.');
+      throw new Error(t('overforing.ulagret'));
     }
     return lagret;
   }
@@ -232,12 +240,12 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     lukkMeny(hent);
     visDialog(true);
   });
-  loggInn.addEventListener('click', () => brukNett('Bekrefter AO-kontoen …', async (signal) => {
+  loggInn.addEventListener('click', () => brukNett(t('overforing.bekrefter_konto'), async (signal) => {
     // Eierbeviset leses fra AO 2s profilside (src/arbeidsliste_auth.py).
-    if (erAo3Modus()) throw new Error(ao3Mangler('Overføring av arbeidslista'));
+    if (erAo3Modus()) throw new Error(ao3Mangler(t('ao_modus.f.overforing')));
     const konto = kontoKontekst();
     const password = localStorage.getItem('ao_password');
-    if (!konto.brukernavn || !password) throw new Error('Legg inn AO-innloggingen i Innstillinger først.');
+    if (!konto.brukernavn || !password) throw new Error(t('overforing.innlogging_mangler'));
     const body = JSON.stringify({ username: konto.brukernavn, password });
     const data = await api('/innlogging', signal, { medSesjon: false, body });
     if (!data.sesjon || !lagreOverforingssesjon(data.sesjon, konto)) return;
@@ -246,16 +254,16 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     if (vilHente) await lastForhandsvisning(signal);
     status.textContent = '';
   }));
-  lagre.addEventListener('click', () => brukNett('Lagrer privat kopi …', async (signal) => {
+  lagre.addEventListener('click', () => brukNett(t('overforing.lagrer'), async (signal) => {
     const observations = bekreftPrivatListe();
-    if (!observations.length) throw new Error('Arbeidslista er tom.');
+    if (!observations.length) throw new Error(t('overforing.tom'));
     const lokalMetadata = aktivInnhentetListe();
-    if (lokalMetadata && lokalMetadata.eier !== sesjon.eier) throw new Error('Logg inn med AO-kontoen som eier lista.');
+    if (lokalMetadata && lokalMetadata.eier !== sesjon.eier) throw new Error(t('overforing.feil_eier'));
     const pakke = { liste: { schemaVersion: 1, observations },
       kilde: matchMedia('(pointer: coarse)').matches ? 'Mobil' : 'Datamaskin', erstatter: kopi?.id ?? null };
     const grunnlag = JSON.stringify(pakke);
     if (!forsok || forsok.grunnlag !== grunnlag) {
-      if (kopi && !confirm(`Erstatte kopien fra ${tidspunkt(kopi.lagretTs)} for ${sesjon.alias}?`)) {
+      if (kopi && !confirm(t('overforing.erstatt', { tid: tidspunkt(kopi.lagretTs), alias: sesjon.alias }))) {
         status.textContent = '';
         return;
       }
@@ -282,21 +290,21 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     } catch {
       endret = true;
     }
-    status.textContent = `Lagret for henting på en annen enhet. ${oppsummer(kvittering)}.${endret ? ' Nyere lokale endringer venter på lagring.' : ''}`;
+    status.textContent = `${t('overforing.lagret', { kopi: oppsummer(kvittering) })}${endret ? ` ${t('overforing.nyere_endringer')}` : ''}`;
     try {
       await lastMetadata(signal);
-      if (kopi?.id !== kvittering.id) status.textContent = 'Lagringen ble bekreftet. Serveren viser nå gjeldende status for kontoen.';
+      if (kopi?.id !== kvittering.id) status.textContent = t('overforing.bekreftet');
     } catch {
       // Lagringskvitteringen gjelder selv om oppdatering av serverstatus feiler.
     }
   }));
-  forhåndsvis.addEventListener('click', () => brukNett('Henter forhåndsvisning …', async (signal) => {
+  forhåndsvis.addEventListener('click', () => brukNett(t('overforing.henter'), async (signal) => {
     await lastMetadata(signal);
     await lastForhandsvisning(signal);
     status.textContent = '';
   }));
-  slett.addEventListener('click', () => brukNett('Sletter serverkopien …', async (signal) => {
-    if (!kopi || !confirm('Slette den private serverkopien? Lokale lister beholdes.')) {
+  slett.addEventListener('click', () => brukNett(t('overforing.sletter'), async (signal) => {
+    if (!kopi || !confirm(t('overforing.slett_sporsmal'))) {
       status.textContent = '';
       return;
     }
@@ -308,13 +316,13 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     }
     kopi = null;
     visKopi();
-    status.textContent = 'Serverkopien er slettet.';
+    status.textContent = t('overforing.slettet');
   }));
-  taInn.addEventListener('click', () => brukNett('Sjekker kopien …', async (signal) => {
+  taInn.addEventListener('click', () => brukNett(t('overforing.sjekker_kopi'), async (signal) => {
     if (!vistKopi) return;
     function bekreftTomListe() {
       if (bekreftPrivatListe().length || lesPrivatArbeidsliste().length || aktivInnhentetListe()) {
-        throw new Error('Arbeidslista må være tom. Ta vare på den via Sikkerhetskopi i Innstillinger før du henter inn.');
+        throw new Error(t('overforing.ma_vaere_tom'));
       }
     }
     bekreftTomListe();
@@ -333,7 +341,7 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     });
     listeEndret();
     dialog.close();
-    varsle('Kopien er hentet inn i Lista di.');
+    varsle(t('overforing.hentet'));
   }));
 
   lokal.addEventListener('click', async () => {

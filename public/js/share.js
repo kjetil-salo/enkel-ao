@@ -9,7 +9,9 @@
  * Se docs/deling-av-observasjoner-plan.md.
  */
 
-import { offentligUrl } from './utils.js?v=v1.79.0';
+import { t, getLanguage } from './i18n.js?v=v1.81.0';
+import { artsnavnFraAo } from './storage.js?v=v1.81.0';
+import { offentligUrl } from './utils.js?v=v1.81.0';
 
 const NAME_KEY = 'shareDisplayName_v1';
 const SHARES_KEY = 'myShares_v1';
@@ -33,6 +35,9 @@ export function nyesteDagsObservasjoner(observations) {
 }
 
 function formatDato(iso) {
+  if (getLanguage() === 'en' && iso?.length >= 10) {
+    return new Date(`${iso.slice(0, 10)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
   const mnd = ['januar', 'februar', 'mars', 'april', 'mai', 'juni',
     'juli', 'august', 'september', 'oktober', 'november', 'desember'];
   if (!iso || iso.length < 10) return '';
@@ -191,23 +196,23 @@ function visResultat(box, overlay, url, record, erOppdatering, bilderFalt) {
 
   const bilderVarsel = bilderFalt > 0
     ? `<p style="margin:0 0 10px 0;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,0.12);color:#fbbf24;font-size:0.8em;line-height:1.4;">
-        ⚠️ ${bilderFalt} bilde${bilderFalt !== 1 ? 'r' : ''} kunne ikke bli med i delingen (for stort, eller nettleseren fikk ikke behandlet det). Resten er delt som normalt.
+        ${t(bilderFalt === 1 ? 'deling.bilder_falt_en' : 'deling.bilder_falt', { n: bilderFalt })}
       </p>`
     : '';
 
   box.innerHTML = `
-    <h3 style="margin:0 0 12px 0;font-size:1.05em;">${erOppdatering ? '🔄 Delingen er oppdatert' : '🔗 Lenken er klar'}</h3>
+    <h3 style="margin:0 0 12px 0;font-size:1.05em;">${t(erOppdatering ? 'deling.oppdatert' : 'deling.klar')}</h3>
     ${bilderVarsel}
     <input id="share-url" readonly value="${url}"
       style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,0.25));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;" />
     <p style="margin:10px 0 16px 0;font-size:0.8em;color:var(--muted);line-height:1.4;">
-      Alle som har lenken kan se den. Den slutter å virke etter 14 dager.
+      ${t('deling.info')}
     </p>
     <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
-      <button type="button" id="share-withdraw" style="${knappSekundaer}color:var(--muted);">Trekk tilbake</button>
+      <button type="button" id="share-withdraw" style="${knappSekundaer}color:var(--muted);">${t('deling.trekk')}</button>
       <div style="display:flex;gap:8px;">
-        <button type="button" id="share-close" style="${knappSekundaer}">Lukk</button>
-        <button type="button" id="share-copy" style="${knappPrimaer}">Kopier lenke</button>
+        <button type="button" id="share-close" style="${knappSekundaer}">${t('common.close')}</button>
+        <button type="button" id="share-copy" style="${knappPrimaer}">${t('deling.kopier')}</button>
       </div>
     </div>`;
 
@@ -221,7 +226,7 @@ function visResultat(box, overlay, url, record, erOppdatering, bilderFalt) {
       urlInput.select();
       document.execCommand('copy');
     }
-    e.target.textContent = 'Kopiert!';
+    e.target.textContent = t('deling.kopiert');
   });
 
   box.querySelector('#share-withdraw').addEventListener('click', async (e) => {
@@ -234,11 +239,11 @@ function visResultat(box, overlay, url, record, erOppdatering, bilderFalt) {
       });
       if (!r.ok) throw new Error();
       glemDeling(slug);
-      box.innerHTML = '<p style="margin:0;font-size:0.95em;">Delingen er trukket tilbake. Lenken virker ikke lenger.</p>';
+      box.innerHTML = `<p style="margin:0;font-size:0.95em;">${t('deling.trukket')}</p>`;
       setTimeout(() => overlay.remove(), 1800);
     } catch (_) {
       e.target.disabled = false;
-      e.target.textContent = 'Kunne ikke trekke tilbake';
+      e.target.textContent = t('deling.trekk_feilet');
     }
   });
 }
@@ -256,7 +261,7 @@ export function openShareDialog(observations, existing = null) {
   const skjulte = observations.filter((o) => o.hideUntil).length;
   const delbare = observations.filter((o) => !o.hideUntil);
   if (!delbare.length) {
-    alert('Alle observasjonene er merket «skjul til dato» og kan ikke deles.');
+    alert(t('deling.alle_skjult'));
     return;
   }
 
@@ -266,13 +271,13 @@ export function openShareDialog(observations, existing = null) {
   const lagretNavn = localStorage.getItem(NAME_KEY) || '';
 
   const rader = delbare.map((obs, i) => {
-    const navn = (obs.species && obs.species.taxonName) || '';
+    const navn = artsnavnFraAo(obs.species && obs.species.taxonName);
     const tid = (obs.timestamp || '').slice(11, 16);
     const sted = obs.placeName || '';
     const fotoHtml = obs.photo ? `
         <label style="display:flex;align-items:center;gap:6px;margin:4px 0 0 30px;font-size:0.78em;color:var(--muted);cursor:pointer;">
           <img src="${obs.photo}" style="width:32px;height:32px;object-fit:cover;border-radius:6px;flex-shrink:0;" alt="" />
-          <input type="checkbox" data-photo-idx="${i}" checked style="margin:0;" /> Del bilde
+          <input type="checkbox" data-photo-idx="${i}" checked style="margin:0;" /> ${t('deling.del_bilde')}
         </label>` : '';
     return `
       <div style="padding:8px 0;border-bottom:1px solid var(--border,rgba(148,163,184,0.15));">
@@ -288,24 +293,24 @@ export function openShareDialog(observations, existing = null) {
       </div>`;
   }).join('');
 
-  const knappTekst = erOppdatering ? 'Oppdater' : 'Lag lenke';
+  const knappTekst = t(erOppdatering ? 'deling.oppdater' : 'deling.lag');
 
   box.innerHTML = `
-    <h3 style="margin:0 0 4px 0;font-size:1.05em;">${erOppdatering ? '🔄 Oppdater delingen' : '🔗 Del funnene'}</h3>
+    <h3 style="margin:0 0 4px 0;font-size:1.05em;">${t(erOppdatering ? 'deling.oppdater_tittel' : 'deling.tittel')}</h3>
     <p style="margin:0 0 14px 0;font-size:0.8em;color:var(--muted);line-height:1.35;">
-      ${erOppdatering ? 'Samme lenke fortsetter å virke — innholdet erstattes. ' : ''}
-      ${dato ? `Forhåndsvalgt: ${dato}. ` : ''}Hak av det du vil dele.
-      ${skjulte ? `<br>${skjulte} skjult${skjulte !== 1 ? 'e' : ''} observasjon${skjulte !== 1 ? 'er' : ''} er utelatt.` : ''}
+      ${erOppdatering ? `${t('deling.samme_lenke')} ` : ''}
+      ${dato ? `${t('deling.forhandsvalgt', { dato })} ` : ''}${t('deling.hak_av')}
+      ${skjulte ? `<br>${t(skjulte === 1 ? 'deling.skjult_en' : 'deling.skjult', { n: skjulte })}` : ''}
     </p>
-    <label style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">Vist som</label>
-    <input id="share-name" placeholder="Navnet ditt" maxlength="40" value="${lagretNavn.replace(/"/g, '&quot;')}"
+    <label style="font-size:0.8em;color:var(--muted);display:block;margin-bottom:4px;">${t('deling.vist_som')}</label>
+    <input id="share-name" placeholder="${t('deling.navn')}" maxlength="40" value="${lagretNavn.replace(/"/g, '&quot;')}"
       style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,0.25));background:var(--card-bg);color:var(--text);font-size:16px;box-sizing:border-box;margin-bottom:12px;" />
     <div id="share-list" style="max-height:38vh;overflow-y:auto;margin-bottom:14px;">${rader}</div>
     <p style="margin:0 0 14px 0;font-size:0.75em;color:var(--muted);line-height:1.35;">
-      Posisjon deles aldri — kun lokalitetsnavn. Alle med lenken kan se den, og den slutter å virke etter 14 dager.
+      ${t('deling.personvern')}
     </p>
     <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <button type="button" id="share-cancel" style="${knappSekundaer}">Avbryt</button>
+      <button type="button" id="share-cancel" style="${knappSekundaer}">${t('common.cancel')}</button>
       <button type="button" id="share-create" style="${knappPrimaer}">${knappTekst}</button>
     </div>`;
 
@@ -315,7 +320,7 @@ export function openShareDialog(observations, existing = null) {
     const valgteIdx = [...box.querySelectorAll('#share-list input[data-idx]:checked')]
       .map((cb) => Number(cb.dataset.idx));
     if (!valgteIdx.length) {
-      alert('Velg minst én observasjon.');
+      alert(t('deling.velg_en'));
       return;
     }
 
@@ -329,7 +334,7 @@ export function openShareDialog(observations, existing = null) {
     const epost = !navn && lagretAoBruker.includes('@') ? lagretAoBruker : '';
 
     e.target.disabled = true;
-    e.target.textContent = erOppdatering ? 'Oppdaterer…' : 'Lager lenke…';
+    e.target.textContent = t(erOppdatering ? 'deling.oppdaterer' : 'deling.lager');
     try {
       // Nedskaler bare bildene som faktisk skal deles — resten strippes helt
       // fra det som sendes (ikke bare skjules på siden etterpå). Feiler
@@ -366,7 +371,7 @@ export function openShareDialog(observations, existing = null) {
       });
       const result = await resp.json();
       if (!resp.ok || !result.ok) {
-        throw new Error(result.error || (erOppdatering ? 'Kunne ikke oppdatere delingen' : 'Kunne ikke lage lenke'));
+        throw new Error(result.error || (t(erOppdatering ? 'deling.oppdater_feilet' : 'deling.lag_feilet')));
       }
 
       const slug = result.slug;

@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.79.0" />
+    <link rel="stylesheet" href="style.css?v=v1.81.0" />
     <style>
       .settings-card {
         background: var(--card-bg, #111827);
@@ -117,11 +117,11 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.79.0';
-      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.79.0';
-      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.79.0';
-      import { erAo3Modus, ao3Mangler } from './js/ao-modus.js?v=v1.79.0';
-      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin } from './js/api.js?v=v1.79.0';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.81.0';
+      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.81.0';
+      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.81.0';
+      import { erAo3Modus, ao3Mangler } from './js/ao-modus.js?v=v1.81.0';
+      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin } from './js/api.js?v=v1.81.0';
 
       applyTranslations();
       document.title = t('ao_page.page_title');
@@ -158,7 +158,7 @@
         if (erAo3Modus()) {
           // Arts-tall og meldinger finnes bare mot AO 2 ennå (docs/ao2-ao3-modus.md).
           document.getElementById('ao-species-body').innerHTML =
-            `<p style="margin:0;color:var(--muted,#aaa);">${_esc(ao3Mangler('Arts-tall og meldinger'))}</p>`;
+            `<p style="margin:0;color:var(--muted,#aaa);">${_esc(ao3Mangler(t('ao_modus.f.artstall')))}</p>`;
           return;
         }
         const data = await hentAoArtstall();

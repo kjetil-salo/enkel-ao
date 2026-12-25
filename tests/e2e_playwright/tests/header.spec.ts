@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { CURRENT_NEWS_SPLASH, STORAGE_KEY } from '../../../public/js/news-splash.js';
+import { CURRENT_NEWS_SPLASH, STORAGE_KEY } from '../fixtures';
 
 test.use({ serviceWorkers: 'block' });
 

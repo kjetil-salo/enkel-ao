@@ -81,6 +81,18 @@ def test_nynorsk_field_present_and_reasonable_coverage():
     assert coverage > 0.7, f'Uventet lav nynorsk-dekning: {coverage:.0%} ({with_nynorsk}/{len(species)})'
 
 
+def test_engelske_navn_paa_alle_rader():
+    """Mangler de, må tools/enrich_english.py kjøres på nytt (f.eks. etter gruppesynk)."""
+    rader = _load()
+    uten = [r['norwegian'] for r in rader
+            if not r.get('nameEng') or not all(s.get('nameEng') for s in r['subspecies'])]
+    assert not uten, f'Uten engelsk navn: {uten}'
+    navn = {r['norwegian']: r['nameEng'] for r in rader}
+    # AO bruker Corvus corone for kråke; direkte oppslag ville gitt Carrion Crow
+    assert navn['kråke'] == 'Hooded Crow'
+    assert navn['gråmåke'] == 'European Herring Gull'
+
+
 def test_extended_data_model_fields_and_antall_funn():
     species = _arter()
     for s in species:

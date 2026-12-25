@@ -9,7 +9,7 @@
  */
 
 import { loadObservations } from './storage.js';
-import { t } from './i18n.js?v=v1.79.0';
+import { t } from './i18n.js?v=v1.81.0';
 
 export const HINT_ID = 'start-with-location-v1';
 const COOKIE_NAME = 'enkelAoHintRead';
@@ -83,11 +83,11 @@ function showHint() {
   bubble.className = 'coachmark-bubble';
   bubble.setAttribute('role', 'dialog');
   bubble.setAttribute('aria-modal', 'true');
-  bubble.setAttribute('aria-label', 'Slik kommer du i gang');
+  bubble.setAttribute('aria-label', t('registration.hint.aria'));
 
   const title = document.createElement('strong');
   title.className = 'coachmark-title';
-  title.textContent = '👋 Start her';
+  title.textContent = t('registration.hint.title');
 
   const body = document.createElement('p');
   body.className = 'coachmark-body';
@@ -108,14 +108,14 @@ function showHint() {
   more.style.marginTop = '6px';
   const moreLink = document.createElement('a');
   moreLink.href = 'help.html';
-  moreLink.textContent = '📖 Les mer om hvordan appen fungerer';
+  moreLink.textContent = t('registration.hint.help');
   moreLink.style.color = '#3b82f6';
   more.appendChild(moreLink);
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'coachmark-button';
-  button.textContent = 'Skjønner';
+  button.textContent = t('common.got_it');
 
   bubble.appendChild(title);
   bubble.appendChild(body);

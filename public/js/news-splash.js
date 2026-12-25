@@ -4,7 +4,7 @@
  * Slik publiseres en nyhet:
  * 1. Sett enabled: true.
  * 2. Sett en ny, unik id.
- * 3. Skriv punktene i items.
+ * 3. Skriv punktene i items. Tekstene ligger i i18n/{nb,nn,en}.js (`nyhet.*`).
  *
  * Et punkt kan ha `image: { src, alt }` og `link: { href, text }`. Begge er
  * valgfrie. Bildefilen må også inn i STATIC_ASSETS i sw.js.
@@ -12,6 +12,8 @@
  * Versjonsbump og changelog gir aldri splash alene. Den vises bare når denne
  * konfigen bevisst endres.
  */
+
+import { t } from './i18n.js?v=v1.81.0';
 
 const COOKIE_NAME = 'enkelAoNewsRead';
 export const STORAGE_KEY = 'enkelAoNewsRead';
@@ -24,31 +26,24 @@ export const CURRENT_NEWS_SPLASH = {
   id: 'desember-2026-tale-v1',
   items: [
     {
-      title: '🎙️ Snakk inn funnene',
-      body: 'Slå på «Talekommandoer» øverst i Innstillinger, trykk på mikrofonen og si '
-        + 'for eksempel «flytt til Solheimsviken, to gråmåke næringssøkende». Appen bytter '
-        + 'til lokaliteten nær deg og legger funnet i lista. «Legg til en gråmåke» øker '
-        + 'antallet. Den forstår ny lokasjon og nye funn.',
+      get title() { return t('nyhet.tale.tittel'); },
+      get body() { return t('nyhet.tale.tekst'); },
       image: {
         src: '/img/nyhet-tale.jpg',
-        alt: 'En begeistret fuglekikker ved sjøen snakker inn i mobilen. På skjermen har appen '
-          + 'byttet til Solheimsviken og registrert to gråmåker etter en talekommando.',
+        get alt() { return t('nyhet.tale.alt'); },
       },
     },
     {
-      title: '🟡 Når Artsobservasjoner er nede',
-      body: 'Da får du et gult varsel øverst. Du kan registrere som vanlig og sende når '
-        + 'AO er oppe igjen.',
+      get title() { return t('nyhet.nede.tittel'); },
+      get body() { return t('nyhet.nede.tekst'); },
     },
     {
-      title: '🗺️ Se alle funnene dine på kart',
-      body: 'Trykk «Vis alle på kart» øverst i lista. Hver lokalitet får en sirkel med '
-        + 'antall funn. Takk til Espen!',
+      get title() { return t('nyhet.kart.tittel'); },
+      get body() { return t('nyhet.kart.tekst'); },
     },
     {
-      title: '↩️ Trykket feil? Angre',
-      body: 'Etter hver registrering har du et par sekunder på å trykke «Angre». Da er '
-        + 'funnet tilbake i skjemaet, klart til å rettes.',
+      get title() { return t('nyhet.angre.tittel'); },
+      get body() { return t('nyhet.angre.tekst'); },
     },
   ],
 };
@@ -116,7 +111,7 @@ function createNewsSplash(items) {
 
   const title = document.createElement('h2');
   title.id = 'news-splash-title';
-  title.textContent = 'Nytt i Enkel-AO';
+  title.textContent = t('nyhet.overskrift');
 
   const list = document.createElement('div');
   list.className = 'news-splash-list';
@@ -210,7 +205,7 @@ function createNewsSplash(items) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'news-splash-button';
-  button.textContent = 'Skjønner';
+  button.textContent = t('nyhet.ok');
   button.addEventListener('click', () => {
     markNewsRead(CURRENT_NEWS_SPLASH.id);
     overlay.remove();
@@ -219,7 +214,7 @@ function createNewsSplash(items) {
   const changelog = document.createElement('a');
   changelog.className = 'news-splash-link';
   changelog.href = '/changelog.html';
-  changelog.textContent = 'Se endringslogg';
+  changelog.textContent = t('nyhet.endringslogg');
 
   panel.appendChild(title);
   panel.appendChild(list);
@@ -237,14 +232,14 @@ function createNewsSplash(items) {
   const hint = document.createElement('button');
   hint.type = 'button';
   hint.className = 'news-splash-scroll-hint';
-  hint.setAttribute('aria-label', 'Bla ned for mer');
+  hint.setAttribute('aria-label', t('nyhet.bla'));
   // Tegnet chevron, ikke et Unicode-tegn: «⌄» rendrer spinkelt og ulikt på tvers
   // av plattformer, og ble nesten usynlig mot uttoningen.
   hint.innerHTML = '<span class="news-splash-scroll-knapp" aria-hidden="true">'
     + '<svg width="22" height="14" viewBox="0 0 22 14" fill="none">'
     + '<path d="M3 3 L11 11 L19 3" stroke="currentColor" stroke-width="3" '
     + 'stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
-    + '<span class="news-splash-scroll-tekst">Mer under</span>';
+    + `<span class="news-splash-scroll-tekst">${t('nyhet.mer')}</span>`;
   hint.addEventListener('click', () => {
     panel.scrollBy({ top: panel.clientHeight * 0.8, behavior: 'smooth' });
   });

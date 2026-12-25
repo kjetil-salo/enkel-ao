@@ -23,6 +23,18 @@ test('kartet fullfører oppstart med GPS-posisjon og kan velge et offline-områd
   expect(errors).toEqual([]);
 });
 
+test('engelsk ordbok er tilgjengelig når en installert app åpnes uten nett', async ({ page, context }) => {
+  await page.goto(`${BASE}/settings.html`);
+  await page.getByRole('radio', { name: 'English', exact: true }).click();
+  await context.setOffline(true);
+  const fresh = await context.newPage();
+  await fresh.goto(BASE);
+  await expect(fresh.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(fresh.getByText('② Add observation', { exact: true })).toBeVisible();
+  await fresh.goto(`${BASE}/help.html`);
+  await expect(fresh.getByRole('heading', { name: 'Quick start', exact: true })).toBeVisible();
+});
+
 test('ny side og kart starter uten nett etter installasjon, og lokaliteter overlever sidebytte', async ({ page, context }) => {
   test.setTimeout(60000);
   await page.evaluate(async () => {

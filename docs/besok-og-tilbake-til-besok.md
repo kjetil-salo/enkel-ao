@@ -127,6 +127,28 @@ besøket på én gang. Erstattet 🕐, som bare satte tid (PR #17).
 Reglene ligger i `anvendGruppeEndring()` i `public/js/gruppe-redigering.js`,
 skilt fra DOM-en; selve modalen er `apneGruppeRedigering()` i samme fil.
 
+## Dra et funn til et annet besøk
+
+For den som gikk fra plass A til plass B og glemte å bytte plass i appen. Ett
+funn om gangen dras til riktig gruppe i ③ (`public/js/flytt-funn.js`).
+
+- **Mus:** dra raden. **Berøring:** hold inne på arten i 350 ms, så dra. Beveger
+  fingeren seg før det, er det vanlig rulling. Siden ruller når man drar mot
+  skjermkanten.
+- **En kopi av hele raden følger pekeren** (`.flytt-brikke`), som når
+  hurtigknappene omsorteres. Ved berøring ligger den over fingeren, så arten
+  ikke dekkes. Raden i lista falmer til man slipper.
+- **Finnes ikke plass B i lista ennå**, men er valgt i ①, vises et slippfelt
+  øverst på skjermen mens man drar. Det gir et nytt besøk på B.
+- **Klokkeslettet beholdes.** Bare stedet var feil. Tidsspennet til begge
+  gruppene regnes ut på nytt av seg selv.
+- Funnet får målets `visitId` og arver låsen. Sjeldenhetsvarselet fjernes,
+  siden det gjaldt den gamle lokaliteten.
+- Sendte funn flyttes ikke, og ingenting flyttes mens en AO-sending pågår.
+- «Angre» i 5 sekunder. Feiler lagringen, rulles flyttingen tilbake.
+
+Uten dra-og-slipp: ✏️ på raden bytter lokalitet på det ene funnet.
+
 ## Implementasjon
 
 | Fil | Ansvar |

@@ -7,6 +7,8 @@
  * Lukkes banneret, holder det seg borte til AO har vært oppe igjen og går ned på nytt. I Offline-modus spørres det aldri.
  */
 
+import { t } from './i18n.js?v=v1.81.0';
+
 const LUKKET_KEY = 'aoNedeLukket_v1';
 const INTERVALL_MS = 2 * 60 * 1000;
 // Når AO er nede, spør oftere: banneret skal bort så snart AO virker igjen
@@ -25,12 +27,15 @@ function lagBanner() {
   el.setAttribute('role', 'status');
   el.hidden = true;
   el.innerHTML = `
-    <span class="ao-nede-tekst">⚠️ <strong>Artsobservasjoner er nede akkurat nå.</strong>
-    Du kan fortsette å registrere her, men må vente med å sende til AO til den er oppe igjen.</span>
-    <button type="button" class="ao-nede-lukk" aria-label="Lukk meldingen">✕</button>`;
+    <span class="ao-nede-tekst">${t('ao_nede.tekst')}</span>
+    <button type="button" class="ao-nede-lukk" aria-label="${t('ao_nede.lukk')}">✕</button>`;
   el.querySelector('.ao-nede-lukk').addEventListener('click', () => {
     el.hidden = true;
     try { sessionStorage.setItem(LUKKET_KEY, '1'); } catch { /* valgfritt */ }
+  });
+  document.addEventListener('i18n:language-changed', () => {
+    el.querySelector('.ao-nede-tekst').innerHTML = t('ao_nede.tekst');
+    el.querySelector('.ao-nede-lukk').setAttribute('aria-label', t('ao_nede.lukk'));
   });
   document.body.prepend(el);
   return el;

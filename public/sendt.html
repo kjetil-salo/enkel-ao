@@ -375,7 +375,7 @@
         enhetene dine. <a href="/help.html#tidligere-sendt">Slik virker den</a>.
       </p>
       <div class="ao-topp">
-        <select id="ao-dager" class="ao-dager" aria-label="Hvor langt tilbake">
+        <select id="ao-dager" class="ao-dager" aria-label="Hvor langt tilbake" data-i18n-attr="aria-label:sendt.hvor_langt">
           <option value="2" selected>Siste 2 dager</option>
           <option value="7">Siste 7 dager</option>
           <option value="14">Siste 14 dager</option>
@@ -415,24 +415,24 @@
     <div id="endre-modal" class="modal-bakgrunn" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="em-tittel">
         <div class="modal-topp">
-          <h2 id="em-tittel">Endre funn</h2>
-          <button type="button" class="lukk" id="em-lukk" aria-label="Lukk">✕</button>
+          <h2 id="em-tittel" data-i18n="sendt.em.tittel">Endre funn</h2>
+          <button type="button" class="lukk" id="em-lukk" aria-label="Lukk" data-i18n-attr="aria-label:common.close">✕</button>
         </div>
         <p class="modal-funn" id="em-funn"></p>
 
         <div id="em-laster" class="laster">
-          <div class="spinner" role="status" aria-label="Henter"></div>
-          <div id="em-laster-tekst">Henter funnets detaljer …</div>
+          <div class="spinner" role="status" aria-label="Henter" data-i18n-attr="aria-label:common.fetching"></div>
+          <div id="em-laster-tekst" data-i18n="sendt.em.henter">Henter funnets detaljer …</div>
         </div>
 
         <div id="em-skjema" hidden>
           <div class="em-rad em-art-boks">
-            <label for="em-art">Art</label>
+            <label for="em-art" data-i18n="index.em.species_label">Art</label>
             <div class="em-art-valgt" id="em-art-valgt">
               <span id="em-art-navn"></span>
               <button type="button" class="btn-liten" id="em-art-bytt" data-i18n="sendt.change_species">Bytt art</button>
             </div>
-            <input type="text" id="em-art" placeholder="Søk etter art …"
+            <input type="text" id="em-art" placeholder="Søk etter art …" data-i18n-attr="placeholder:sendt.em.sok_art"
                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                    aria-autocomplete="list" aria-controls="em-art-treff" hidden />
             <div class="em-treff" id="em-art-treff" role="listbox" hidden></div>
@@ -446,39 +446,39 @@
           </div>
 
           <div class="em-rad">
-            <label for="em-aktivitet">Aktivitet</label>
+            <label for="em-aktivitet" data-i18n="sendt.em.aktivitet">Aktivitet</label>
             <select id="em-aktivitet"></select>
           </div>
 
           <div class="em-rad-par">
             <div class="em-rad">
-              <label for="em-alder">Alder</label>
+              <label for="em-alder" data-i18n="sendt.em.alder">Alder</label>
               <select id="em-alder"></select>
             </div>
             <div class="em-rad">
-              <label for="em-kjonn">Kjønn</label>
+              <label for="em-kjonn" data-i18n="sendt.em.kjonn">Kjønn</label>
               <select id="em-kjonn"></select>
             </div>
           </div>
 
           <div class="em-rad">
-            <label for="em-kommentar">Åpen kommentar (synlig for andre)</label>
+            <label for="em-kommentar" data-i18n="sendt.em.kommentar">Åpen kommentar (synlig for andre)</label>
             <textarea id="em-kommentar" rows="2"></textarea>
           </div>
 
           <div class="em-flagg" id="em-flagg">
-            <label><input type="checkbox" data-flagg="uncertain"> Usikker artsbestemming</label>
-            <label><input type="checkbox" data-flagg="notSpontaneous"> Ikke spontan</label>
-            <label><input type="checkbox" data-flagg="interesting"> Interessant kommentar</label>
+            <label><input type="checkbox" data-flagg="uncertain"> <span data-i18n="sendt.em.usikker">Usikker artsbestemming</span></label>
+            <label><input type="checkbox" data-flagg="notSpontaneous"> <span data-i18n="sendt.em.ikke_spontan">Ikke spontan</span></label>
+            <label><input type="checkbox" data-flagg="interesting"> <span data-i18n="sendt.em.interessant">Interessant kommentar</span></label>
           </div>
 
           <div class="em-rad">
-            <span class="em-etikett">Medobservatører</span>
+            <span class="em-etikett" data-i18n="index.em.medobs_label">Medobservatører</span>
             <div id="em-medobs-liste" class="gruppe-medobs-liste"></div>
-            <label for="em-medobs-sok">Søk etter en observatør hos AO</label>
+            <label for="em-medobs-sok" data-i18n="sendt.em.medobs_sok">Søk etter en observatør hos AO</label>
             <div class="gruppe-medobs-sok">
-              <input id="em-medobs-sok" type="text" placeholder="Navn eller AO-alias" autocomplete="off">
-              <button id="em-medobs-legg-til" type="button" class="btn-liten">Legg til</button>
+              <input id="em-medobs-sok" type="text" placeholder="Navn eller AO-alias" data-i18n-attr="placeholder:sendt.em.medobs_hint" autocomplete="off">
+              <button id="em-medobs-legg-til" type="button" class="btn-liten" data-i18n="common.add">Legg til</button>
             </div>
           </div>
 
@@ -503,8 +503,8 @@
     <div id="bilde-modal" class="modal-bakgrunn" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bm-tittel">
         <div class="modal-topp">
-          <h2 id="bm-tittel">Legg til bilde</h2>
-          <button type="button" class="lukk" id="bm-lukk" aria-label="Lukk">✕</button>
+          <h2 id="bm-tittel" data-i18n="sendt.bm.tittel">Legg til bilde</h2>
+          <button type="button" class="lukk" id="bm-lukk" aria-label="Lukk" data-i18n-attr="aria-label:common.close">✕</button>
         </div>
         <p class="modal-funn" id="bm-funn"></p>
 
@@ -512,13 +512,13 @@
         <div id="bm-velg">
           <div class="dropsone" id="bm-drop">
             <div class="dropsone-ikon">🖼️</div>
-            <div class="bare-mus"><strong>Dra bildet hit</strong></div>
-            <div class="bare-mus dropsone-eller">eller</div>
+            <div class="bare-mus"><strong data-i18n="sendt.bm.dra">Dra bildet hit</strong></div>
+            <div class="bare-mus dropsone-eller" data-i18n="sendt.bm.eller">eller</div>
             <div class="dropsone-knapper">
               <button type="button" class="btn-liten primar" id="bm-fil" data-i18n="sendt.pick_file">📷 Velg bilde</button>
               <button type="button" class="btn-liten skjult" id="bm-lim" data-i18n="index.common.paste">📋 Lim inn</button>
             </div>
-            <p class="dropsone-hint bare-mus">Du kan også lime inn med ⌘V / Ctrl+V</p>
+            <p class="dropsone-hint bare-mus" data-i18n="sendt.bm.lim">Du kan også lime inn med ⌘V / Ctrl+V</p>
           </div>
           <input type="file" id="bm-fil-input" accept="image/*" style="display:none" />
           <!-- initPhotoPicker krever en forhåndsvisning; her går bildet rett videre
@@ -529,15 +529,15 @@
         <!-- Steg 2: beskjær og juster -->
         <div id="bm-rediger" hidden>
           <div class="lerret-ramme"><canvas id="bm-lerret"></canvas></div>
-          <p class="dropsone-hint">Dra i hjørnene for å beskjære, eller inni for å flytte utsnittet. Visningen zoomer inn på utsnittet når du slipper.</p>
+          <p class="dropsone-hint" data-i18n="bilde.hint">Dra i hjørnene for å beskjære, eller inni for å flytte utsnittet. Visningen zoomer inn på utsnittet når du slipper.</p>
           <div class="skyv">
-            <label for="bm-eksponering">Eksponering</label>
+            <label for="bm-eksponering" data-i18n="bilde.eksponering">Eksponering</label>
             <input type="range" id="bm-eksponering" min="-100" max="100" value="0" step="5" />
             <output id="bm-eksponering-verdi" for="bm-eksponering">0</output>
             <!-- Egen slider, ikke en del av eksponeringen: en fugl mot lys himmel
                  trenger at BARE det mørke løftes. Skrur man i stedet opp
                  eksponeringen, brenner himmelen ut før fuglen er synlig. -->
-            <label for="bm-skygger">Mørke partier</label>
+            <label for="bm-skygger" data-i18n="bilde.skygger">Mørke partier</label>
             <input type="range" id="bm-skygger" min="0" max="100" value="0" step="5" />
             <output id="bm-skygger-verdi" for="bm-skygger">0</output>
           </div>
@@ -567,15 +567,16 @@
     </div>
 
     <script type="module">
-      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, activityBokmalName, speciesDisplayName } from '/js/storage.js';
-      import { openShareDialog } from '/js/share.js';
-      import { initAoStatus } from '/js/ao-status.js?v=v1.79.0';
-      import { erAo3Modus } from '/js/ao-modus.js?v=v1.79.0';
+      import { aoMerknad } from '/js/ao-merknad.js?v=v1.81.0';
+      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, artsnavnFraAo, ventPaaArtsnavn, activityBokmalName, activityOptionName, alderKjonnDisplayName, speciesDisplayName } from '/js/storage.js?v=v1.81.0';
+      import { openShareDialog } from '/js/share.js?v=v1.81.0';
+      import { initAoStatus } from '/js/ao-status.js?v=v1.81.0';
+      import { erAo3Modus } from '/js/ao-modus.js?v=v1.81.0';
       initAoStatus();
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.
-      import { t as tr, applyTranslations } from '/js/i18n.js?v=v1.79.0';
+      import { t as tr, applyTranslations, getLanguage } from '/js/i18n.js?v=v1.81.0';
 
       applyTranslations();
       document.title = tr('sendt.title');
@@ -593,13 +594,15 @@
       // (v1.59.7). En cachet gammel kopi ville gitt TypeError i det slideren eller
       // zoomen brukes — eller SyntaxError som stopper hele denne modulen. Se
       // «Versjonering» i CLAUDE.md (v1.53.15).
-      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.79.0';
-      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.79.0';
-      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.79.0';
-      import { sokArter } from '/js/species-search.js?v=v1.79.0';
-      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.79.0';
+      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.81.0';
+      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.81.0';
+      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.81.0';
+      import { sokArter } from '/js/species-search.js?v=v1.81.0';
+      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.81.0';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
+      const MND_EN = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
       const MND = ['januar', 'februar', 'mars', 'april', 'mai', 'juni',
         'juli', 'august', 'september', 'oktober', 'november', 'desember'];
 
@@ -619,7 +622,8 @@
         const klokke = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         const idag = new Date();
         const sammeDag = d.toDateString() === idag.toDateString();
-        if (sammeDag) return `I dag kl. ${klokke}`;
+        if (sammeDag) return tr('sendt.i_dag_kl', { tid: klokke });
+        if (getLanguage() === 'en') return `${d.getDate()} ${MND_EN[d.getMonth()]}, ${klokke}`;
         return `${d.getDate()}. ${MND[d.getMonth()]} kl. ${klokke}`;
       }
 
@@ -646,6 +650,7 @@
       const dagerEl = document.getElementById('ao-dager');
       const oppdaterEl = document.getElementById('ao-oppdater');
       let funnCache = [];
+      let viaAo3 = false;
       const aapneSteder = new Map();
       const fjernerFunn = new Set();
       const fjernedeFunn = new Set();
@@ -669,6 +674,7 @@
       function formatDato(iso) {
         const [aar, mnd, dag] = String(iso || '').split('-');
         if (!dag) return iso || '';
+        if (getLanguage() === 'en') return `${Number(dag)} ${MND_EN[Number(mnd) - 1]}`;
         return `${Number(dag)}. ${MND[Number(mnd) - 1]}`;
       }
 
@@ -678,7 +684,7 @@
       // hverandres markup.
       function rapportorHtml(funn) {
         return funn.isReporter || !funn.reporter ? ''
-          : `<span class="rapportert-av">Rapportert av ${tekst(funn.reporter)}</span>`;
+          : `<span class="rapportert-av">${tr('sendt.rapportert_av', { navn: tekst(funn.reporter) })}</span>`;
       }
 
       // Rollemerke: om DU står som rapportør avgjør om «Endre» finnes nedenfor
@@ -686,8 +692,14 @@
       // Et synlig merke på HVER rad gjør skillet synlig i et blikk nedover
       // lista, i stedet for noe man må legge merke til er fraværende.
       function rolleHtml(funn) {
+        // Titlene under lover handlinger som ikke finnes for AO3 i appen.
+        if (viaAo3) {
+          return funn.isReporter === true
+            ? `<span class="funn-rolle egen">${tr('sendt.role_own')}</span>`
+            : `<span class="funn-rolle med">${tr('sendt.role_with')}</span>`;
+        }
         if (funn.isReporter !== true && funn.canRemoveSelf !== true) {
-          return `<span class="funn-rolle" title="Rollen din kunne ikke bekreftes">Ukjent rolle</span>`;
+          return `<span class="funn-rolle" title="${attr(tr('sendt.role_unknown_title'))}">${tr('sendt.role_unknown')}</span>`;
         }
         return funn.isReporter === true
           ? `<span class="funn-rolle egen" title="${attr(tr('sendt.role_own_title'))}">${tr('sendt.role_own')}</span>`
@@ -718,8 +730,8 @@
       function renderFunn(funn) {
         const detaljer = [funn.time, activityDisplayName(funn.activity)].filter(Boolean).join(' · ');
         const advarsel = funn.triggeredRules
-          ? `<div class="advarsel">⚠️ Artsobservasjoner har en merknad til dette funnet:
-             ${tekst(funn.triggeredRules)}</div>`
+          ? `<div class="advarsel">⚠️ ${tr('sendt.merknad')}
+             ${tekst(aoMerknad(funn.triggeredRules))}</div>`
           : '';
         // To faste, atskilte ikoner i stedet for ett som bytter mening: et
         // bilde-merke (ren indikator, ikke klikkbar) forteller at det ALLEREDE
@@ -731,15 +743,15 @@
         const harMerke = funn.hasImage
           ? `<span class="har-bilde" role="img" aria-label="${attr(tr('sendt.has_image'))}" title="${attr(tr('sendt.has_image'))}">${ICON_HAR_BILDE}</span>` : '';
         const leggTilTekst = funn.hasImage ? tr('sendt.add_one_more') : tr('sendt.add_image');
-        const leggTilBilde = `<button class="ikonknapp" data-bilde="${attr(funn.sightingId)}"
+        const leggTilBilde = viaAo3 ? '' : `<button class="ikonknapp" data-bilde="${attr(funn.sightingId)}"
                aria-label="${attr(leggTilTekst)}" title="${attr(leggTilTekst)}">${ICON_LEGG_TIL_BILDE}</button>`;
 
         // Bilder kan alle involverte legge til, men bare rapportøren kan endre
         // funnet. AO skjuler selv «Endre» for andre, så vi speiler den regelen i
         // stedet for å tilby noe som ville blitt avvist.
-        const endre = funn.isReporter === true
+        const endre = !viaAo3 && funn.isReporter === true
           ? `<button class="ikonknapp" data-endre="${attr(funn.sightingId)}"
-               aria-label="Endre funn" title="Endre funn">✎</button>`
+               aria-label="${attr(tr('sendt.em.tittel'))}" title="${attr(tr('sendt.em.tittel'))}">✎</button>`
           : '';
         const rapportor = rapportorHtml(funn);
         // `canRemoveSelf` og `isReporter` er gjensidig utelukkende (se
@@ -751,16 +763,16 @@
           ? `<button class="ikonknapp ikonknapp-farlig" data-fjern-meg="${attr(funn.sightingId)}"
                ${fjernerFunn.has(String(funn.sightingId)) ? 'disabled' : ''}
                aria-label="${attr(tr('sendt.remove_me'))}" title="${attr(tr('sendt.remove_me'))}">🗑</button>` : '';
-        const slett = funn.isReporter === true
+        const slett = !viaAo3 && funn.isReporter === true
           ? `<button class="ikonknapp ikonknapp-farlig" data-slett="${attr(funn.sightingId)}"
-               aria-label="Slett funn" title="Slett funn">🗑</button>` : '';
+               aria-label="${attr(tr('sendt.slett_funn'))}" title="${attr(tr('sendt.slett_funn'))}">🗑</button>` : '';
 
         return `
           <div class="funn" id="funn-${attr(funn.sightingId)}">
             <div class="funn-hode">
               <div class="funn-linje1">
-                <span class="funn-art"><span class="antall">${tekst(funn.quantity)}</span>
-                  ${tekst(funn.taxonName)}</span>
+                <span class="funn-art">${funn.quantity ? `<span class="antall">${tekst(funn.quantity)}</span>` : ''}
+                  ${tekst(artsnavnFraAo(funn.taxonName))}</span>
                 ${rolleHtml(funn)}
               </div>
               <span class="funn-meta">${[tekst(detaljer), rapportor].filter(Boolean).join(' · ')}</span>
@@ -770,7 +782,7 @@
               ${leggTilBilde}
               ${endre}
               <a class="ikonknapp" href="${attr(funn.url)}" target="_blank" rel="noopener"
-                 aria-label="Åpne funnet hos Artsobservasjoner" title="Vis på AO">AO ↗</a>
+                 aria-label="${attr(tr('sendt.apne_hos_ao'))}" title="${attr(tr('sendt.view_on_ao'))}">AO ↗</a>
               ${fjern}
               ${slett}
             </div>
@@ -783,21 +795,27 @@
         huskAapneSteder();
         document.getElementById('ao-status').textContent = '';
         const t = hentTokens();
-        if (!t.loginToken || !t.authCookie) {
-          // Lagret innlogging uten AO2-tokens = innlogget via AO3 (reserven når AO er nede).
-          // AO3 gir oss ikke lista eller redigeringen; vi viser vei dit i stedet for å bygge den.
-          const harInnlogging = localStorage.getItem('ao_username') && localStorage.getItem('ao_password');
-          const nokkel = erAo3Modus() ? 'sendt.ao3_modus' : harInnlogging ? 'sendt.kun_ao3' : 'sendt.not_logged_in';
-          aoListeEl.innerHTML = `<div class="beskjed">${tr(nokkel)}</div>`;
+        // Lagret innlogging med e-post, men uten AO2-tokens = innlogget via AO3
+        // (reserven når AO er nede). Da hentes lista fra AO3, som i AO3-modus.
+        const epost = (localStorage.getItem('ao_username') || '').trim();
+        const passord = localStorage.getItem('ao_password') || '';
+        const kanAo3 = epost.includes('@') && Boolean(passord);
+        const harTokens = Boolean(t.loginToken && t.authCookie);
+        const brukAo3 = erAo3Modus() || (!harTokens && kanAo3);
+        // Funn fra den andre tjenesten har andre handlinger og skal ikke tegnes på nytt.
+        if (brukAo3 !== viaAo3) funnCache = [];
+        viaAo3 = brukAo3;
+        const minSeq = ++hentSeq;
+        if (brukAo3 ? !kanAo3 : !harTokens) {
+          aoListeEl.innerHTML = `<div class="beskjed">${tr(brukAo3 ? 'sendt.ao3_logg_inn' : 'sendt.not_logged_in')}</div>`;
           return;
         }
 
-        const minSeq = ++hentSeq;
         const endringerVedStart = endringsSeq;
         aoListeEl.innerHTML = `<div class="laster">
-          <div class="spinner" role="status" aria-label="Henter"></div>
-          <div>Henter funnene dine fra Artsobservasjoner …</div>
-          <div class="laster-hint">Det kan ta noen sekunder</div>
+          <div class="spinner" role="status" aria-label="${attr(tr('common.fetching'))}"></div>
+          <div>${tr('sendt.henter')}</div>
+          <div class="laster-hint">${tr('sendt.henter_hint')}</div>
         </div>`;
         oppdaterEl.disabled = true;
         dagerEl.disabled = true;
@@ -807,8 +825,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              loginToken: tokens.loginToken,
-              authCookie: tokens.authCookie,
+              ...(brukAo3 ? { mode: 'ao3', username: epost, password: passord }
+                : { loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
               days: Number(dagerEl.value) || 14,
             }),
           });
@@ -823,14 +841,13 @@
           // «Test innlogging» i Innstillinger lagret ikke tokenene, så den veien
           // var en blindgate — og å måtte innom kartet for å få en fungerende
           // sesjon er ingen forklaring et menneske skal trenge å kjenne til.
-          if (data.needsLogin && await loggInnMedLagretLegitimasjon('needs-login')) {
+          if (!brukAo3 && data.needsLogin && await loggInnMedLagretLegitimasjon('needs-login')) {
             data = await hent(hentTokens());
           }
         } catch (e) {
           if (minSeq !== hentSeq) return;
           aoListeEl.innerHTML = `<div class="beskjed">
-            Fikk ikke kontakt med serveren. Prøv igjen senere — kvitteringen under
-            ligger trygt på denne enheten uansett.
+            ${tr('sendt.ingen_server')}
           </div>`;
           oppdaterEl.disabled = false;
           dagerEl.disabled = false;
@@ -846,13 +863,18 @@
           // Hit kommer vi bare når den automatiske fornyelsen over ikke nådde fram —
           // altså når det ikke finnes lagret passord, eller AO avviste det.
           aoListeEl.innerHTML = `<div class="beskjed">
-            Innloggingen mot Artsobservasjoner er utløpt, og vi klarte ikke å fornye den
-            automatisk. <a href="/profil.html">Sjekk brukernavn og passord på profilen</a>.
+            ${tr(brukAo3 ? 'sendt.ao3_logg_inn' : 'sendt.utlopt')}
           </div>`;
+          return;
+        }
+        // «Vet ikke», ikke «ingen funn» — bare AO3-veien skiller de to.
+        if (data.degradert) {
+          aoListeEl.innerHTML = `<div class="beskjed">${tr('sendt.ao3_degradert')}</div>`;
           return;
         }
 
         // Et hentesvar kan være eldre enn en fjerning som nettopp ble bekreftet.
+        await ventPaaArtsnavn();
         funnCache = Array.isArray(data.sightings)
           ? data.sightings.filter((f) => !fjernedeFunn.has(String(f.sightingId)))
             .map((f) => {
@@ -862,26 +884,34 @@
 
         if (!funnCache.length) {
           aoListeEl.innerHTML = `<div class="tom">
-            Ingen funn du er med på de siste ${tekst(dagerEl.value)} dagene.
+            ${tr('sendt.ingen_i_periode', { n: tekst(dagerEl.value) })}
           </div>`;
           return;
         }
 
         avkortetMelding = data.truncated
-          ? `<p class="seksjon-info">Viser ${funnCache.length} av ${tekst(data.total)} funn.
-             Velg et kortere tidsrom for å se alle.</p>`
+          ? `<p class="seksjon-info">${tr('sendt.avkortet', { n: funnCache.length, total: tekst(data.total) })}</p>`
           : '';
+        utenDetaljer = Number(data.utenDetaljer) || 0;
         tegnListe();
       }
 
       let avkortetMelding = '';
+      let utenDetaljer = 0;
+
+      // Lista kommer fra AO3, der endring, sletting og bilde ikke er bygget i appen.
+      function ao3Info() {
+        if (!viaAo3) return '';
+        return `<p class="seksjon-info">${tr(erAo3Modus() ? 'sendt.ao3_modus' : 'sendt.kun_ao3')}${
+          utenDetaljer ? ` ${tr('sendt.ao3_uten_detaljer', { n: utenDetaljer })}` : ''}</p>`;
+      }
 
       function datoOverskrift(iso) {
         const idag = new Date();
         const igar = new Date(Date.now() - 86400000);
         const somIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        if (iso === somIso(idag)) return `I dag · ${formatDato(iso)}`;
-        if (iso === somIso(igar)) return `I går · ${formatDato(iso)}`;
+        if (iso === somIso(idag)) return `${tr('sendt.i_dag')} · ${formatDato(iso)}`;
+        if (iso === somIso(igar)) return `${tr('sendt.i_gar')} · ${formatDato(iso)}`;
         return formatDato(iso);
       }
 
@@ -910,7 +940,7 @@
         const utenBilde = funnCache.filter((f) => !f.hasImage).length;
         const synlige = bareUtenBilde ? funnCache.filter((f) => !f.hasImage) : funnCache;
 
-        const sammendrag = `<div class="liste-topp"><p class="sammendrag">${funnCache.length} funn
+        const sammendrag = `<div class="liste-topp"><p class="sammendrag">${tr('sendt.sighting_count', { n: funnCache.length })}
           ${utenBilde ? `· <strong>${utenBilde}</strong> ${tr('sendt.without_image')}` : tr('sendt.all_have_image')}</p>`;
         const foldKnapper = synlige.length
           ? `<div class="fold-knapper"><button class="tekstknapp" data-fold="aapne">${tr('sendt.show_all')}</button>
@@ -918,7 +948,7 @@
           : '</div>';
 
         if (!synlige.length) {
-          aoListeEl.innerHTML = sammendrag + foldKnapper + avkortetMelding + `<div class="tom">
+          aoListeEl.innerHTML = sammendrag + foldKnapper + ao3Info() + avkortetMelding + `<div class="tom">
             ${funnCache.length ? tr('sendt.all_in_period_have_image') : tr('sendt.no_sightings')}
           </div>`;
           return;
@@ -940,20 +970,20 @@
                 <span class="sted-tall">${stedTall(liste)}</span>
               </summary>
               ${liste.map(renderFunn).join('')}
-            </details>${Number(liste[0].siteId) > 0 ? `<button class="ikonknapp sted-handlinger" data-sted-handlinger="${attr(noekkel)}"
-                aria-label="Handlinger for ${attr(liste[0].siteName)}" title="Handlinger for stedet">⋯</button>` : ''}</div>`;
+            </details>${!viaAo3 && Number(liste[0].siteId) > 0 ? `<button class="ikonknapp sted-handlinger" data-sted-handlinger="${attr(noekkel)}"
+                aria-label="${attr(tr('sendt.handlinger_for', { sted: liste[0].siteName }))}" title="${attr(tr('sendt.handlinger_sted'))}">⋯</button>` : ''}</div>`;
           }).join('');
           deler.push(`
             <div class="dato-gruppe">
               <h3 class="dato-overskrift">
                 <span>${tekst(datoOverskrift(dato))}</span>
-                <span class="dato-antall">${antall} funn</span>
+                <span class="dato-antall">${tr('sendt.sighting_count', { n: antall })}</span>
               </h3>
               ${seksjoner}
             </div>`);
         }
 
-        aoListeEl.innerHTML = sammendrag + foldKnapper + avkortetMelding + deler.join('');
+        aoListeEl.innerHTML = sammendrag + foldKnapper + ao3Info() + avkortetMelding + deler.join('');
       }
 
       function stedTall(liste) {
@@ -990,7 +1020,7 @@
         const el = aoListeEl.querySelector('.sammendrag');
         if (!el) return;
         const utenBilde = funnCache.filter((f) => !f.hasImage).length;
-        el.innerHTML = `${funnCache.length} funn ${utenBilde
+        el.innerHTML = `${tr('sendt.sighting_count', { n: funnCache.length })} ${utenBilde
           ? `· <strong>${utenBilde}</strong> ${tr('sendt.without_image')}` : tr('sendt.all_have_image')}`;
         for (const sted of aoListeEl.querySelectorAll('.sted-gruppe')) {
           const ids = new Set([...sted.querySelectorAll('.funn')].map((rad) => rad.id));
@@ -1030,7 +1060,7 @@
       // den her — da kan de to ikke komme ut av takt når editoren zoomer selv.
       editor.vedVisningsendring(({ zoomet, kanZoome }) => {
         bmZoom.hidden = !kanZoome;
-        bmZoom.textContent = zoomet ? '⤢ Vis hele bildet' : '🔍 Zoom til utsnitt';
+        bmZoom.textContent = tr(zoomet ? 'sendt.view_full_image' : 'bilde.zoom');
         bmZoom.dataset.zoomet = zoomet ? '1' : '';
       });
 
@@ -1065,7 +1095,7 @@
           bmSkyggerVerdi.textContent = '0';
           visSteg('rediger');
         } catch (e) {
-          settModalStatus('Kunne ikke lese bildet — prøv et annet.', 'feil');
+          settModalStatus(tr('bilde.uleselig'), 'feil');
         }
       });
 
@@ -1086,7 +1116,7 @@
         bmKvitteringTekst.textContent = melding;
         bmEnTil.hidden = erFull;
         bmSend.hidden = true;
-        document.getElementById('bm-avbryt').textContent = 'Ferdig';
+        document.getElementById('bm-avbryt').textContent = tr('common.done');
       }
 
       function visSteg(steg) {
@@ -1096,7 +1126,7 @@
         bmRediger.hidden = !redigerer;
         bmSend.hidden = false;
         bmSend.disabled = !redigerer;
-        document.getElementById('bm-avbryt').textContent = 'Avbryt';
+        document.getElementById('bm-avbryt').textContent = tr('common.cancel');
       }
 
       function settModalStatus(melding, type) {
@@ -1106,7 +1136,7 @@
 
       function apneModal(funn) {
         modal.dataset.funn = funn.sightingId;
-        bmFunn.textContent = `${funn.quantity} ${funn.taxonName} · ${funn.siteName} · ${formatDato(funn.date)}`;
+        bmFunn.textContent = `${funn.quantity} ${artsnavnFraAo(funn.taxonName)} · ${funn.siteName} · ${formatDato(funn.date)}`;
         velger.resetToUntouched();
         visSteg('velg');
         settModalStatus('');
@@ -1135,17 +1165,15 @@
       function visKoVarsel(antall) {
         if (!antall) { koVarselEl.hidden = true; return; }
         koVarselEl.innerHTML = `
-          <span class="ko-tekst">🔴 <strong>Du har ${tekst(antall)} funn som ikke er
-          publisert hos Artsobservasjoner.</strong> De er usynlige for andre inntil
-          de publiseres.</span>
+          <span class="ko-tekst">${tr('sendt.ko_varsel', { n: tekst(antall) })}</span>
           <a class="btn-liten primar" href="https://www.artsobservasjoner.no/ReviewSighting"
-             target="_blank" rel="noopener">Publiser hos AO</a>`;
+             target="_blank" rel="noopener">${tr('sendt.ko_publiser')}</a>`;
         koVarselEl.hidden = false;
       }
 
       async function sjekkKo() {
         const t = hentTokens();
-        if (!t.loginToken || !t.authCookie) return;
+        if (erAo3Modus() || !t.loginToken || !t.authCookie) return;
         try {
           const r = await fetch('/api/ao-queue-count', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1194,10 +1222,10 @@
         .sort().join('|');
 
       // Statisk vokabular — fylles én gang, ikke per åpning av modalen.
-      emAlder.innerHTML = '<option value="">Ikke oppgitt</option>'
-        + ALDER_VALG.map((v) => `<option value="${attr(v)}">${tekst(v)}</option>`).join('');
-      emKjonn.innerHTML = '<option value="">Ikke oppgitt</option>'
-        + KJONN_VALG.map((v) => `<option value="${attr(v)}">${tekst(v)}</option>`).join('');
+      emAlder.innerHTML = `<option value="">${tr('index.common.not_specified')}</option>`
+        + ALDER_VALG.map((v) => `<option value="${attr(v)}">${tekst(alderKjonnDisplayName(v))}</option>`).join('');
+      emKjonn.innerHTML = `<option value="">${tr('index.common.not_specified')}</option>`
+        + KJONN_VALG.map((v) => `<option value="${attr(v)}">${tekst(alderKjonnDisplayName(v))}</option>`).join('');
 
       // Satt av faktisk brukerinteraksjon, IKKE av value-sammenligning mot
       // forhåndsutfylt verdi — se begrunnelse der emOkt.opprinneligAlder settes.
@@ -1283,8 +1311,8 @@
           const data = await r.json();
           if (minSeq !== sjeldenSeq || !data.warning) return;
           const w = data.warning;
-          emSjelden.innerHTML = `<strong>⚠️ ${tekst(w.header || 'Sjeldent funn')}</strong>`
-            + tekst(w.body || '');
+          emSjelden.innerHTML = `<strong>⚠️ ${tekst(aoMerknad(w.Header || w.header) || tr('sendt.sjelden'))}</strong>`
+            + tekst(aoMerknad(w.Body || w.body));
           emSjelden.hidden = false;
         } catch (e) {
           // Stille no-op, jf. konvensjonen for eksterne API-feil.
@@ -1333,8 +1361,8 @@
           artAktivIdx = -1;
           emArtTreff._liste = [];
           emArtTreff.innerHTML = filtrertBortAndreGrupper
-            ? '<div class="tom">Bare fuglearter kan velges her.</div>'
-            : '<div class="tom">Ingen treff</div>';
+            ? `<div class="tom">${tr('sendt.bare_fugl')}</div>`
+            : `<div class="tom">${tr('common.no_matches')}</div>`;
           emArtTreff.hidden = false;
           return;
         }
@@ -1453,7 +1481,7 @@
 
       async function emApne(funn) {
         emModal.dataset.funn = funn.sightingId;
-        emFunn.textContent = `${funn.quantity} ${funn.taxonName} · ${funn.siteName} · ${formatDato(funn.date)}`;
+        emFunn.textContent = `${funn.quantity} ${artsnavnFraAo(funn.taxonName)} · ${funn.siteName} · ${formatDato(funn.date)}`;
         emLaster.hidden = false;
         emSkjema.hidden = true;
         emKvittering.hidden = true;
@@ -1467,7 +1495,7 @@
         emArtTreff.hidden = true;
         emLagre.hidden = false;
         emLagre.disabled = true;
-        emAvbryt.textContent = 'Avbryt';
+        emAvbryt.textContent = tr('common.cancel');
         emSettStatus('');
         emModal.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -1484,7 +1512,7 @@
           }).then((x) => x.json());
         } catch (e) {
           emLaster.hidden = true;
-          emSettStatus('Fikk ikke kontakt med Artsobservasjoner.', 'feil');
+          emSettStatus(tr('sendt.ingen_ao'), 'feil');
           emLagre.hidden = true;
           return;
         }
@@ -1493,12 +1521,11 @@
 
         if (!res.ok) {
           emLagre.hidden = true;
-          emAvbryt.textContent = 'Lukk';
+          emAvbryt.textContent = tr('common.close');
           if (res.needsLogin) {
-            emSettStatus('Sesjonen mot Artsobservasjoner er utløpt. '
-              + 'Logg inn på nytt i innstillinger.', 'feil');
+            emSettStatus(tr('sendt.em.utlopt'), 'feil');
           } else {
-            emSettStatus(res.error || 'Kunne ikke hente funnets detaljer.', 'feil');
+            emSettStatus(res.error || tr('sendt.em.ingen_detaljer'), 'feil');
           }
           return;
         }
@@ -1522,13 +1549,13 @@
         emAntall.value = f0.quantity || '';
         const aktiviteter = await lastAktiviteter();
         emAktivitet.innerHTML = aktiviteter
-          .map((a) => `<option value="${attr(a.value)}">${tekst(activityDisplayName(a.label))}</option>`).join('');
+          .map((a) => `<option value="${attr(a.value)}" data-ao-label="${attr(a.label)}">${tekst(activityDisplayName(a.label))}</option>`).join('');
         if (f0.activity_navn) {
           // Bokmål-kanonisk sammenligning, samme mønster som `edit-modal.js`
           // sin `populateActivitySelect()` — teksten kan vises på nynorsk.
           const targetNb = activityBokmalName(String(f0.activity_navn).trim());
           for (let i = 0; i < emAktivitet.options.length; i++) {
-            if (activityBokmalName(emAktivitet.options[i].textContent.trim()) === targetNb) {
+            if (activityBokmalName(activityOptionName(emAktivitet.options[i])) === targetNb) {
               emAktivitet.selectedIndex = i;
               break;
             }
@@ -1558,13 +1585,11 @@
           boks.checked = verdi === true;
           boks.disabled = typeof verdi !== 'boolean';
           boks.parentElement.classList.toggle('ukjent', boks.disabled);
-          boks.parentElement.title = boks.disabled ? 'Artsobservasjoner oppga ikke denne verdien' : '';
+          boks.parentElement.title = boks.disabled ? tr('sendt.em.ikke_oppgitt_ao') : '';
         }
 
         // Det vi IKKE endrer her skal stå synlig, så ingen tror det er glemt.
-        emFast.textContent = `Dato, tid og lokalitet endres ikke her: `
-          + `${f0.dato || ''} · ${funn.time || ''} · ${funn.siteName}. `
-          + `Bruk Artsobservasjoner for de feltene.`;
+        emFast.textContent = tr('sendt.em.fast', { detaljer: `${f0.dato || ''} · ${funn.time || ''} · ${funn.siteName}` });
 
         emSkjema.hidden = false;
         emLagre.disabled = false;
@@ -1575,13 +1600,7 @@
       async function emLagreEndring() {
         if (!emOkt) return;
         if (!emArt.hidden) {
-          const msg = tr('sendt.pick_species_from_list');
-          emSettStatus(
-            msg === 'sendt.pick_species_from_list'
-              ? 'Velg en art fra trefflisten før du lagrer, eller trykk Escape for å beholde opprinnelig art.'
-              : msg,
-            'feil',
-          );
+          emSettStatus(tr('sendt.pick_species_from_list'), 'feil');
           emArt.focus();
           return;
         }
@@ -1600,7 +1619,7 @@
         // Navnet avgjør endring (bokmål-kanonisk, uansett visningsspråk) — samme
         // sammenligning som `emApne()` brukte til å forhåndsvelge select-en.
         const aktivitetNavn = emAktivitet.value
-          ? activityBokmalName(emAktivitet.options[emAktivitet.selectedIndex].textContent.trim())
+          ? activityBokmalName(activityOptionName(emAktivitet.options[emAktivitet.selectedIndex]))
           : '';
         if (aktivitetNavn && aktivitetNavn !== activityBokmalName(String(emOkt.opprinneligAktivitetNavn || ''))) {
           endringer.activity_id = emAktivitet.value;
@@ -1628,7 +1647,7 @@
         }
         if (Object.keys(flagg).length) endringer.flagg = flagg;
         if (emMedobsSok.value.trim()) {
-          emSettStatus('Velg et treff i AO-søket eller trykk «Legg til» før du lagrer.', 'feil');
+          emSettStatus(tr('sendt.em.velg_treff'), 'feil');
           emMedobsSok.focus();
           return;
         }
@@ -1636,7 +1655,7 @@
         if (aliasNokkel(medobs) !== emOkt.opprinneligMedobs) {
           // Navn alene kan tilhøre flere AO-kontoer. Bare alias sendes.
           if (medobs.some((p) => typeof p !== 'object' || !p.alias?.trim())) {
-            emSettStatus('Alle medobservatører må ha et AO-alias. Finn dem via AO-søket.', 'feil');
+            emSettStatus(tr('sendt.em.alias'), 'feil');
             return;
           }
           endringer.coobservers = { mode: 'replace', aliases: medobs.map((p) => p.alias.trim()) };
@@ -1644,9 +1663,7 @@
 
         emLagre.disabled = true;
         emAvbryt.disabled = true;
-        emJobber(Object.keys(endringer).length
-          ? 'Lagrer og publiserer hos Artsobservasjoner …'
-          : 'Publiserer funnet tilbake …');
+        emJobber(tr(Object.keys(endringer).length ? 'sendt.em.lagrer' : 'sendt.em.publiserer'));
 
         const t = hentTokens();
         let res;
@@ -1664,8 +1681,7 @@
           // Åpne+lagre+publiser skjer i ett serverkall (rediger_atomisk) — når
           // svaret ikke når klienten vet vi ikke om det kallet fullførte før
           // kontakten gikk, bare at VI ikke fikk vite utfallet.
-          emSettStatus('Mistet kontakten under lagring. Sjekk «Tidligere sendt» på '
-            + 'nytt, eller «Kontrollér funn» hos Artsobservasjoner, før du prøver igjen.', 'feil');
+          emSettStatus(tr('sendt.em.mistet'), 'feil');
           return;
         }
 
@@ -1673,7 +1689,7 @@
 
         if (!res.ok) {
           emLagre.disabled = false;
-          emSettStatus(res.error || 'Lagringen ble avvist.', 'feil');
+          emSettStatus(res.error || tr('sendt.em.avvist'), 'feil');
           // Køen var ikke tom: vis det samme varselet som ved sidelast, slik at
           // brukeren har en vei videre i stedet for bare en feilmelding.
           if (res.queueNotEmpty) visKoVarsel(res.queueCount);
@@ -1687,45 +1703,42 @@
         // å lese «3 gråspurv» rett over «bekrefter: 5 individer».
         const oppdatert = funnCache.find((f) => String(f.sightingId) === String(emOkt.id));
         if (oppdatert) {
-          emFunn.textContent = `${oppdatert.quantity} ${oppdatert.taxonName} · `
+          emFunn.textContent = `${oppdatert.quantity} ${artsnavnFraAo(oppdatert.taxonName)} · `
             + `${oppdatert.siteName} · ${formatDato(oppdatert.date)}`;
         }
 
         emSkjema.hidden = true;
         emLagre.hidden = true;
-        emAvbryt.textContent = 'Ferdig';
+        emAvbryt.textContent = tr('common.done');
         emKvittering.hidden = false;
         emSettStatus('');
 
         const ao = res.ao || {};
         const lenke = `<a href="https://www.artsobservasjoner.no/Sighting/${attr(emOkt.id)}" `
-          + `target="_blank" rel="noopener">Se funnet hos Artsobservasjoner</a>`;
+          + `target="_blank" rel="noopener">${tr('sendt.em.se_funnet')}</a>`;
 
         if (res.bekreftet === true) {
           const deler = [];
           if (endringer.taxon_id && emOkt.nyArt) deler.push(emOkt.nyArt.visningsnavn || emOkt.nyArt.navn);
-          if (ao.Quantity) deler.push(`${ao.Quantity} individer`);
-          if (ao.ActivityName) deler.push(String(ao.ActivityName).toLowerCase());
+          if (ao.Quantity) deler.push(tr('sendt.em.individer', { n: ao.Quantity }));
+          if (ao.ActivityName) deler.push(activityDisplayName(String(ao.ActivityName)).toLowerCase());
           if (endringer.coobservers) {
             const n = endringer.coobservers.aliases.length;
-            deler.push(n ? `${n} medobservatør${n === 1 ? '' : 'er'}` : 'ingen medobservatører');
+            deler.push(tr(n === 0 ? 'sendt.medobs_ingen' : n === 1 ? 'sendt.medobs_en' : 'sendt.medobs_antall', { n }));
           }
           emBekreftet.className = 'em-bekreftet';
-          emBekreftet.textContent = `✅ Artsobservasjoner bekrefter: ${deler.join(', ')}.`;
+          emBekreftet.textContent = tr('sendt.em.bekrefter', { deler: deler.join(', ') });
         } else if (res.bekreftet === false) {
           // Et ekte avvik: AO svarte, og svaret er noe annet enn vi ba om.
           emBekreftet.className = 'em-bekreftet avvik';
-          emBekreftet.innerHTML = `⚠️ Lagringen gikk gjennom, men Artsobservasjoner `
-            + `viser noe annet enn du ba om:<br>${tekst((res.avvik || []).join('; '))}`
+          emBekreftet.innerHTML = `${tr('sendt.em.avvik')}<br>${tekst((res.avvik || []).join('; '))}`
             + `<br>${lenke}`;
         } else {
           // «Vet ikke» — typisk at AOs liste ikke er oppdatert ennå. Endringen er
           // som regel lagret; vi fikk bare ikke lest den tilbake. Teksten må ikke
           // få det til å høres ut som at noe gikk galt.
           emBekreftet.className = 'em-bekreftet uvisst';
-          emBekreftet.innerHTML = `✔️ Endringen er lagret og publisert.<br>`
-            + `Vi rakk ikke lese den tilbake fra Artsobservasjoner for å dobbeltsjekke `
-            + `— lista deres er ikke alltid oppdatert med én gang.<br>${lenke}`;
+          emBekreftet.innerHTML = `${tr('sendt.em.uvisst')}<br>${lenke}`;
         }
       }
 
@@ -1749,7 +1762,7 @@
         const artEl = rad.querySelector('.funn-art');
         if (artEl) {
           artEl.innerHTML = `<span class="antall">${tekst(funn.quantity)}</span> `
-            + tekst(funn.taxonName);
+            + tekst(artsnavnFraAo(funn.taxonName));
         }
         const metaEl = rad.querySelector('.funn-meta');
         if (metaEl) {
@@ -1795,7 +1808,7 @@
         const id = String(funn.sightingId);
         if (!funn.canRemoveSelf || fjernerFunn.has(id)) return;
         if (!confirm(tr('sendt.remove_confirm', {
-          count: funn.quantity, species: funn.taxonName,
+          count: funn.quantity, species: artsnavnFraAo(funn.taxonName),
           site: funn.siteName, date: formatDato(funn.date),
         }))) return;
 
@@ -1827,7 +1840,7 @@
         fjernedeFunn.add(id);
         funnCache = funnCache.filter((f) => String(f.sightingId) !== id);
         tegnListe();
-        document.getElementById('ao-status').textContent = tr('sendt.removed_me', { species: funn.taxonName });
+        document.getElementById('ao-status').textContent = tr('sendt.removed_me', { species: artsnavnFraAo(funn.taxonName) });
         const sted = [...aoListeEl.querySelectorAll('.sted-gruppe')].find((el) => el.dataset.sted === stedNoekkel);
         (sted?.querySelector('summary') || aoListeEl.querySelector('[data-fold]') || oppdaterEl).focus();
       }
@@ -1904,7 +1917,7 @@
         if (!sightingId || !editor.harBilde()) return;
 
         bmSend.disabled = true;
-        settModalStatus('Laster opp til Artsobservasjoner …');
+        settModalStatus(tr('sendt.bm.laster'));
 
         try {
           const photo = editor.hentResultat();
@@ -1922,7 +1935,7 @@
           const svar = await r.json();
 
           if (!svar.ok) {
-            settModalStatus(`Bildet ble ikke lagt til: ${svar.error || 'ukjent årsak'}`, 'feil');
+            settModalStatus(tr('sendt.bm.avvist', { feil: svar.error || tr('common.unknown_error') }), 'feil');
             bmSend.disabled = false;
             return;
           }
@@ -1940,19 +1953,19 @@
           // kvittering — da ville vi lovet noe vi ikke har dekning for.
           const bekreftet = svar.verified !== false;
           settStatus(sightingId, bekreftet
-            ? 'Bildet er lagt til på funnet.'
-            : 'Bildet ble sendt, men vi fikk ikke bekreftet det hos Artsobservasjoner. Sjekk funnet.',
+            ? tr('sendt.bm.lagt_til_funn')
+            : tr('sendt.bm.ubekreftet'),
             bekreftet ? 'ok' : '');
 
           // Ikke lukk: de fleste som legger på ett bilde vil legge på flere. Hvor
           // mange som ligger der nå kommer fra AO, ikke fra vår egen telling.
           const antall = svar.imageCount;
           visKvittering(antall
-            ? `Bildet er lagt til. Funnet har nå ${antall} av ${MAKS_BILDER} bilder.`
-            : 'Bildet er lagt til.',
+            ? tr('sendt.bm.kvittering_antall', { n: antall, maks: MAKS_BILDER })
+            : tr('sendt.bm.kvittering'),
             antall ? antall >= MAKS_BILDER : false);
         } catch (e) {
-          settModalStatus(`Kunne ikke laste opp bildet: ${e.message}`, 'feil');
+          settModalStatus(tr('sendt.bm.feilet', { feil: e.message }), 'feil');
           bmSend.disabled = false;
         }
       });
@@ -1985,9 +1998,9 @@
         const seksjoner = steder.map(sted => {
           const iGruppe = obs.filter(o => (o.placeName || '') === sted);
           const rader = iGruppe.map(o => {
-            const navn = (o.species && o.species.taxonName) || '';
+            const navn = artsnavnFraAo(o.species && o.species.taxonName);
             const tid = (o.timestamp || '').slice(11, 16);
-            const detaljer = [activityDisplayName(o.activity), o.age, o.gender].filter(Boolean).join(' · ');
+            const detaljer = [activityDisplayName(o.activity), alderKjonnDisplayName(o.age), alderKjonnDisplayName(o.gender)].filter(Boolean).join(' · ');
             return `<li><span class="antall">${tekst(o.count || '')}</span> ${tekst(navn)}
               <span class="detalj">${tid ? ' – ' + tekst(tid) : ''}${detaljer ? ' · ' + tekst(detaljer) : ''}</span></li>`;
           }).join('');
@@ -2001,7 +2014,7 @@
           <div class="batch">
             <div class="batch-head">
               <span class="batch-tid">${tekst(formatSendt(batch.ts))}</span>
-              <span class="batch-meta">${obs.length} obs · ${arter.size} art${arter.size !== 1 ? 'er' : ''}${stedTekst}</span>
+              <span class="batch-meta">${tr(arter.size === 1 ? 'sendt.batch_en' : 'sendt.batch', { obs: obs.length, arter: arter.size })}${stedTekst}</span>
             </div>
             ${seksjoner}
             <div class="knapper">
@@ -2027,6 +2040,8 @@
         }
       }
       tegnLokalListe();
+      document.addEventListener('artsnavn:lastet', tegnLokalListe);
+      document.addEventListener('artsnavn:lastet', tegnLokalListe);
       document.addEventListener('i18n:language-changed', tegnLokalListe);
 
       if (batches.length) {
@@ -2042,8 +2057,7 @@
           if (kopierIdx != null) {
             const obs = batches[Number(kopierIdx)].obs || [];
             if (!obs.length) return;
-            if (!confirm(`Legge ${obs.length} observasjon${obs.length !== 1 ? 'er' : ''} tilbake i arbeidslista? `
-              + 'De er allerede sendt til AO — send dem bare på nytt hvis du har slettet dem der.')) return;
+            if (!confirm(tr(obs.length === 1 ? 'sendt.kopier_sporsmal_en' : 'sendt.kopier_sporsmal', { n: obs.length }))) return;
 
             // Nytt besøk: fjern visit-koblingen så de ikke smelter sammen med gamle grupper.
             // sentTs må også bort — kopien er ment å sendes, og skal ikke utløse
