@@ -2,4 +2,4 @@
  * Versjonsnummer for appen
  * Oppdateres ved hver ny git tag
  */
-export const VERSION = 'v1.84.3';
+export const VERSION = 'v1.84.4';

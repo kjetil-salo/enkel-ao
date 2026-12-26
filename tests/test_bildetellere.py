@@ -35,8 +35,8 @@ def start_server(port):
 def talte(monkeypatch):
     """Fang hendelsene som logges, i stedet for å skrive til databasen."""
     hendelser = []
-    monkeypatch.setattr(stats_store, 'log_export', lambda t: hendelser.append(t) or True)
-    monkeypatch.setattr(server.stats_store, 'log_export', lambda t: hendelser.append(t) or True)
+    monkeypatch.setattr(stats_store, 'log_export', lambda t, device_id='': hendelser.append(t) or True)
+    monkeypatch.setattr(server.stats_store, 'log_export', lambda t, device_id='': hendelser.append(t) or True)
     return hendelser
 
 

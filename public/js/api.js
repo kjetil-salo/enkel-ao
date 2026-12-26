@@ -4,7 +4,7 @@
 
 import { t } from './i18n.js';
 import { erAo3Modus, ao2ErNede, aoInnlogging } from './ao-modus.js';
-import { haversine } from './utils.js';
+import { enhetsId, haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
 // localStorage-basert cache for artssøk med 1 års TTL
@@ -742,7 +742,9 @@ export async function createAoSite(name, lat, lon, accuracy) {
  * Logg sidevisning til server
  */
 export function logPageView() {
-  fetch('/api/logview', { method: 'POST' }).catch(() => {});
+  fetch('/api/logview', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId: enhetsId() }),
+  }).catch(() => {});
 }
 
 /**

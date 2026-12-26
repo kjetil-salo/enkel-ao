@@ -13,6 +13,18 @@ logger = logging.getLogger('fugleobs')
 DB_PATH = os.environ.get('DB_PATH', '/data/stats.db')
 _lock = threading.Lock()
 
+# Radene som teller som enheter på /stats. Filtreres ved lesing, så historikken blir
+# riktig uten å slette noe. Utenfor holdes:
+# - roboter. «bot/» og ikke «bot», som også treffer telefonmerket Cubot
+# - iPhone-appens rader fra før den sendte egen ID. Den fikk da en ny UUID (36 tegn)
+#   ved hver start, så hver ID har nøyaktig én visning. ID-en fra appen har 32 tegn
+_IKKE_ROBOT = " AND ".join(
+    f"COALESCE(user_agent, '') NOT LIKE '{m}'"
+    for m in ('%compatible;%', '%bot/%', '%headless%', '%externalhit%', '%crawler%'))
+_ENGANGS_ID = ("(browser = 'Mobile Safari UI/WKWebView' AND length(device_id) = 36 AND device_id IN "
+               "(SELECT device_id FROM stats GROUP BY device_id HAVING COUNT(*) = 1))")
+_EKTE_ENHET = f"device_id != '' AND {_IKKE_ROBOT} AND NOT {_ENGANGS_ID}"
+
 
 def _connect():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
@@ -44,6 +56,9 @@ def init_db():
                 ts    DATETIME DEFAULT (datetime('now'))
             )
         """)
+        # device_id kom til senere (v1.84.4). Eldre rader har tom ID.
+        if 'device_id' not in [r['name'] for r in conn.execute("PRAGMA table_info(exports)")]:
+            conn.execute("ALTER TABLE exports ADD COLUMN device_id TEXT DEFAULT ''")
         # AI-regnskapet: ett modellkall per rad, med AO-brukernavnet i klartekst.
         # Tokens som leverandøren rapporterer dem, og svartiden i ms.
         conn.execute("""
@@ -78,12 +93,12 @@ def log_view(ip: str, user_agent: str, device_id: str = '') -> bool:
         return False
 
 
-def log_export(export_type: str) -> bool:
+def log_export(export_type: str, device_id: str = '') -> bool:
     """Logg en eksport-hendelse ('copy_open' eller 'direct')."""
     try:
         with _lock:
             with _connect() as conn:
-                conn.execute("INSERT INTO exports (type) VALUES (?)", (export_type,))
+                conn.execute("INSERT INTO exports (type, device_id) VALUES (?, ?)", (export_type, device_id))
                 conn.commit()
         return True
     except Exception as e:
@@ -155,7 +170,14 @@ def get_stats() -> dict:
         with _connect() as conn:
             total = conn.execute("SELECT COUNT(*) FROM stats").fetchone()[0]
             total_unique_ips = conn.execute("SELECT COUNT(DISTINCT ip) FROM stats").fetchone()[0]
-            total_unique_devices = conn.execute("SELECT COUNT(DISTINCT device_id) FROM stats WHERE device_id != ''").fetchone()[0]
+            total_unique_devices = conn.execute(f"SELECT COUNT(DISTINCT device_id) FROM stats WHERE {_EKTE_ENHET}").fetchone()[0]
+            devices_30d = conn.execute(
+                f"SELECT COUNT(DISTINCT device_id) FROM stats WHERE {_EKTE_ENHET} AND ts >= DATE('now', '-29 days')"
+            ).fetchone()[0]
+            exporting_devices_30d = conn.execute(
+                "SELECT COUNT(DISTINCT device_id) FROM exports WHERE device_id != '' "
+                "AND type IN ('copy_open', 'direct') AND ts >= DATE('now', '-29 days')"
+            ).fetchone()[0]
 
             recent_ips = [
                 (row["ip"], row["cnt"])
@@ -201,7 +223,7 @@ def get_stats() -> dict:
             unique_map = {(today - timedelta(days=i)).isoformat(): 0 for i in range(29, -1, -1)}
             for row in conn.execute(
                 "SELECT DATE(ts) as dato, COUNT(DISTINCT device_id) as cnt FROM stats "
-                "WHERE device_id != '' AND ts >= DATE('now', '-29 days') GROUP BY dato ORDER BY dato"
+                f"WHERE {_EKTE_ENHET} AND ts >= DATE('now', '-29 days') GROUP BY dato ORDER BY dato"
             ).fetchall():
                 d = row["dato"]
                 if d in unique_map:
@@ -214,8 +236,8 @@ def get_stats() -> dict:
             week_counts = {}
             for row in conn.execute(
                 "SELECT DATE(ts, '-' || ((strftime('%w', ts) + 6) % 7) || ' days') AS uke, "
-                "COUNT(DISTINCT COALESCE(NULLIF(device_id, ''), 'ip:' || ip)) AS cnt "
-                "FROM stats WHERE ip NOT IN ('127.0.0.1', '::1', 'localhost') "
+                f"COUNT(DISTINCT CASE WHEN {_EKTE_ENHET} THEN device_id ELSE 'ip:' || ip END) AS cnt "
+                f"FROM stats WHERE {_IKKE_ROBOT} AND ip NOT IN ('127.0.0.1', '::1', 'localhost') "
                 "AND ts >= DATE('now', '-' || ? || ' days') GROUP BY uke ORDER BY uke",
                 (weeks * 7,)
             ).fetchall():
@@ -250,6 +272,8 @@ def get_stats() -> dict:
             "total": total,
             "total_unique_ips": total_unique_ips,
             "total_unique_devices": total_unique_devices,
+            "devices_30d": devices_30d,
+            "exporting_devices_30d": exporting_devices_30d,
             "recent_ips": recent_ips,
             "per_browser": per_browser,
             "per_os": per_os,

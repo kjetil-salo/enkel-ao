@@ -99,3 +99,7 @@ Første versjon som går over til AO 3 av seg selv (`docs/ao2-ao3-modus.md`). Br
 | Endring, sletting og bilde med `mode: 'ao3'` | samme form som med AO 2 |
 
 Formen er låst i `tests/test_ios_kontrakt.py`, `test_ao3_oppslag.py`, `test_ao3_endre.py` og `test_ao3_import.py`.
+
+## Neste appversjon (web-kode fra v1.84.4)
+
+`POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.

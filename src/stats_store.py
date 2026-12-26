@@ -48,11 +48,11 @@ def log_view(ip: str, user_agent: str, device_id: str = '') -> bool:
     return ok
 
 
-def log_export(export_type: str) -> bool:
+def log_export(export_type: str, device_id: str = '') -> bool:
     """Logg en eksport-hendelse til alle tilgjengelige backends."""
     ok = False
     try:
-        ok = sqlite_log.log_export(export_type)
+        ok = sqlite_log.log_export(export_type, device_id=device_id)
     except Exception as e:
         logger.warning(f"[stats] SQLite-eksportlogging feilet: {e}")
     try:

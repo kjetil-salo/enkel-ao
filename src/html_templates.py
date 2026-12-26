@@ -62,7 +62,7 @@ def _ai_seksjon(ai) -> str:
         </table>"""
 
 
-def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None, per_browser=None, total_unique_ips=0, source="Supabase", total_unique_devices=0, exports=None, trend_30d=None, trend_7d=None, unique_devices_per_day=None, unique_users_per_week=None, exports_per_day=None, ai=None):
+def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None, per_browser=None, total_unique_ips=0, source="Supabase", total_unique_devices=0, exports=None, trend_30d=None, trend_7d=None, unique_devices_per_day=None, unique_users_per_week=None, exports_per_day=None, ai=None, devices_30d=None, exporting_devices_30d=0):
     """Generer statistikk-side med data fra enten Supabase eller in-memory."""
     ai_section = _ai_seksjon(ai)
     per_device = per_device or {}
@@ -190,7 +190,7 @@ def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None,
             w_borders[-1] = "rgba(148, 163, 184, 1)"
         weekly_section = f'''
         <div class="section-title">Ukentlige unike brukere (siste {len(w_values)} uker)</div>
-        <div style="color:#888;font-size:0.85em;margin-bottom:0.5em;">Unik = device-cookie (fallback IP). Siste stolpe er pågående uke.</div>
+        <div style="color:#888;font-size:0.85em;margin-bottom:0.5em;">Unik = enhets-ID (fallback IP). Siste stolpe er pågående uke.</div>
         <canvas id="weeklyChart" style="width:100%;max-height:240px;"></canvas>
         <script>
         (function() {{
@@ -304,6 +304,16 @@ def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None,
         </script>
         '''
 
+    # Mangler når kilden er Supabase
+    enheter_30d = ''
+    if devices_30d is not None:
+        enheter_30d = f'''
+        <div class="stat-row" style="font-size:1.1em;margin-bottom:0.2em;">
+            <span>📱 {devices_30d} enheter siste 30 dager</span>
+            <span>📤 {exporting_devices_30d} enheter har sendt funn</span>
+        </div>
+        <div style="color:#888;font-size:0.85em;margin-bottom:1em;">Uten roboter. Sendinger føres på enhet fra v1.84.4. iPhone-apper som ikke sender enhets-ID, er ikke med i enhetstallene, bare i ukestallet (per IP).</div>'''
+
     # Chart.js lastes én gang hvis noen av grafene skal vises
     chartjs_load = ''
     if unique_section or trend_section or weekly_section or exports_per_day_section:
@@ -349,6 +359,7 @@ def generate_stats_page(recent_ips, per_ua, total, per_device=None, per_os=None,
             <span>🏠 {bilde_etterpa} i etterkant</span>
         </div>
 
+        {enheter_30d}
         {ai_section}
         {chartjs_load}
         {weekly_section}

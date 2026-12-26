@@ -114,6 +114,7 @@ PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
 _ARBEIDSLISTE_API = '/api/arbeidsliste-overforing'
 # iPhone-appens faste opprinnelse. Eneste fremmede opprinnelse overførings-API-et godtar.
 _IOS_ORIGIN = 'capacitor://localhost'
+_ENHETS_ID = re.compile(r'[0-9a-f]{32}')  # lages av enhetsId() i utils.js
 
 
 def _les_app_skall():
@@ -682,7 +683,7 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 if export_type not in stats_store.KJENTE_HENDELSER:
                     export_type = 'unknown'
-                stats_store.log_export(export_type)
+                stats_store.log_export(export_type, device_id=self._enhets_id(body))
         except Exception as e:
             logger.warning(f"[log-export] Feil: {e}")
         self._send_json({'ok': True})
@@ -772,10 +773,26 @@ class Handler(SimpleHTTPRequestHandler):
             logger.error(f'[AO-SEARCH-OBSERVERS] Feil: {e}')
             self._send_json([], status=200)
 
+    def _enhets_id(self, body):
+        """Enhetens tilfeldige ID, eller '' når den er ukjent.
+
+        Cookien går først, ellers ville alle som alt har en blitt talt på nytt.
+        iPhone-appen kaller oss fra capacitor://localhost og får aldri cookien med
+        tilbake, så den sender ID-en fra localStorage i bodyen.
+        """
+        from http.cookies import CookieError, SimpleCookie
+        try:
+            cookie = SimpleCookie(self.headers.get('Cookie', '')).get('device_id')
+        except CookieError:
+            cookie = None
+        if cookie and cookie.value:
+            return cookie.value
+        enhet = body.get('deviceId') if isinstance(body, dict) else None
+        return enhet if isinstance(enhet, str) and _ENHETS_ID.fullmatch(enhet) else ''
+
     def _handle_logview_post(self):
         """Håndter logging av sidevisning."""
         import uuid
-        from http.cookies import SimpleCookie
 
         real_ip = self._client_ip()
 
@@ -785,16 +802,18 @@ class Handler(SimpleHTTPRequestHandler):
 
         user_agent = self.headers.get('User-Agent', '-')
 
-        # Les eller generer device_id fra cookie
-        device_id = ''
-        cookie_header = self.headers.get('Cookie', '')
-        if 'device_id=' in cookie_header:
-            c = SimpleCookie(cookie_header)
-            if 'device_id' in c:
-                device_id = c['device_id'].value
+        try:
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = json.loads(self.rfile.read(content_length)) if content_length else {}
+        except ValueError:
+            body = {}
+        device_id = self._enhets_id(body)
 
+        # App-versjoner som ikke sender ID-en selv, føres uten. En ny ID her ville
+        # blitt én ny «enhet» for hver gang appen åpnes.
+        fra_appen = self.headers.get('Origin') == _IOS_ORIGIN or self.headers.get('X-App')
         set_cookie = False
-        if not device_id:
+        if not device_id and not fra_appen:
             device_id = str(uuid.uuid4())
             set_cookie = True
 
@@ -805,7 +824,8 @@ class Handler(SimpleHTTPRequestHandler):
             _stats['total'] += 1
             _stats['per_ip'][real_ip] = _stats['per_ip'].get(real_ip, 0) + 1
             _stats['per_ua'][user_agent] = _stats['per_ua'].get(user_agent, 0) + 1
-            _stats['devices'].add(device_id)
+            if device_id:
+                _stats['devices'].add(device_id)
 
         # Logg til alle backends (fasaden håndterer SQLite + Supabase)
         stats_store.log_view(real_ip, user_agent, device_id=device_id)
@@ -2703,6 +2723,8 @@ class Handler(SimpleHTTPRequestHandler):
                 unique_users_per_week=stats.get("unique_users_per_week"),
                 exports_per_day=stats.get("exports_per_day"),
                 ai=stats_store.get_ai_regnskap(),
+                devices_30d=stats.get("devices_30d"),
+                exporting_devices_30d=stats.get("exporting_devices_30d", 0),
             )
         else:
             # Fallback til in-memory statistikk

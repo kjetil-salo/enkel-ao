@@ -57,3 +57,21 @@ export function haversine(lat1, lon1, lat2, lon2) {
 
   return R * c;
 }
+
+/**
+ * Tilfeldig ID for enheten, til bruksstatistikken. Lages én gang og ligger i localStorage.
+ * iPhone-appen trenger den: cookien fra serveren følger ikke med fra capacitor://localhost.
+ * @returns {string} - 32 heksadesimale tegn, '' når localStorage ikke virker
+ */
+export function enhetsId() {
+  try {
+    let id = localStorage.getItem('enhets_id_v1');
+    if (!id) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('enhets_id_v1', id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}

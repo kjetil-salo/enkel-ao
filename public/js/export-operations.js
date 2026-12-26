@@ -7,6 +7,7 @@ import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
 import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js';
 import { t, getLocale } from './i18n.js';
+import { enhetsId } from './utils.js';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -195,7 +196,7 @@ export async function handleCopyAndOpen(observations, dom) {
     await copyToClipboard(csv);
     window.open('https://www.artsobservasjoner.no/ImportSighting', '_blank');
     flashButton(dom.copyOpenBtn, t('export.opened'));
-    fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'copy_open' }) }).catch(() => {});
+    fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'copy_open', deviceId: enhetsId() }) }).catch(() => {});
   } catch (e) {
     console.warn('Kunne ikke kopiere CSV til utklippstavlen', e);
   }
@@ -559,7 +560,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
     }
     dom.aoDirectStatus.textContent = statusText;
     dom.aoDirectBtn.disabled = false;
-    fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'direct' }) }).catch(() => {});
+    fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'direct', deviceId: enhetsId() }) }).catch(() => {});
 
     const sendtTidspunkt = new Date().toISOString();
     const tomKandidat = sammeListe() && sammeKontoKontekst(konto) && JSON.stringify(observations) === listeVedStart;

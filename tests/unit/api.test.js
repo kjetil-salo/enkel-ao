@@ -365,11 +365,18 @@ describe('oppdaterAoTokensFraRespons', () => {
 
 describe('logPageView', () => {
   it('should POST to /api/logview', () => {
-    fetchMock.mockResolvedValueOnce({ ok: true });
+    fetchMock.mockResolvedValue({ ok: true });
 
     logPageView();
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/logview', { method: 'POST' });
+    logPageView();
+
+    const [forste, andre] = fetchMock.mock.calls;
+    expect(forste[0]).toBe('/api/logview');
+    expect(forste[1].method).toBe('POST');
+    // Samme ID hver gang, ellers telles hver åpning som en ny enhet
+    expect(JSON.parse(forste[1].body).deviceId).toMatch(/^[0-9a-f]{32}$/);
+    expect(andre[1].body).toBe(forste[1].body);
   });
 
   it('should not throw on network error', () => {
