@@ -51,14 +51,9 @@ docker-compose up --build  # Run with mock Nominatim (safe for load testing)
 ./deploy-staging-pi.sh --uten-test  # Samme uten testene (raske runder på staging)
 ```
 
-### Lokasjons-DB import (kjøres ved behov, ~40 min)
-```bash
-# Fyll LocationDB med alle offentlige norske AO-lokasjoner
-LOCATION_DB_PATH=/sti/til/locations.db python3 tools/import_ao_locations.py
-
-# Berik med kommune/fylke-data etterpå (~60 min, Nominatim 1 req/sek)
-LOCATION_DB_PATH=/sti/til/locations.db python3 /tmp/enrich2.py
-```
+### Lokalitetsbasen
+Bygges og vaskes av et eget, privat repo (`../enkel-ao-data`). Appen virker uten basen, men henter da
+lokaliteter direkte fra AO. Skjemaet eies av `src/location_db.py` her, og det andre repoet leser det derfra.
 
 ### Artsdata (kjøres ved behov, ikke per bruker)
 ```bash
@@ -75,7 +70,7 @@ python3 tools/enrich_english.py "Multiling IOC 15.2.xlsx"
 ```
 Begge skriver `public/data/norske_arter.json`, som følger med i docker-imaget og
 precaches av service workeren. Data som er like for ALLE brukere hentes her én gang,
-ikke ett AO-kall per bruker per tastetrykk — samme mønster som `import_ao_locations.py`.
+ikke ett AO-kall per bruker per tastetrykk.
 
 **Gruppe-takson** er merket `erGruppe: true` og `gruppeType: 'ubestemt' | 'familie'`,
 og har bevisst **ikke** `antallFunn`: de skal ligge nederst, ikke konkurrere med artene
@@ -102,7 +97,8 @@ The `Handler` class routes requests:
 - `/api/tale-kommando` (POST) → talekommandoer (v1.75.x, beta til 21.12.2026): `{lyd: base64, mime, aktiviteter, lokaliteter}`
   → `{ok, hort, kommandoer}`. Lyden går rett til Gemini (`src/tale.py`) med artslista i instruksen
   og JSON-skjema. Serveren tolker bare — `public/js/tale.js` slår opp lokalitet/art og registrerer.
-  Krever `GEMINI_API_KEY`, kvote 60/10 min per IP. Logger bare kommandotyper, aldri hva som ble sagt.
+  Krever `GEMINI_API_KEY`, kvote 60/10 min per IP og `TALE_MAKS_PER_DOGN` modellkall per døgn for hele
+  serveren. Godtar bare kall fra egne apper (`_tale_fra_appen`). Logger bare kommandotyper, aldri hva som ble sagt.
   Se `docs/talekommandoer.md`
 - `/api/app-status` (GET) → `{minVersjon, oppdaterUrl}`, versjonssperren for iPhone-appen
   (`../enkel-ao-ios`). **Appen kaller `/api/v1/x`** (skallet skriver om, serveren behandler det
@@ -125,7 +121,9 @@ The `Handler` class routes requests:
   - **Kommune/fylke**: `municipalityName`/`countyName` fra AO normaliseres til `municipality`/`county`
     og vises som undertekst i dropdown (skiller lokaliteter med samme navn)
   - **Frontend (location.js)**: Både offentlige og private i dropdown, maks 20. Sortering: 🏷️ superlokasjoner → offentlige → 👤 egne private (isMine) → andres private
-- `/api/ao-autocomplete?term=X[&lat=Y&lon=Z]` → tekstsøk på lokaliteter
+  - **Vern av basen:** høyst 300 km² per kall (`_MAKS_AREAL_KM2`, ellers 400) og 300 kall/10 min per IP (429).
+    `kilde=egne` teller ikke i kvoten
+- `/api/ao-autocomplete?term=X[&lat=Y&lon=Z]` → tekstsøk på lokaliteter, 600 kall/10 min per IP
   - Søker lokal DB først (ingen innlogging nødvendig), deretter AO hvis innlogget
   - Med lat/lon: sorterer etter avstand, returnerer `_distance` i meters
   - Returnerer `isSuper`, `isPrivate`, `subvalue` (kommune, fylke) per resultat
@@ -979,10 +977,12 @@ publiseringsveien testes (regel 3).
 - `LOCATION_DB_PATH` (optional) — sti til SQLite-DB med AO-lokasjoner
   - I Pi-containeren: `/shared/locations.db` (det eksterne `shared-locations`-volumet)
   - Aktiverer lokalt navnesøk og avstandssortering i autocomplete uten innlogging
-  - Fylles med `tools/import_ao_locations.py` (~487k norske lokasjoner, 78 MB)
+  - Fylles fra det private repoet `../enkel-ao-data`
 - `SUPABASE_URL`, `SUPABASE_KEY` (optional logging)
 - `GEMINI_API_KEY` (valgfri) — talekommandoer (`src/tale.py`). Uten den svarer `/api/tale-kommando`
   at tale ikke er satt opp. Egen nøkkel i AI Studio-prosjektet `enkel-ao` (betalt), se `docs/talekommandoer.md#drift`. `GEMINI_TALEMODELLER` overstyrer modellkjeden, `GEMINI_TALEMODELL_RESERVE` (standard `gemini-3.5-flash`) prøves når svaret er uten kommandoer
+- `TALE_MAKS_PER_DOGN` (default 300) — tak på modellkall per døgn (UTC). `TALE_OPPRINNELSER` (kommaseparert,
+  default ao/aos.efugl.no) — nettadresser som får bruke tale, i tillegg til serverens egen og iPhone-appen
 - `ADMIN_STI` (valgfri) — fast hemmelig sti til admin-sidene. Utelatt genereres den og
   lagres i `ADMIN_STI_FIL` (default `/data/admin_sti.txt`, docker-volum)
   - Erstatter `STATS_KEY`, som hadde standardverdien `'salo'` i klartekst i et offentlig

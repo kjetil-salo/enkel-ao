@@ -185,7 +185,7 @@ ingenting til en norsk bruker og ville bare fylt opp bunnen av lista.
 
 **AO-etikk:** ett kall per søkeord med ett sekunds pause, typisk ~31 kall for
 en full kjøring, og bare når noen kjører verktøyet. Samme mønster som
-`tools/sync_species.py` og `tools/import_ao_locations.py`: data som er like
+`tools/sync_species.py`: data som er like
 for alle brukere hentes én gang og følger med i docker-imaget, framfor ett
 AO-kall per bruker per tastetrykk.
 

@@ -5,7 +5,6 @@ fra Artsobservasjoner, og eventuelt manglende nynorsknavn fra Artsdatabanken.
 
 Dette er et VERKTØY, ikke et API. Tallene er like for alle brukere, så de hentes
 én gang her og følger med i docker-imaget — ikke én gang per bruker per enhet.
-Samme mønster som tools/import_ao_locations.py.
 
     python3 tools/sync_species.py                 # kun antallFunn (3 AO-kall)
     python3 tools/sync_species.py --nynorsk 40    # + opptil 40 navneoppslag

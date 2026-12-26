@@ -91,7 +91,7 @@ Nominatim. Dette er gratis tjenester vi er gjester hos.
   brukerøkt mot et eksternt API er ikke en liten detalj — det er trafikken
   vår ganget med brukermassen. Data som er like for alle brukere skal hentes
   én gang av en cron-jobb eller et verktøy i `tools/`, ikke av hver klient.
-  `tools/import_ao_locations.py` er mønsteret.
+  `tools/sync_species.py` er mønsteret.
 - **Eksterne feil skal gi degradert svar** — status 200 med tom liste, aldri
   en 500. AO og Nominatim feiler jevnlig, og appen skal overleve det.
 - **Ikke skriv til filer i `public/data/` under kjøring.** De er en del av

@@ -106,9 +106,9 @@ lenke rett til siden der man velger varsler.
 ## 49. Lokalitetsbasen: det som gjenstår etter uttrekket (Kjetil, 2026-11-25)
 
 Kartet svarer fra en egen fuglebase siden v1.65.1 (prod: `/data/locations-fugl.db`,
-`KART_FRA_LOKAL_DB=1`), vasket hver natt fra Dagens Funn (`tools/vask_lokaliteter.py`,
+`KART_FRA_LOKAL_DB=1`), vasket hver natt fra Dagens Funn (`vask_lokaliteter.py` i det private `enkel-ao-data`,
 cron 02:45 prod; staging kopieres fra prod 06:15). Hele prosessen: Obsidian
-`02-projects/enkel-ao/lokalitetsuttrekk-prosess.md` og `docs/lokalitetsuttrekk-2026-11.md`.
+`02-projects/enkel-ao/lokalitetsuttrekk-prosess.md`.
 
 **Regler (Kjetil):** private lokaliteter fra AO3-kartet (designfeilen i `Sites/ByBoundingBox`)
 vises aldri. Private som Dagens Funn har sett i åpne funn, kan vises bak «andres private».
