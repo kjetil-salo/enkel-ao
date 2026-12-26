@@ -2,14 +2,14 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { aoMerknad } from './ao-merknad.js?v=v1.83.1';
-import { defaultCoObservers, loadMedobs, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityBokmalName, alderKjonnDisplayName, loadAllowUnknownCount } from './storage.js?v=v1.83.1';
+import { aoMerknad } from './ao-merknad.js?v=v1.83.2';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityBokmalName, alderKjonnDisplayName, loadAllowUnknownCount } from './storage.js?v=v1.83.2';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.83.1';
+import { t } from './i18n.js?v=v1.83.2';
 import { toLocalISOString } from './utils.js';
-import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.83.1';
-import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.83.1';
+import { getObservationVisitKey, setVisitLocked, skalForlengeBesok } from './visits.js?v=v1.83.2';
+import { openEditModal } from './edit-modal.js?v=v1.83.2';
+import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.83.2';
 
 /**
  * Render observasjoner i tabellvisning
@@ -359,6 +359,12 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
       const countTd = document.createElement('td');
       countTd.className = 'obs-cell-count';
 
+      function forlengBesokVedTelling() {
+        if (skalForlengeBesok(observations, obs, { tilbakeTilBesok: buttons?.tilbakeTilBesok?.() })) {
+          obs.tilKlokkeslett = toLocalISOString(new Date());
+        }
+      }
+
       // Render count cell med pluss/minus knapper
       function renderCountCell() {
         countTd.innerHTML = '';
@@ -423,7 +429,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
             } else {
               obs.count = 1;
             }
-            obs.tilKlokkeslett = toLocalISOString(new Date());
+            forlengBesokVedTelling();
             span.textContent = String(obs.count);
             saveState();
           });
@@ -441,7 +447,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
           if (obs.count == null) return; // ukjent antall - «-» er no-op
           if (obs.count > 1) {
             obs.count--;
-            obs.tilKlokkeslett = toLocalISOString(new Date());
+            forlengBesokVedTelling();
             span.textContent = String(obs.count);
             saveState();
           }
@@ -474,7 +480,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
         plusBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           obs.count = (obs.count == null ? 0 : obs.count) + 1; // ukjent antall - «+» setter 1
-          obs.tilKlokkeslett = toLocalISOString(new Date());
+          forlengBesokVedTelling();
           span.textContent = String(obs.count);
           saveState();
         });
@@ -491,7 +497,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
           plus10Btn.addEventListener('click', (e) => {
             e.stopPropagation();
             obs.count = (obs.count == null ? 0 : obs.count) + 10;
-            obs.tilKlokkeslett = toLocalISOString(new Date());
+            forlengBesokVedTelling();
             span.textContent = String(obs.count);
             saveState();
           });
@@ -528,7 +534,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
               return;
             }
             obs.count = null;
-            obs.tilKlokkeslett = toLocalISOString(new Date());
+            forlengBesokVedTelling();
             saveState();
             renderObservations(observations, obsListEl, buttons, saveState);
             return;
@@ -539,7 +545,7 @@ export function renderObservations(observations, obsListEl, buttons, saveState) 
             return;
           }
           obs.count = num;
-          obs.tilKlokkeslett = toLocalISOString(new Date());
+          forlengBesokVedTelling();
           saveState();
           renderObservations(observations, obsListEl, buttons, saveState);
         }
@@ -833,9 +839,9 @@ export function toCsv(observations, { ao3 = false } = {}) {
       }
     }
 
-    lines.push(ao3
-      ? kolonner.map((i) => cols[i].replace(/[\r\n]+/g, ' ')).join(SEP)
-      : cols.join(SEP));
+    // Et linjeskift i kommentaren ville ellers delt funnet i to rader.
+    const celler = ao3 ? kolonner.map((i) => cols[i]) : cols;
+    lines.push(celler.map((celle) => celle.replace(/[\r\n]+/g, ' ')).join(SEP));
   }
   
   return lines.join('\n');

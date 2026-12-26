@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   findOpenVisitId,
   getObservationVisitKey,
   resolveVisitIdForNewObservation,
   setVisitLocked,
+  skalForlengeBesok,
 } from '../../public/js/visits.js';
 
 describe('besøk', () => {
@@ -49,5 +50,44 @@ describe('besøk', () => {
     expect(observations[0].visitLocked).toBe(true);
     expect(observations[1].visitLocked).toBe(true);
     expect(observations[2].visitLocked).toBeUndefined();
+  });
+});
+
+describe('skalForlengeBesok', () => {
+  const naa = new Date('2026-12-26T12:00:00');
+  const obs = (over = {}) => ({ visitId: 'a', visitLocked: false, timestamp: '2026-12-26T10:00:00', ...over });
+  let etterreg = null;
+  beforeEach(() => {
+    etterreg = null;
+    vi.stubGlobal('localStorage', { getItem: () => etterreg });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('forlenger det pågående besøket', () => {
+    const o = obs();
+    expect(skalForlengeBesok([o], o, { naa })).toBe(true);
+  });
+
+  it.each([
+    ['låst besøk', { visitLocked: true }],
+    ['besøk fra en tidligere dag', { timestamp: '2026-12-25T23:50:00' }],
+    ['eldre observasjon uten visitId', { visitId: undefined }],
+  ])('bevarer tidene for %s', (_navn, over) => {
+    const o = obs(over);
+    expect(skalForlengeBesok([o], o, { naa })).toBe(false);
+  });
+
+  it('bevarer tidene for et tidligere besøk samme dag', () => {
+    const gammel = obs();
+    const ny = obs({ visitId: 'b', timestamp: '2026-12-26T11:30:00' });
+    expect(skalForlengeBesok([ny, gammel], gammel, { naa })).toBe(false);
+    expect(skalForlengeBesok([ny, gammel], ny, { naa })).toBe(true);
+  });
+
+  it('bevarer tidene ved ↩ og i etterregistrering', () => {
+    const o = obs();
+    expect(skalForlengeBesok([o], o, { naa, tilbakeTilBesok: 'a' })).toBe(false);
+    etterreg = '1';
+    expect(skalForlengeBesok([o], o, { naa })).toBe(false);
   });
 });

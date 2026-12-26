@@ -4,6 +4,7 @@ Håndterer konvertering av observasjoner til AO CSV-format.
 Brukes av ao_import_httpx.py for direkte import til Artsobservasjoner.no.
 """
 
+import re
 from datetime import datetime
 
 # Empirisk verifisert 2026-09-10 — se samme kommentar ved AO_BOOL_TRUE i
@@ -170,7 +171,9 @@ def observations_to_csv(observations):
         extra_values[16] = AO_BOOL_TRUE if obs.get('notFound') else ''
         row.extend(extra_values)
 
-        lines.append('\t'.join(row))
+        # Linjeskift og tabulator er skilletegn i formatet. Et Enter i kommentaren delte
+        # ellers funnet i to rader, og en tabulator forskjøv kolonnene.
+        lines.append('\t'.join(re.sub(r'[\t\r\n]+', ' ', str(celle or '')) for celle in row))
 
     # VIKTIG: AO forventer \r\n line endings
     return '\r\n'.join(lines)

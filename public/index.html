@@ -29,7 +29,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="style.css?v=v1.83.1" />
+    <link rel="stylesheet" href="style.css?v=v1.83.2" />
   </head>
   <body>
     <script src="/js/theme.js"></script>
@@ -174,7 +174,7 @@
         <script type="module">
           // Toppraden trappes ned bare så mye som faktisk trengs. Se
           // header-plass.js for hvorfor dette ikke kan gjøres i ren CSS.
-          import { tilpassHeader } from '/js/header-plass.js?v=v1.83.1';
+          import { tilpassHeader } from '/js/header-plass.js?v=v1.83.2';
 
           const appHeader = document.querySelector('.app-header');
 
@@ -363,6 +363,25 @@
             <div class="badge" id="result-count">0</div>
           </div>
 
+          <!-- Dato/tid-felt for etterregistreringsmodus (skjult som default).
+               Står før art: aktivitetsknappene lagrer med én gang, så datoen må være sett først. -->
+          <div class="row datetime-fields" id="datetime-fields" style="display:none;">
+            <label class="datetime-title" data-i18n="index.field.datetime">Dato og tid</label>
+            <div class="datetime-grid">
+              <div class="datetime-field datetime-date-field">
+                <input type="date" id="obs-date" />
+              </div>
+              <div class="datetime-field">
+                <label for="obs-time" data-i18n="observations.group_edit.from">Fra</label>
+                <input type="time" id="obs-time" placeholder="Valgfri" />
+              </div>
+              <div class="datetime-field">
+                <label for="obs-time-to" data-i18n="observations.group_edit.to">Til</label>
+                <input type="time" id="obs-time-to" placeholder="Valgfri" />
+              </div>
+            </div>
+          </div>
+
           <div id="art-antall-row" style="display:flex;gap:8px;margin-top:10px;align-items:flex-end;">
             <div style="flex:1;min-width:0;">
               <label for="search" style="display:block;" data-i18n="index.em.species_label">Art</label>
@@ -517,24 +536,6 @@
           <div class="row" style="margin-top:10px;">
             <button type="button" class="btn medobs-link" id="medobs-open-btn" data-i18n="index.medobs.modal_heading">👥 Medobservatører</button>
           </div>
-
-          <!-- Dato/tid-felt for etterregistreringsmodus (skjult som default) -->
-          <div class="row datetime-fields" id="datetime-fields" style="display:none;">
-            <label class="datetime-title" data-i18n="index.field.datetime">Dato og tid</label>
-            <div class="datetime-grid">
-              <div class="datetime-field datetime-date-field">
-                <input type="date" id="obs-date" />
-              </div>
-              <div class="datetime-field">
-                <label for="obs-time" data-i18n="observations.group_edit.from">Fra</label>
-                <input type="time" id="obs-time" placeholder="Valgfri" />
-              </div>
-              <div class="datetime-field">
-                <label for="obs-time-to" data-i18n="observations.group_edit.to">Til</label>
-                <input type="time" id="obs-time-to" placeholder="Valgfri" />
-              </div>
-            </div>
-          </div>
         </fieldset>
 
         </div><!-- /tablet-input-column -->
@@ -674,20 +675,20 @@
         }
       })();
     </script>
-    <script type="module" src="/js/main.js?v=v1.83.1"></script>
+    <script type="module" src="/js/main.js?v=v1.83.2"></script>
     <script type="module">
       // Registrer Service Worker for offline-støtte.
       // Versjonert URL: Cloudflare overstyrer origin sin max-age=300 med 4 timer, så
       // en endret /sw.js kan bli liggende i edge-cachen og aldri nå installerte apper.
       // Bruk inline versjon her: /js/version.js kan selv være cachet i gammel versjon.
-      const VERSION = 'v1.83.1';
+      const VERSION = 'v1.83.2';
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register(`/sw.js?v=${VERSION}`).catch(() => {});
       }
     </script>
     <footer class="footer-credit"><span data-i18n="index.footer.version">Versjon</span> <span id="version"></span>  |  <a href="/om.html" data-i18n="index.footer.about" style="color:var(--accent);text-decoration:none;">Om</a>  |  <a href="/changelog.html" data-i18n="index.footer.changelog" style="color:var(--accent);text-decoration:none;">Endringslogg</a>  |  <a href="/feedback.html" style="color:var(--accent);text-decoration:none;">Gi tilbakemelding</a>  |  © 2026 Kjetil Salomonsen</footer>
     <script type="module">
-      const VERSION = 'v1.83.1';
+      const VERSION = 'v1.83.2';
       document.getElementById('version').textContent = VERSION;
     </script>
 
@@ -754,7 +755,7 @@
     </style>
     <script type="module">
       import { loadMedobs, saveMedobs, refreshMedobsFromServer } from './js/storage.js';
-      import { t } from './js/i18n.js?v=v1.83.1';
+      import { t } from './js/i18n.js?v=v1.83.2';
 
       const modal = document.getElementById('medobs-modal');
       const tbody = document.getElementById('medobs-modal-tbody');
@@ -1216,8 +1217,8 @@
       }
     </style>
     <script type="module">
-      import { initPhotoPicker } from './js/photo-picker.js?v=v1.83.1';
-      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.83.1';
+      import { initPhotoPicker } from './js/photo-picker.js?v=v1.83.2';
+      import { initProjectPicker, lagretProsjekt, lagreProsjekt } from './js/project-picker.js?v=v1.83.2';
 
       const extraModal = document.getElementById('extra-fields-modal');
       const extraOpenBtn = document.getElementById('extra-fields-open-btn');

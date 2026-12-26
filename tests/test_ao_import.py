@@ -2825,3 +2825,15 @@ def test_logg_inn_pa_ao3_skiller_nede_fra_avvist(monkeypatch, feil, nede):
     assert ao3.logg_inn_pa_ao3('a@b.no', 'x') is None
     forventet = {'success': False, 'code': 'ao3_unavailable'} if nede else None
     assert ao3.logg_inn_pa_ao3('a@b.no', 'x', skill_nede=True) == forventet
+
+
+@pytest.mark.parametrize('felt', ['comment', 'privateComment'])
+def test_skilletegn_i_fritekst_gir_fortsatt_en_rad_med_riktige_kolonner(felt):
+    """Et Enter i kommentaren delte funnet i to rader, og en tabulator forskjøv kolonnene."""
+    obs = {'species': {'taxonName': 'skjære'}, 'count': 1, 'placeId': 1,
+           'timestamp': '2026-12-26T10:00:00', 'activity': 'Stasjonær', felt: 'fra land\r\nved\tkai'}
+    rader = observations_to_csv([obs]).split('\r\n')
+    assert len(rader) == 2
+    topp, rad = (r.split('\t') for r in rader)
+    assert len(rad) == len(topp)
+    assert rad[14 if felt == 'comment' else 15] == 'fra land ved kai'

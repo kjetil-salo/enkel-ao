@@ -2,14 +2,14 @@
  * Observasjons-modul for validering, lagring og aktivitets-pills
  */
 
-import { defaultCoObservers, loadActivityPills, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityOptionName, loadRoundTime5 } from './storage.js?v=v1.83.1';
+import { defaultCoObservers, loadActivityPills, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityOptionName, loadRoundTime5 } from './storage.js?v=v1.83.2';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.83.1';
+import { t } from './i18n.js?v=v1.83.2';
 import { toLocalISOString } from './utils.js';
 import { resolveVisitIdForNewObservation, getVisitTimeSpan, isVisitLocked, visitExists } from './visits.js';
 import { celebrateRareFind } from './celebrate.js';
-import { lagretProsjekt } from './project-picker.js?v=v1.83.1';
-import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.83.1';
+import { lagretProsjekt } from './project-picker.js?v=v1.83.2';
+import { initRullehint, oppdaterRullehint } from './pill-rullehint.js?v=v1.83.2';
 import { initPillSortering } from './pill-sortering.js';
 
 /**
@@ -89,6 +89,10 @@ function getObservationTimestampTo() {
   return toLocalISOString(d);
 }
 
+// Et dobbelttrykk på aktiviteten skal gi ett funn. Arten blir stående i skjemaet med vilje,
+// så samme art kan legges inn på nytt etter dette.
+const DOBBELTTRYKK_MS = 1000;
+
 function getActivePills() {
   return loadActivityPills(); // Fulle objekter {label, value, short?}
 }
@@ -160,6 +164,11 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
       activity = activityOptionName(opt);
     }
   }
+
+  // Antallet er ikke med i nøkkelen: det er alt satt tilbake til 1 når trykk nummer to kommer.
+  const trykk = JSON.stringify([state.selectedSpecies, activity, place, state.currentPlaceId, state.etterregVisitKey]);
+  if (!valg.stille && state.sisteTrykk?.trykk === trykk
+      && Date.now() - state.sisteTrykk.ms < DOBBELTTRYKK_MS) return;
 
   let age = dom.ageSelect.value || '';
   let gender = dom.genderSelect.value || '';
@@ -282,6 +291,7 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
     showToast(t('registration.save_failed'), { raw: true });
     return;
   }
+  if (!valg.stille) state.sisteTrykk = { trykk, ms: Date.now() };
   callbacks.doRenderObservations();
   try { localStorage.setItem('activityShortcutUsed_v1', '1'); } catch { /* Valgfri veiledningsmarkør. */ }
 
@@ -375,6 +385,7 @@ export function commitObservation(state, dom, callbacks, valg = {}) {
       const index = state.observations.findIndex(o => o === obs || (obs.obsId && o.obsId === obs.obsId));
       if (index < 0 || state.observations[index].sentTs) return;
       const gjenopprett = utkastSignatur(state, dom) === etterLagring;
+      state.sisteTrykk = null;
       const [fjernet] = state.observations.splice(index, 1);
       if (callbacks.saveState() === false) {
         state.observations.splice(index, 0, fjernet);

@@ -116,3 +116,20 @@ export function isVisitLocked(observations, visitKey) {
 export function visitExists(observations, visitKey) {
   return (observations || []).some((o) => getObservationVisitKey(o) === visitKey);
 }
+
+/**
+ * Skal en endring av antallet flytte besøkets sluttid til nå?
+ *
+ * Bare når man fortsatt teller i det pågående besøket: feltmodus, ulåst, startet i dag og
+ * det nyeste i lista. Ellers er endringen en retting, og tidene skal stå.
+ */
+export function skalForlengeBesok(observations, obs, { tilbakeTilBesok = null, naa = new Date() } = {}) {
+  if (localStorage.getItem('afterRegistrationMode') === '1' || tilbakeTilBesok) return false;
+  if (!obs?.visitId || obs.visitLocked) return false;
+  if (new Date(obs.timestamp).toDateString() !== naa.toDateString()) return false;
+  let nyeste = null;
+  for (const o of observations || []) {
+    if (!nyeste || new Date(o.timestamp) > new Date(nyeste.timestamp)) nyeste = o;
+  }
+  return getObservationVisitKey(nyeste) === obs.visitId;
+}

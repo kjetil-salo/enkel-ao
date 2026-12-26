@@ -38,6 +38,13 @@ Det er hele poenget med skillet: 🔒 sier «dette besøket er ferdig», ↩ sie
 skal inn i akkurat dette besøket igjen». Uten skillet hadde man ingen måte å si
 «jeg glemte en art fra morgenrunden» på.
 
+## Når antallet endres
+
+`+`, `−`, ±10 og direkte inntasting i lista flytter sluttiden til nå bare når man
+fortsatt teller i det pågående besøket (`skalForlengeBesok()` i `visits.js`): feltmodus,
+ikke ↩, ulåst, startet i dag og det nyeste besøket i lista. Ellers er det en retting,
+og fra/til står urørt (v1.83.2). Før det ble sluttiden «nå» også på gamle, låste besøk.
+
 ## Tidsregelen
 
 Går man tilbake til et besøk med ↩, arver den nye observasjonen **besøkets

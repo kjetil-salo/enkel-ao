@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Node sin egen (eksperimentelle) globale localStorage kan skygge for jsdom
 // sin i dette miljøet og mangler getItem/setItem — samme fell som i
@@ -420,9 +420,63 @@ describe('Angre registrering', () => {
     const state = nyState(); const dom = nyDom();
     commitObservation(state, dom, nyeCallbacks());
     const forste = state.observations[0];
+    state.selectedSpecies = { taxonName: 'Rødstilk' };
     commitObservation(state, dom, nyeCallbacks());
     angre();
     expect(state.observations).toEqual([forste]);
+  });
+
+  describe('dobbelttrykk', () => {
+    let klokke;
+    let naa;
+    beforeEach(() => { naa = 1_800_000_000_000; klokke = vi.spyOn(Date, 'now').mockImplementation(() => naa); });
+    afterEach(() => klokke.mockRestore());
+
+    it('gir ett funn, med antallet fra første trykk', () => {
+      const state = nyState(); const dom = nyDom();
+      commitObservation(state, dom, nyeCallbacks());
+      naa += 300;
+      commitObservation(state, dom, nyeCallbacks());
+      expect(state.observations.map((o) => o.count)).toEqual([3]);
+    });
+
+    it('slipper samme art gjennom etter et sekund', () => {
+      const state = nyState(); const dom = nyDom();
+      commitObservation(state, dom, nyeCallbacks());
+      naa += 1000;
+      commitObservation(state, dom, nyeCallbacks());
+      expect(state.observations).toHaveLength(2);
+    });
+
+    it('slipper samme art med annen aktivitet gjennom med en gang', () => {
+      const state = nyState(); const dom = nyDom();
+      commitObservation(state, dom, nyeCallbacks());
+      dom.activitySelect.disabled = false;
+      dom.activitySelect.options[0].text = 'Rastende';
+      commitObservation(state, dom, nyeCallbacks());
+      expect(state.observations).toHaveLength(2);
+    });
+
+    it('sperrer ikke ny registrering rett etter Angre, eller etter mislykket lagring', () => {
+      const state = nyState(); const dom = nyDom(); const callbacks = nyeCallbacks();
+      callbacks.saveState = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+      commitObservation(state, dom, callbacks);
+      commitObservation(state, dom, callbacks);
+      expect(state.observations).toHaveLength(1);
+      angre();
+      commitObservation(state, dom, callbacks);
+      expect(state.observations).toHaveLength(1);
+    });
+
+    it('gjelder ikke talekommandoer', () => {
+      const state = nyState(); const dom = nyDom();
+      for (let i = 0; i < 2; i++) {
+        state.selectedSpecies = { taxonName: 'Tjeld' };
+        dom.countInput.value = '2';
+        commitObservation(state, dom, nyeCallbacks(), { stille: true });
+      }
+      expect(state.observations).toHaveLength(2);
+    });
   });
 
   it('gjenfinner samme obsId etter polling uten å fjerne en annen rad', () => {

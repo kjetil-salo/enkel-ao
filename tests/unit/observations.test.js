@@ -479,3 +479,22 @@ describe('renderObservations besøk', () => {
     expect(lytter.mock.calls[0][0].detail).toEqual({ visitKey: 'visit:name:herdla:1:abc' });
   });
 });
+
+it('toCsv holder funnet på én rad når kommentaren har linjeskift', () => {
+  const csv = toCsv([{ species: { taxonName: 'skjære' }, count: 1, placeName: 'Herdla',
+    timestamp: '2026-12-26T10:00:00', comment: 'første\nandre', privateComment: 'a\r\nb' }]);
+  const rader = csv.split('\n');
+  expect(rader).toHaveLength(2);
+  expect(rader[1]).toContain('første andre');
+  expect(rader[1]).toContain('a b');
+});
+
+it('+1 på et gammelt, låst besøk beholder sluttiden', () => {
+  const obs = { species: { taxonName: 'skjære' }, count: 2, placeName: 'Herdla', visitId: 'v', visitLocked: true,
+    timestamp: '2026-11-01T10:00:00', tilKlokkeslett: '2026-11-01T11:00:00' };
+  const el = document.createElement('div');
+  renderObservations([obs], el, {}, () => true);
+  [...el.querySelectorAll('.count-btn')].find((b) => b.textContent === '+').click();
+  expect(obs.count).toBe(3);
+  expect(obs.tilKlokkeslett).toBe('2026-11-01T11:00:00');
+});

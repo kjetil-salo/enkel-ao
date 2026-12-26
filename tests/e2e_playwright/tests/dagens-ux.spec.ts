@@ -41,3 +41,9 @@ test('modusbytte med tastatur holder mobilnavigasjonen innenfor skjermen', async
   expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
   expect(layout.rightmostHeaderLink).toBeLessThanOrEqual(layout.viewportWidth);
 });
+
+test('dato og tid står før art i etterregistrering', async ({ page }) => {
+  await page.locator('#mode-pill').click();
+  const y = async (id: string) => (await page.locator(id).boundingBox())!.y;
+  expect(await y('#obs-date')).toBeLessThan(await y('#search'));
+});
