@@ -3271,8 +3271,12 @@ class Handler(SimpleHTTPRequestHandler):
         elif path_no_query.endswith('/sw.js') or path_no_query == 'sw.js':
             self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
             self.send_header('Service-Worker-Allowed', '/')
-        # HTML, JS og CSS: Alltid revalider med server slik at oppdateringer slår inn umiddelbart
-        elif path_no_query.endswith(('.html', '.js', '.css', '.json')) or path_no_query == '/' or path_no_query == '/public/index.html':
+        # `private` holder Cloudflare unna. Uten den skriver Cloudflare om til max-age=14400, og
+        # nettleseren kjører gammel JS i opptil 4 timer etter en utrulling (blankt kart, v1.53.15).
+        elif path_no_query.endswith(('.js', '.css')):
+            self.send_header('Cache-Control', 'private, no-cache, must-revalidate')
+        # HTML og JSON: Alltid revalider med server slik at oppdateringer slår inn umiddelbart
+        elif path_no_query.endswith(('.html', '.json')) or path_no_query == '/' or path_no_query == '/public/index.html':
             self.send_header('Cache-Control', 'no-cache, must-revalidate')
         # Andre filer: Standard 1-time cache
         else:
