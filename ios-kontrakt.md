@@ -83,6 +83,19 @@ Tar i bruk arbeidsliste-overføringen, som `/api/v1/arbeidsliste-overforing` med
 | `POST …/slett`, `POST …/logg-ut` | status, `error` |
 | `POST /api/ao-my-sightings` med `{mode: 'ao3', username, password, days}` | som før, pluss `degradert` og `utenDetaljer` (`tests/test_ao3_sightings.py`) |
 
-Nye, valgfrie felt som ingen utgitt versjon er avhengig av (`docs/ao2-ao3-modus.md`): `varig` og `borte` i `GET /api/ao-status`, `feilet` i `POST /api/ao-my-sightings`, `arbeidslisteEier` inn og koden `ao3_feil_eier`, `ukjentMedobservator`, `imagesFailed` og `merkeUtelatt` ut i `POST /api/ao3-import`, `mode: 'ao3'` inn i `POST /api/ao-search-observers`, `/api/ao-my-species-stats`, `/api/ao-my-species-list`, `/api/ao-messages`, `/api/ao-messages-preview`, `/api/ao-conversation-latest`, `/api/ao-notifications-preview`, `/api/ao-projects`, `/api/ao-queue-count`, `/api/ao-create-site`, `/api/ao-sighting-details`, `/api/ao-sighting-save`, `/api/ao-delete-sighting`, `/api/ao-coobserver-setup`, `/api/ao-upload-image` og `/api/ao-meldingsvakt-paa`, `POST /api/ao-fornavn` (nytt, `fornavn`, `null` = vet ikke), `POST /api/ao-rarity` (i tillegg til `GET`), og `mode: 'ao3'` inn i overføringens `/innlogging`.
-
 Preflight må tillate `Authorization`, `Content-Type`, `X-Arbeidsliste-Kopi` og `X-App`. Låst av `test_iphone_appen_slipper_inn_fra_sin_faste_opprinnelse`.
+
+## enkel-ao-ios 1.2.0
+
+Første versjon som går over til AO 3 av seg selv (`docs/ao2-ao3-modus.md`). Bruker alt fra 1.1.0, og i tillegg: `varig` og `borte` i `GET /api/ao-status`, `feilet` i `POST /api/ao-my-sightings`, `arbeidslisteEier` inn og koden `ao3_feil_eier`, `ukjentMedobservator`, `imagesFailed` og `merkeUtelatt` ut i `POST /api/ao3-import`, `mode: 'ao3'` inn i `POST /api/ao-search-observers`, `/api/ao-my-species-stats`, `/api/ao-my-species-list`, `/api/ao-messages`, `/api/ao-messages-preview`, `/api/ao-conversation-latest`, `/api/ao-notifications-preview`, `/api/ao-projects`, `/api/ao-queue-count`, `/api/ao-create-site`, `/api/ao-sighting-details`, `/api/ao-sighting-save`, `/api/ao-delete-sighting`, `/api/ao-coobserver-setup`, `/api/ao-upload-image` og `/api/ao-meldingsvakt-paa`, `POST /api/ao-fornavn` (nytt, `fornavn`, `null` = vet ikke), `POST /api/ao-rarity` (i tillegg til `GET`), og `mode: 'ao3'` inn i overføringens `/innlogging`.
+
+| Endepunkt | Leser |
+|---|---|
+| `GET /api/ao-status` | `nede`, `varig`, `borte` |
+| `POST /api/ao-fornavn` | `fornavn` (`null` = vet ikke), `needsLogin` |
+| `POST /api/ao-rarity` | `warning` (`Header`, `Body`), tomt objekt = ingen varsel |
+| `POST /api/ao-login` med `mode: 'ao3'` | `success`, `via`, `sites[]`, `code` |
+| `POST /api/ao3-import` | som før, pluss `ukjentMedobservator`, `imagesFailed`, `merkeUtelatt` |
+| Endring, sletting og bilde med `mode: 'ao3'` | samme form som med AO 2 |
+
+Formen er låst i `tests/test_ios_kontrakt.py`, `test_ao3_oppslag.py`, `test_ao3_endre.py` og `test_ao3_import.py`.

@@ -189,6 +189,42 @@ def test_log_export(base):
     assert status == 200 and data['ok'] is True
 
 
+# ---------- 1.2.0: AO 3 og fornavnet. Lykkede svar, uten AO ----------
+
+AO3_INN = {'mode': 'ao3', 'username': 'a@example.org', 'password': 'x'}
+
+
+@pytest.mark.parametrize('sti, funksjon, svar, ekstra', [
+    ('ao-fornavn', 'hent_fornavn_ao3', {'fornavn': 'Kari'}, {}),
+    ('ao-rarity', 'hent_sjeldenhet_ao3', {'warning': {'Header': 'Sjelden', 'Body': 'b'}},
+     {'taxonId': '1', 'siteId': '9', 'date': '2026-07-01'}),
+    ('ao-login', 'logg_inn_pa_ao3', {'success': True, 'via': 'ao3', 'sites': [{'id': 7}]}, {'includePrivateSites': True}),
+    ('ao-sighting-details', 'hent_detaljer_ao3', {'ok': True, 'funn': {}, 'coobservers': []}, {'sightingId': 101}),
+    ('ao-delete-sighting', 'slett_funn_ao3', {'ok': True, 'verified': True}, {'sightingId': 101}),
+])
+def test_ao3_svar_kommer_fram_til_appen(base, monkeypatch, sti, funksjon, svar, ekstra):
+    import server
+    for grense in ('_ao_login_hits', '_ao3_oppslag_hits', '_ao3_endre_hits'):
+        monkeypatch.setattr(server, grense, {})
+    monkeypatch.setattr(server, funksjon, lambda *a, **k: dict(svar))
+    status, data = json_kall(base, 'POST', '/api/' + sti, {**AO3_INN, **ekstra})
+    assert status == 200
+    assert {k: data.get(k) for k in svar} == svar
+
+
+def test_fornavn_er_null_naar_det_ikke_er_kjent(base):
+    assert json_kall(base, 'POST', '/api/ao-fornavn', {}) == (200, {'fornavn': None})
+
+
+def test_ao_status_har_feltene_overgangen_til_ao3_bruker(base, monkeypatch):
+    from src import ao_status
+    monkeypatch.setattr(ao_status, '_cache', {'ts': 0.0, 'svar': None})
+    monkeypatch.setattr(ao_status, '_sjekk', lambda: {'nede': True, 'status': 404, 'borte': True})
+    status, data = json_kall(base, 'GET', '/api/ao-status')
+    assert status == 200 and data['nede'] is True
+    assert isinstance(data['varig'], bool) and isinstance(data['borte'], bool)
+
+
 # ---------- Frontend-krokene skallet bruker ----------
 
 def test_skall_kroker_finnes():
