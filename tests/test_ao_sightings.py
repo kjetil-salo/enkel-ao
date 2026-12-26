@@ -389,6 +389,20 @@ def test_fetch_my_sightings_henter_flere_sider(monkeypatch):
     assert 'page=2' in client.post.call_args_list[2].kwargs['content']
 
 
+def test_fetch_my_sightings_gir_nyeste_dato_forst(monkeypatch):
+    """AO 2 gir sist registrerte først. Målt 26.12.2026: to funn fra dagen før la seg over dagens."""
+    def rad(funn_id, dato, tid):
+        return {**AO_RAD, 'SightingId': funn_id, 'UniversalDate': dato, 'FormattedTime': tid}
+    rader = [rad(4, '2026-12-25', 'kl. 15:16'), rad(3, '2026-12-26', 'kl. 12:53'),
+             rad(2, '2026-12-26', 'kl. 13:20'), rad(1, '2026-12-25', 'kl. 14:11')]
+    client = _mock_client(_oppsett_som_virker([rader]))
+    monkeypatch.setattr('httpx.Client', lambda **kw: client)
+
+    res = fetch_my_sightings('LOGIN', 'AUTH')
+
+    assert [f['sightingId'] for f in res['sightings']] == [2, 3, 4, 1]
+
+
 def test_fetch_my_sightings_sier_fra_nar_lista_er_avkortet(monkeypatch):
     sider = [[{**AO_RAD, 'SightingId': 1000 + i} for i in range(50)]]
     oppsett = _oppsett_som_virker(sider)

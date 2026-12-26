@@ -510,6 +510,14 @@ def _fetch_grid_page(client, stored_id, total_pages, page, size):
     return rows, payload.get('total')
 
 
+def _nyeste_forst(funn):
+    """
+    AO 2 sorterer på registrering, ikke på når fuglen ble sett. Et funn sendt i dag med
+    gårsdagens dato la ellers hele gårsdagen over dagens funn. Samme orden som AO 3-lista.
+    """
+    return sorted(funn, key=lambda f: (f['date'], f['time']), reverse=True)
+
+
 def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAULT_LIMIT):
     """
     Hent brukerens egne publiserte funn fra de siste `days` dagene.
@@ -559,7 +567,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
                     # det vi har, og si fra at lista er ufullstendig.
                     if page == 1:
                         return {'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}
-                    return {'sightings': funn, 'total': total, 'truncated': True}
+                    return {'sightings': _nyeste_forst(funn), 'total': total, 'truncated': True}
 
                 if total_fra_ao is not None:
                     total = total_fra_ao
@@ -591,7 +599,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
                 page += 1
 
             avkortet = len(funn) > limit or (total is not None and sett < total)
-            return {'sightings': funn[:limit], 'total': total, 'truncated': bool(avkortet)}
+            return {'sightings': _nyeste_forst(funn[:limit]), 'total': total, 'truncated': bool(avkortet)}
 
     except AoSessionExpired:
         # Ikke en feil å skjule: brukeren kan gjøre noe med den, og uten beskjed

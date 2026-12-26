@@ -187,6 +187,9 @@ som AO2-veien, pluss tre nye felt: `via: 'ao3'`, `degradert` (AO 3 svarte ikke: 
 «ingen funn») og `utenDetaljer` (antall funn uten antall og aktivitet). Passordet følger kallet
 fordi AO3-modus ikke har tokens hos klienten. Det lagres ikke på serveren. Egen kvote per IP.
 
+De to tjenestene viser de samme funnene, uansett hvilken de ble sendt med (målt 26.12.2026: 126 av 126
+over 14 dager). AO 2 sorterer på registrering, så `ao_sightings.py` sorterer på dato og tid selv.
+
 Verifisert mot ekte AO 3 med testkontoen 25.12.2026, bare lesende kall:
 
 - `POST /core/SightingSearch/SearchAsList` med `myReports` og `myObservations` gir unionen: alt
