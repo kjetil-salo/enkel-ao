@@ -1,5 +1,5 @@
-import { postAoMedFornyelse } from './api.js?v=v1.84.1';
-import { aoInnlogging } from './ao-modus.js?v=v1.84.1';
+import { postAoMedFornyelse } from './api.js?v=v1.84.2';
+import { aoInnlogging } from './ao-modus.js?v=v1.84.2';
 /**
  * Henting og caching av AO-meldinger (innboks + driftsvarsler) fra
  * `/api/ao-messages`. Delt av profil.html (fullstendig seksjon med lenker

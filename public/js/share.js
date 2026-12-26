@@ -9,9 +9,9 @@
  * Se docs/deling-av-observasjoner-plan.md.
  */
 
-import { t, getLanguage } from './i18n.js?v=v1.84.1';
-import { artsnavnFraAo } from './storage.js?v=v1.84.1';
-import { offentligUrl } from './utils.js?v=v1.84.1';
+import { t, getLanguage } from './i18n.js?v=v1.84.2';
+import { artsnavnFraAo } from './storage.js?v=v1.84.2';
+import { offentligUrl } from './utils.js?v=v1.84.2';
 
 const NAME_KEY = 'shareDisplayName_v1';
 const SHARES_KEY = 'myShares_v1';

@@ -7,7 +7,7 @@
  * innloggingsoppfordring som ikke kan lykkes. Ren modul uten DOM.
  */
 
-import { t } from './i18n.js?v=v1.84.1';
+import { t } from './i18n.js?v=v1.84.2';
 
 export const AO_MODUS_NOKKEL = 'aoModus_v1';
 

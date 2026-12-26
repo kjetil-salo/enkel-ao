@@ -13,7 +13,7 @@
  * konfigen bevisst endres.
  */
 
-import { t } from './i18n.js?v=v1.84.1';
+import { t } from './i18n.js?v=v1.84.2';
 
 const COOKIE_NAME = 'enkelAoNewsRead';
 export const STORAGE_KEY = 'enkelAoNewsRead';
@@ -23,27 +23,27 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-tale-v1',
+  id: 'desember-2026-ao3-v1',
   items: [
     {
-      get title() { return t('nyhet.tale.tittel'); },
-      get body() { return t('nyhet.tale.tekst'); },
+      get title() { return t('nyhet.ao3.tittel'); },
+      get body() { return t('nyhet.ao3.tekst'); },
       image: {
-        src: '/img/nyhet-tale.jpg',
-        get alt() { return t('nyhet.tale.alt'); },
+        src: '/img/nyhet-to-broer.jpg',
+        get alt() { return t('nyhet.ao3.alt'); },
+      },
+      link: {
+        href: '/profil.html',
+        get text() { return t('nyhet.ao3.lenke'); },
       },
     },
     {
-      get title() { return t('nyhet.nede.tittel'); },
-      get body() { return t('nyhet.nede.tekst'); },
+      get title() { return t('nyhet.dra.tittel'); },
+      get body() { return t('nyhet.dra.tekst'); },
     },
     {
-      get title() { return t('nyhet.kart.tittel'); },
-      get body() { return t('nyhet.kart.tekst'); },
-    },
-    {
-      get title() { return t('nyhet.angre.tittel'); },
-      get body() { return t('nyhet.angre.tekst'); },
+      get title() { return t('nyhet.sett.tittel'); },
+      get body() { return t('nyhet.sett.tekst'); },
     },
   ],
 };
