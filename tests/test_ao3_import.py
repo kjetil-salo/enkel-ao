@@ -123,7 +123,7 @@ def test_private_ao3_lokaliteter_hentes_paginert_fra_innlogget_konto():
         ]
 
 
-def _mock_ao3(monkeypatch, prosjekter=None, bildesvar=200, krav=(), konto=None):
+def _mock_ao3(monkeypatch, prosjekter=None, bildesvar=200, krav=(), konto=None, skjuling_feiler=False):
     """AO3 med innlogging, aliasoppslag og bilder. Gir (rekkefølge av skrivekall, opprettede utkast)."""
     kall, utkast = [], {}
     brukere = {'vegard': 17, 'ola': 71, 'kari': 72}
@@ -156,6 +156,7 @@ def _mock_ao3(monkeypatch, prosjekter=None, bildesvar=200, krav=(), konto=None):
             'id': int(url.rsplit('/', 1)[-1]), 'site': {'id': u['siteId']}, 'taxon': {'id': u['taxonId']},
             'quantity': u['quantity'], 'observers': [{'id': i} for i in (konto or u['observerIds'])],
             'projects': [{'id': i} for i in (u.get('projectIds', []) if prosjekter is None else prosjekter)],
+            'hiddenByProvider': None if skjuling_feiler else u.get('hiddenByProvider'),
             'sightingStateType': 'Published' if u['publisert'] else 'Submitted'})
 
     klient = httpx.Client
@@ -232,3 +233,27 @@ def test_prosjekt_som_ikke_ble_knyttet_stopper_publisering(monkeypatch):
     svar = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(project={'id': '4045', 'name': 'Test'})])
     assert svar['code'] == 'ao3_unconfirmed'
     assert [k[0] for k in kall] == ['opprett']
+
+
+def test_skjult_til_begge_merknader_og_interessant_sendes_direkte(monkeypatch):
+    kall, utkast = _mock_ao3(monkeypatch)
+    svar = ao3_import.send_via_ao3('a@example.org', 'x', [
+        _funn(hideUntil='2027-01-25', comment='Åpen', privateComment='Hemmelig', interesting=True), _funn()])
+    assert svar['success'] is True and svar['merkeUtelatt'] == ['Kjøttmeis']
+    assert utkast[101]['hiddenByProvider'] == '2027-01-24T23:00:00.000Z'  # norsk midnatt
+    assert (utkast[101]['comment'], utkast[101]['privateComment']) == ('Åpen', 'Hemmelig')
+    assert 'hiddenByProvider' not in utkast[102]
+
+
+def test_funn_som_ikke_ble_skjult_publiseres_aldri(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, skjuling_feiler=True)
+    svar = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(hideUntil='2027-01-25')])
+    assert svar == {'success': False, 'code': 'ao3_unconfirmed'}
+    assert [k[0] for k in kall] == ['opprett']
+
+
+@pytest.mark.parametrize('merke', ['secondhand', 'notSpontaneous'])
+def test_merker_som_bare_finnes_i_importen_stopper_for_noe_er_opprettet(monkeypatch, merke):
+    kall, _ = _mock_ao3(monkeypatch)
+    assert ao3_import.send_via_ao3('a@example.org', 'x', [_funn(**{merke: True})])['code'] == 'ao3_manual'
+    assert kall == []

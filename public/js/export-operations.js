@@ -2,11 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
-import { aoInnlogging, erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.82.3';
+import { aoInnlogging, erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.83.0';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
-import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.82.3';
-import { t, getLocale } from './i18n.js?v=v1.82.3';
+import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.83.0';
+import { t, getLocale } from './i18n.js?v=v1.83.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -553,6 +553,9 @@ export async function handleDirectSend(observations, dom, callbacks) {
     let statusText = t('export.success', { count, ord: observasjonsord(count), service: mottaker });
     if (res && res.imagesFailed && res.imagesFailed.length) {
       statusText += ` ${t('export.photo_failed', { species: res.imagesFailed.join(', ') })}`;
+    }
+    if (res?.merkeUtelatt?.length) {
+      statusText += ` ${t('export.ao3_merke_utelatt', { species: res.merkeUtelatt.join(', ') })}`;
     }
     dom.aoDirectStatus.textContent = statusText;
     dom.aoDirectBtn.disabled = false;

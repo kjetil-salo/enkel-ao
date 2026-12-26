@@ -25,7 +25,7 @@ før den publiserer.
 Ved aliasinnlogging viser appen **Gå til AO-innlogging**, der brukeren kan bytte
 til e-postadressen på samme konto og prøve å publisere igjen.
 
-Bilder og medobservatører med AO-alias sendes direkte. Ved prosjekt og andre felter som krever manuell kontroll,
+Bilder, prosjekt, skjult til dato og medobservatører med AO-alias sendes direkte. Ved andrehånds og ikke spontan
 viser appen **Kopier og åpne AO3**. Knappen kopierer de valgte observasjonene
 i formatet for AO3s fuglemal og åpner importen.
 
@@ -35,8 +35,7 @@ i formatet for AO3s fuglemal og åpner importen.
 3. Lim inn funnene og velg **Importer**. Velg kommune under importinnstillingene
    hvis flere lokaliteter har samme navn.
 4. Sjekk art, lokalitet og medobservatører under **Mine upubliserte funn** før du
-   publiserer hos AO3. Legg eventuelt til bilder og markeringer for interessante
-   funn der.
+   publiserer hos AO3. Legg eventuelt til bilder der.
 
 Kopiering beholder arbeidslista i Enkel-AO. Sjekk både publiserte og upubliserte
 funn hos Artsobservasjoner før du sender de samme observasjonene på nytt.

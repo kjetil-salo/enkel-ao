@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.82.3" />
+    <link rel="stylesheet" href="style.css?v=v1.83.0" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -76,14 +76,15 @@
             style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>
         </p>
         <!-- AO2/AO3-modus (docs/ao2-ao3-modus.md). Mønster fra Feltlogg: AO 2 er standard,
-             og et bytte krever ny innlogging mot den valgte tjenesten. -->
+             og et bytte logger rett inn på den valgte tjenesten med samme e-post og passord. -->
         <fieldset class="ao-modus" id="ao-modus">
           <legend class="ao-modus-tittel" data-i18n="ao_modus.heading">Hvilken Artsobservasjoner vil du bruke?</legend>
+          <p class="ao-modus-intro" data-i18n="ao_modus.intro">For de fleste er det ingen forskjell. Konto, passord og funn er de samme.</p>
           <label class="ao-modus-valg">
             <input type="radio" name="ao-modus" value="ao2" />
             <span class="ao-modus-innhold">
               <strong data-i18n="ao_modus.ao2_label">AO 2 (anbefalt)</strong>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro">+ Alle funksjoner i appen: sjeldenhetsvarsel, «Tidligere sendt» med redigering og bilder, prosjekter, meldinger og nye lokaliteter</span>
+              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro">+ Har alt appen kan, også det AO 3 mangler</span>
               <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro2">+ Logg inn med brukernavn eller e-post</span>
               <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro3">+ Går over til AO 3 av seg selv når AO 2 ikke svarer, hvis du logger inn med e-post</span>
               <span class="ao-modus-minus" data-i18n="ao_modus.ao2_con">− Artsdatabanken skal fase ut AO 2, men har ikke satt dato</span>
@@ -93,13 +94,13 @@
             <input type="radio" name="ao-modus" value="ao3" />
             <span class="ao-modus-innhold">
               <strong data-i18n="ao_modus.ao3_label">AO 3</strong>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">+ Den nye Artsobservasjoner, som skal erstatte AO 2</span>
+              <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">+ Den nye Artsobservasjoner, som skal erstatte AO 2. Nesten alt i appen virker likt</span>
               <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con">− Krever e-postadresse, ikke brukernavn</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− Færre funksjoner: ikke sjeldenhetsvarsel, retting av sendte funn, prosjekter, meldinger eller nye lokaliteter fra appen</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− Funn med medobservatører, bilde eller ekstra markeringer må limes inn i AO 3s import</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− I «Tidligere sendt» vises ikke merknader fra AO, og du kan ikke fjerne deg selv fra andres funn</span>
+              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− «Interessant» finnes ikke, og funn merket «andrehånds» eller «ikke spontan» må limes inn i AO 3s import</span>
             </span>
           </label>
-          <p class="ao-modus-bytte" id="ao-modus-bytte" hidden data-i18n="ao_modus.switched">Du har byttet tjeneste. Logg inn på nytt under.</p>
+          <p class="ao-modus-bytte" id="ao-modus-bytte" hidden data-i18n="ao_modus.switched">Du har byttet tjeneste. E-post og passord er de samme.</p>
         </fieldset>
         <p id="ao-reserve-hint" style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
           Bruk e-postadressen til AO-kontoen din hvis du vil bruke AO3 når AO2 er nede.
@@ -138,12 +139,11 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.82.3';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.83.0';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.82.3';
-      import { initAoStatus } from './js/ao-status.js?v=v1.82.3';
-      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.82.3';
-      import { slaAvAoMeldinger } from './js/push-varsel.js?v=v1.82.3';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.83.0';
+      import { initAoStatus } from './js/ao-status.js?v=v1.83.0';
+      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.83.0';
       initAoStatus();
 
       applyTranslations();
@@ -213,21 +213,15 @@
       modusRadioer.forEach((radio) => radio.addEventListener('change', () => {
         if (!radio.checked || radio.value === hentAoModus()) return;
         settAoModus(radio.value);
-        // Som Feltlogg: et bytte logger ut av tjenesten man forlater.
+        // Økta tilhører tjenesten man forlater. Kontoen er den samme, så e-post og passord blir stående.
         fjernOverforingssesjon();
         SESJONSNOKLER.forEach((n) => localStorage.removeItem(n));
-        if (radio.value === 'ao3') {
-          // Meldingsvakten har sin egen AO2-innlogging på serveren, og prosjekter
-          // sendes bare med AO 2. Ingen av dem skal leve videre i AO3-modus.
-          slaAvAoMeldinger();
-          localStorage.removeItem('aoProject_v1');
-        }
-        aoPasswordInput.value = '';
         loginStatus.style.display = 'none';
         modusByttet.hidden = false;
         visModus();
         updateClearLoginVisibility();
-        aoPasswordInput.focus();
+        if (aoUsernameInput.value.trim() && aoPasswordInput.value) testLoginBtn.click();
+        else (aoUsernameInput.value.trim() ? aoPasswordInput : aoUsernameInput).focus();
       }));
 
       // Test innlogging
@@ -326,6 +320,8 @@
           testLoginBtn.disabled = false;
           testLoginBtn.textContent = t('settings.ao_login.login_btn');
           updateClearLoginVisibility();
+          // Byttet brukeren tjeneste mens vi ventet, gjelder innloggingen den forrige.
+          if (ao3Modus !== erValgtAo3()) testLoginBtn.click();
         }
       });
 

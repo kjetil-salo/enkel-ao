@@ -567,16 +567,16 @@
     </div>
 
     <script type="module">
-      import { aoMerknad } from '/js/ao-merknad.js?v=v1.82.3';
-      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, artsnavnFraAo, ventPaaArtsnavn, activityBokmalName, activityOptionName, alderKjonnDisplayName, speciesDisplayName } from '/js/storage.js?v=v1.82.3';
-      import { openShareDialog } from '/js/share.js?v=v1.82.3';
-      import { initAoStatus } from '/js/ao-status.js?v=v1.82.3';
-      import { erAo3Modus, erValgtAo3, ao2ErNede } from '/js/ao-modus.js?v=v1.82.3';
+      import { aoMerknad } from '/js/ao-merknad.js?v=v1.83.0';
+      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, artsnavnFraAo, ventPaaArtsnavn, activityBokmalName, activityOptionName, alderKjonnDisplayName, speciesDisplayName } from '/js/storage.js?v=v1.83.0';
+      import { openShareDialog } from '/js/share.js?v=v1.83.0';
+      import { initAoStatus } from '/js/ao-status.js?v=v1.83.0';
+      import { erAo3Modus, erValgtAo3, ao2ErNede } from '/js/ao-modus.js?v=v1.83.0';
       initAoStatus();
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.
-      import { t as tr, applyTranslations, getLanguage } from '/js/i18n.js?v=v1.82.3';
+      import { t as tr, applyTranslations, getLanguage } from '/js/i18n.js?v=v1.83.0';
 
       applyTranslations();
       document.title = tr('sendt.title');
@@ -594,11 +594,11 @@
       // (v1.59.7). En cachet gammel kopi ville gitt TypeError i det slideren eller
       // zoomen brukes — eller SyntaxError som stopper hele denne modulen. Se
       // «Versjonering» i CLAUDE.md (v1.53.15).
-      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.82.3';
-      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.82.3';
-      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.82.3';
-      import { sokArter } from '/js/species-search.js?v=v1.82.3';
-      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.82.3';
+      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.83.0';
+      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.83.0';
+      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.83.0';
+      import { sokArter } from '/js/species-search.js?v=v1.83.0';
+      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.83.0';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
       const MND_EN = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -671,6 +671,16 @@
         }
       }
 
+      // Det en handling på et sendt funn må ha med, til den tjenesten lista kom fra.
+      function legitimasjon() {
+        if (viaAo3) {
+          return { mode: 'ao3', username: (localStorage.getItem('ao_username') || '').trim(),
+            password: localStorage.getItem('ao_password') || '' };
+        }
+        const t = hentTokens();
+        return { loginToken: t.loginToken, authCookie: t.authCookie };
+      }
+
       function formatDato(iso) {
         const [aar, mnd, dag] = String(iso || '').split('-');
         if (!dag) return iso || '';
@@ -692,13 +702,8 @@
       // Et synlig merke på HVER rad gjør skillet synlig i et blikk nedover
       // lista, i stedet for noe man må legge merke til er fraværende.
       function rolleHtml(funn) {
-        // Titlene under lover handlinger som ikke finnes for AO3 i appen.
-        if (viaAo3) {
-          return funn.isReporter === true
-            ? `<span class="funn-rolle egen">${tr('sendt.role_own')}</span>`
-            : `<span class="funn-rolle med">${tr('sendt.role_with')}</span>`;
-        }
-        if (funn.isReporter !== true && funn.canRemoveSelf !== true) {
+        // AO3 kan ikke fjerne en medobservatør, men rollen er kjent likevel.
+        if (!viaAo3 && funn.isReporter !== true && funn.canRemoveSelf !== true) {
           return `<span class="funn-rolle" title="${attr(tr('sendt.role_unknown_title'))}">${tr('sendt.role_unknown')}</span>`;
         }
         return funn.isReporter === true
@@ -743,13 +748,13 @@
         const harMerke = funn.hasImage
           ? `<span class="har-bilde" role="img" aria-label="${attr(tr('sendt.has_image'))}" title="${attr(tr('sendt.has_image'))}">${ICON_HAR_BILDE}</span>` : '';
         const leggTilTekst = funn.hasImage ? tr('sendt.add_one_more') : tr('sendt.add_image');
-        const leggTilBilde = viaAo3 ? '' : `<button class="ikonknapp" data-bilde="${attr(funn.sightingId)}"
+        const leggTilBilde = `<button class="ikonknapp" data-bilde="${attr(funn.sightingId)}"
                aria-label="${attr(leggTilTekst)}" title="${attr(leggTilTekst)}">${ICON_LEGG_TIL_BILDE}</button>`;
 
         // Bilder kan alle involverte legge til, men bare rapportøren kan endre
         // funnet. AO skjuler selv «Endre» for andre, så vi speiler den regelen i
         // stedet for å tilby noe som ville blitt avvist.
-        const endre = !viaAo3 && funn.isReporter === true
+        const endre = funn.isReporter === true
           ? `<button class="ikonknapp" data-endre="${attr(funn.sightingId)}"
                aria-label="${attr(tr('sendt.em.tittel'))}" title="${attr(tr('sendt.em.tittel'))}">✎</button>`
           : '';
@@ -763,7 +768,7 @@
           ? `<button class="ikonknapp ikonknapp-farlig" data-fjern-meg="${attr(funn.sightingId)}"
                ${fjernerFunn.has(String(funn.sightingId)) ? 'disabled' : ''}
                aria-label="${attr(tr('sendt.remove_me'))}" title="${attr(tr('sendt.remove_me'))}">🗑</button>` : '';
-        const slett = !viaAo3 && funn.isReporter === true
+        const slett = funn.isReporter === true
           ? `<button class="ikonknapp ikonknapp-farlig" data-slett="${attr(funn.sightingId)}"
                aria-label="${attr(tr('sendt.slett_funn'))}" title="${attr(tr('sendt.slett_funn'))}">🗑</button>` : '';
 
@@ -909,7 +914,6 @@
       let avkortetMelding = '';
       let utenDetaljer = 0;
 
-      // Lista kommer fra AO3, der endring, sletting og bilde ikke er bygget i appen.
       function ao3Info() {
         if (!viaAo3) return '';
         return `<p class="seksjon-info">${tr(erValgtAo3() ? 'sendt.ao3_modus' : ao2ErNede() ? 'sendt.ao3_auto' : 'sendt.kun_ao3')}${
@@ -980,7 +984,7 @@
                 <span class="sted-tall">${stedTall(liste)}</span>
               </summary>
               ${liste.map(renderFunn).join('')}
-            </details>${!viaAo3 && Number(liste[0].siteId) > 0 ? `<button class="ikonknapp sted-handlinger" data-sted-handlinger="${attr(noekkel)}"
+            </details>${Number(liste[0].siteId) > 0 ? `<button class="ikonknapp sted-handlinger" data-sted-handlinger="${attr(noekkel)}"
                 aria-label="${attr(tr('sendt.handlinger_for', { sted: liste[0].siteName }))}" title="${attr(tr('sendt.handlinger_sted'))}">⋯</button>` : ''}</div>`;
           }).join('');
           deler.push(`
@@ -1510,14 +1514,13 @@
         emModal.hidden = false;
         document.body.style.overflow = 'hidden';
 
-        const t = hentTokens();
+        const t = legitimasjon();
         let res;
         try {
           res = await fetch('/api/ao-sighting-details', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              loginToken: t.loginToken, authCookie: t.authCookie,
-              sightingId: funn.sightingId,
+              ...t, sightingId: funn.sightingId,
             }),
           }).then((x) => x.json());
         } catch (e) {
@@ -1599,7 +1602,8 @@
         }
 
         // Det vi IKKE endrer her skal stå synlig, så ingen tror det er glemt.
-        emFast.textContent = tr('sendt.em.fast', { detaljer: `${f0.dato || ''} · ${funn.time || ''} · ${funn.siteName}` });
+        emFast.textContent = tr('sendt.em.fast', { detaljer: `${f0.dato || ''} · ${funn.time || ''} · ${funn.siteName}` })
+          + (viaAo3 ? ` ${tr('sendt.ao3_merker')}` : '');
 
         emSkjema.hidden = false;
         emLagre.disabled = false;
@@ -1675,14 +1679,13 @@
         emAvbryt.disabled = true;
         emJobber(tr(Object.keys(endringer).length ? 'sendt.em.lagrer' : 'sendt.em.publiserer'));
 
-        const t = hentTokens();
+        const t = legitimasjon();
         let res;
         try {
           res = await fetch('/api/ao-sighting-save', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              loginToken: t.loginToken, authCookie: t.authCookie,
-              sightingId: emOkt.id, endringer,
+              ...t, sightingId: emOkt.id, endringer,
             }),
           }).then((x) => x.json());
         } catch (e) {
@@ -1724,7 +1727,7 @@
         emSettStatus('');
 
         const ao = res.ao || {};
-        const lenke = `<a href="https://www.artsobservasjoner.no/Sighting/${attr(emOkt.id)}" `
+        const lenke = `<a href="${attr(oppdatert?.url || `https://www.artsobservasjoner.no/Sighting/${emOkt.id}`)}" `
           + `target="_blank" rel="noopener">${tr('sendt.em.se_funnet')}</a>`;
 
         if (res.bekreftet === true) {
@@ -1795,7 +1798,8 @@
       emLagre.addEventListener('click', emLagreEndring);
 
       const handlinger = initSendtHandlinger({
-        hentTokens,
+        hentTokens: legitimasjon,
+        merknad: () => (viaAo3 ? tr('sendt.ao3_merker') : ''),
         erOpptatt: () => fjernerFunn.size > 0 || !emModal.hidden || !modal.hidden,
         onFjernet(id) {
           fjernedeFunn.add(String(id));
@@ -1931,15 +1935,13 @@
 
         try {
           const photo = editor.hentResultat();
-          const t = hentTokens();
           const r = await fetch('/api/ao-upload-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               sightingId: Number(sightingId),
               photo,
-              loginToken: t.loginToken,
-              authCookie: t.authCookie,
+              ...legitimasjon(),
             }),
           });
           const svar = await r.json();

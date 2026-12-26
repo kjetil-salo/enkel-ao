@@ -1,6 +1,6 @@
-import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.82.3';
-import { activityOptionName, activityDisplayName, artsnavnFraAo } from './storage.js?v=v1.82.3';
-import { t } from './i18n.js?v=v1.82.3';
+import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.83.0';
+import { activityOptionName, activityDisplayName, artsnavnFraAo } from './storage.js?v=v1.83.0';
+import { t } from './i18n.js?v=v1.83.0';
 import { initCoObserverPicker } from './coobserver-picker.js';
 
 function medobsAntall(n) {
@@ -9,7 +9,7 @@ function medobsAntall(n) {
 
 // Ett handlingsvindu for et sted/dag eller sletting av ett eget funn.
 // Utvalget fryses ved åpning, og kall sendes sekvensielt uten automatisk retry.
-export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptatt }) {
+export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptatt, merknad = () => '' }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'gruppe-modal';
   dialog.tabIndex = -1;
@@ -115,7 +115,7 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     el('utfor').classList.toggle('farlig', handling === 'slett');
     el('gjelder').textContent = handling === 'fjern'
       ? t('gruppe.gjelder.med', { n: antall })
-      : t('gruppe.gjelder.egne', { n: antall });
+      : t('gruppe.gjelder.egne', { n: antall }) + (handling !== 'slett' && merknad() ? ` ${merknad()}` : '');
   }
 
   function laas(verdi) {
@@ -151,8 +151,10 @@ export function initSendtHandlinger({ hentTokens, onEndring, onFjernet, erOpptat
     el('tittel').textContent = enkelt ? t('gruppe.slett_art', { art: artsnavnFraAo(utvalg[0].taxonName) }) : info.tittel;
     const egne = utvalg.filter((f) => f.isReporter === true).length;
     const med = utvalg.filter((f) => f.canRemoveSelf === true).length;
-    const ukjent = utvalg.length - egne - med;
-    el('utvalg').textContent = t('gruppe.utvalg', { n: utvalg.length, egne, med })
+    // AO3 kan ikke fjerne en medobservatør, men rollen er kjent likevel.
+    const medPaa = merknad() ? utvalg.length - egne : med;
+    const ukjent = utvalg.length - egne - medPaa;
+    el('utvalg').textContent = t('gruppe.utvalg', { n: utvalg.length, egne, med: medPaa })
       + (ukjent ? ` · ${t('gruppe.utvalg.ukjent', { n: ukjent })}` : '');
     el('omfang').textContent = enkelt ? `${info.tittel} · ${utvalg[0].quantity} ${artsnavnFraAo(utvalg[0].taxonName)}`
       : t('gruppe.omfang') + (info.avkortet ? ` ${t('gruppe.omfang.avkortet')}` : '');

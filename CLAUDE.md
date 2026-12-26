@@ -203,7 +203,8 @@ The `Handler` class routes requests:
     sendt fra `/pattedyr.html` ikke dukker opp i «Tidligere sendt». `fetch_raw_row` filtrerer ikke
   - Svarer `{sightings, total, truncated}`. Uinnlogget eller AO-feil → tom liste, 200
   - **AO 3**: `{mode: 'ao3', username, password, days}` henter samme liste fra AO 3 (`src/ao3_sightings.py`),
-    med `via`, `degradert` og `utenDetaljer` i tillegg. Bare visning. Se `docs/ao2-ao3-modus.md`
+    med `via`, `degradert` og `utenDetaljer` i tillegg. Endring, sletting og bilde tar også
+    `mode: 'ao3'` (`src/ao3_endre.py`): PUT erstatter hele funnet, så alt må sendes tilbake. Se `docs/ao2-ao3-modus.md`
   - Full kartlegging: `docs/ao-mine-funn-api.md`. Oversikt over hele funksjonen,
     inkludert hva som gikk galt underveis: `docs/bilder-i-etterkant.md`
 - `/api/ao-upload-image` (POST) → legg et bilde på et funn som ALLEREDE er publisert

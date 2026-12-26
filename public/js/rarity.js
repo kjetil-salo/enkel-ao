@@ -17,8 +17,8 @@
  * feilmelding brukeren merker mens skjemaet fylles ut.
  */
 
-import { aoMerknad } from './ao-merknad.js?v=v1.82.3';
-import { aoInnlogging, erAo3Modus } from './ao-modus.js?v=v1.82.3';
+import { aoMerknad } from './ao-merknad.js?v=v1.83.0';
+import { aoInnlogging, erAo3Modus } from './ao-modus.js?v=v1.83.0';
 import { getVisitTimeSpan, visitExists } from './visits.js';
 import { getNetworkMode, isOfflineMode as isAppOfflineMode } from './offline-db.js';
 import { oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon } from './api.js';

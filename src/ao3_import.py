@@ -282,11 +282,10 @@ def _dato(dato):
 
 
 def _prepare(funn, artsgruppe=8):
-    # Felter som krever egen flyt eller som ikke er verifisert i AO3, går til manuell import.
-    if any(funn.get(k) for k in ('secondhand', 'interesting', 'notSpontaneous', 'hideUntil')):
+    # Disse to merkene finnes bare i AO3s import, ikke i API-et. «Interessant» finnes ingen av
+    # stedene (målt 26.12.2026), så det stopper ikke funnet. Se `merkeUtelatt` i send_via_ao3().
+    if any(funn.get(k) for k in ('secondhand', 'notSpontaneous')):
         raise _KanIkkeSende('Bruk AO3-importen for å kontrollere alle feltene i lista.')
-    if funn.get('comment') and funn.get('privateComment'):
-        raise _KanIkkeSende('Bruk AO3-importen for å ta med både offentlig og privat merknad.')
     art = funn['species']
     takson = int(art['taxonId'])
     sted = int(funn['placeId'])
@@ -333,10 +332,20 @@ def _prepare(funn, artsgruppe=8):
     for merknad in ('comment', 'privateComment'):
         if funn.get(merknad):
             felter[merknad] = funn[merknad]
+    if funn.get('hideUntil'):
+        felter['hiddenByProvider'] = _dato(datetime.strptime(funn['hideUntil'], '%Y-%m-%d'))
     for appfelt, ao3felt in (('uncertain', 'unsureDetermination'), ('notRefound', 'notRecovered'), ('notFound', 'notPresent')):
         if funn.get(appfelt):
             felter[ao3felt] = True
     return felter
+
+
+def _skjult_som_bedt(funn, detalj):
+    """Et funn som skal være skjult, publiseres aldri før AO 3 bekrefter datoen på utkastet."""
+    if 'hiddenByProvider' not in funn:
+        return True
+    return (bool(detalj.get('hiddenByProvider'))
+            and _lokal_tid(detalj['hiddenByProvider']) >= _lokal_tid(funn['hiddenByProvider']))
 
 
 def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
@@ -375,6 +384,7 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
                         or detalj['quantity'] != funn['quantity']
                         or {o['id'] for o in detalj['observers']} != set(observatorer)
                         or not set(funn.get('projectIds', [])) <= {p['id'] for p in detalj.get('projects') or []}
+                        or not _skjult_som_bedt(funn, detalj)
                         or not detalj['sightingStateType'] or detalj['sightingStateType'] == 'Published'):
                     raise _KanIkkeSende('AO3-utkastet kunne ikke verifiseres.')
                 ider.append(funn_id)
@@ -389,6 +399,8 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
             resultat = {'success': True, 'published': True, 'count': len(ider), 'via': 'ao3'}
             if bilder_feilet:
                 resultat['imagesFailed'] = bilder_feilet
+            if utelatt := [o['species']['taxonName'] for o in observasjoner if o.get('interesting')]:
+                resultat['merkeUtelatt'] = utelatt
             return resultat
     except _UkjentMedobservator as feil:
         return {'success': False, 'code': 'ao3_manual', 'ukjentMedobservator': feil.navn}

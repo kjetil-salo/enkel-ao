@@ -230,3 +230,15 @@ test('kø-varsel, prosjekt og ny lokalitet går via AO 3', async ({ page, contex
   for (const s of Object.values(sendt)) expect(s).toMatchObject({ mode: 'ao3', username: 'test@example.org', password: 'testpass' });
   expect(await page.evaluate(() => localStorage.getItem('ao_private_sites'))).toContain('Dammen');
 });
+
+test('merket «interessant» som AO 3 mangler, nevnes etter sending', async ({ page, context }) => {
+  await context.route('**/api/ao3-import', (route) => route.fulfill({
+    json: { success: true, via: 'ao3', published: true, count: 1, merkeUtelatt: ['Kjøttmeis'] },
+  }));
+  await seed(page, 'test@example.org', [funn({ interesting: true })]);
+  page.on('dialog', (d) => d.dismiss());
+  await page.goto('/');
+  await expect(page.locator('#ao-nede-banner')).toBeVisible();
+  await page.locator('#ao-direct-btn').click();
+  await expect(page.locator('#ao-direct-status')).toContainText('«interessant» finnes ikke i AO 3, og ble ikke med for: Kjøttmeis');
+});

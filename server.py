@@ -81,6 +81,8 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  fetch_ao_notifications_preview)
 from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3, sok_medobservatorer
 from src.ao3_sightings import fetch_my_sightings_ao3
+from src.ao3_endre import (hent_detaljer_ao3, lagre_endring_ao3, legg_til_bilde_ao3, medobservatorer_klar_ao3,
+                           slett_funn_ao3)
 from src.ao3_konto import (hent_arter_ao3, hent_artstall_ao3, hent_innboks_ao3, hent_koantall_ao3,
                            hent_prosjekter_ao3, hent_siste_melding_ao3, hent_sjeldenhet_ao3,
                            hent_uleste_ao3, hent_varsler_ao3, opprett_lokalitet_ao3)
@@ -211,6 +213,9 @@ AO3_KONTO_MAX_PER_WINDOW = 30
 # Sjeldenhet, prosjektsøk, køteller og ny lokalitet: ett kall per art eller søk, men økta mot
 # AO 3 gjenbrukes, så de fleste er ikke en innlogging.
 _ao3_oppslag_hits = {}
+# Endring, sletting og bilde på sendte funn. En massehandling er ett kall per funn.
+_ao3_endre_hits = {}
+AO3_ENDRE_MAX_PER_WINDOW = 200
 AO3_OPPSLAG_MAX_PER_WINDOW = 150
 AO_LOGIN_MAX_PER_WINDOW = 10
 AO_LOGIN_WINDOW_SEC = 600
@@ -260,7 +265,7 @@ TALE_WINDOW_SEC = 600
 _ALLE_RATE_HITS = (
     _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
-    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao3_oppslag_hits, _ao_search_observers_hits,
+    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao3_oppslag_hits, _ao3_endre_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
     _arbeidsliste_ip_hits, _arbeidsliste_skrive_hits,
 )
@@ -961,7 +966,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not all(isinstance(v, str) for v in (brukernavn, passord, endepunkt)):
                 self._send_json({'ok': False, 'error': 'Mangler brukernavn, passord eller enhet.'}, status=400)
                 return
-            ao_meldingsvakt.slaa_paa(brukernavn, passord, endepunkt)
+            ao_meldingsvakt.slaa_paa(brukernavn, passord, endepunkt, ao3=data.get('mode') == 'ao3')
             self._send_json({'ok': True})
         except ValueError as e:
             self._send_json({'ok': False, 'error': str(e)})
@@ -1614,6 +1619,15 @@ class Handler(SimpleHTTPRequestHandler):
     def _oppslag_via_ao3(self, data, hent, tomt):
         return self._konto_via_ao3(data, hent, tomt, _ao3_oppslag_hits, AO3_OPPSLAG_MAX_PER_WINDOW)
 
+    def _endre_via_ao3(self, data, handling):
+        """Kjør `handling(epost, passord, funn_id)` mot AO 3. Svarformen er den samme som AO2-veien."""
+        epost, passord = data.get('username'), data.get('password')
+        if not isinstance(epost, str) or '@' not in epost or not isinstance(passord, str) or not passord:
+            return {'ok': False, 'needsLogin': True, 'error': 'Du må være innlogget på Artsobservasjoner'}
+        if not _rate_ok(_ao3_endre_hits, self._client_ip(), AO3_ENDRE_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+            return {'ok': False, 'error': 'For mange endringer på kort tid. Ingenting er endret. Vent litt og prøv igjen.'}
+        return handling(epost.strip(), passord, data.get('sightingId'))
+
     def _egne_funn_via_ao3(self, data):
         """AO 3 har ingen tokens hos klienten, så e-post og passord følger kallet. Lagres aldri."""
         tomt = {'sightings': [], 'total': 0, 'truncated': False, 'via': 'ao3'}
@@ -1647,6 +1661,10 @@ class Handler(SimpleHTTPRequestHandler):
         """Les observatører uten å åpne eksisterende funn for redigering."""
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._endre_via_ao3(data, lambda *a: medobservatorer_klar_ao3(
+                    *a, data.get('expectedGroup'))))
+                return
             self._send_json(observer_setup(data.get('loginToken'), data.get('authCookie'),
                                            data.get('sightingId'), data.get('expectedGroup')),
                             status=200)
@@ -1657,6 +1675,9 @@ class Handler(SimpleHTTPRequestHandler):
         """Slett bare egne funn; rolle og tillatelse kontrolleres hos AO."""
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._endre_via_ao3(data, lambda *a: slett_funn_ao3(*a, data.get('expectedGroup'))))
+                return
             valg = {'expected_group': data['expectedGroup']} if 'expectedGroup' in data else {}
             self._send_json(slett_funn(data.get('loginToken'), data.get('authCookie'),
                                        data.get('sightingId'), **valg), status=200)
@@ -1699,6 +1720,9 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._endre_via_ao3(data, hent_detaljer_ao3))
+                return
             cred = self._ao_edit_legitimasjon(data)
             if not cred:
                 return
@@ -1742,6 +1766,11 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                endringer = {k: v for k, v in (data.get('endringer') or {}).items() if v is not None}
+                self._send_json(self._endre_via_ao3(data, lambda *a: lagre_endring_ao3(
+                    *a, endringer, data.get('expectedGroup'))))
+                return
 
             # Bygg bodyen og rapporter den uten å poste — rent lokalt, ingen
             # AO-kontakt. For feilsøking av HTML-rekonstruksjonen mot et
@@ -1874,8 +1903,9 @@ class Handler(SimpleHTTPRequestHandler):
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
             media_license = str(data.get('mediaLicense') or '10')
+            ao3 = data.get('mode') == 'ao3'
 
-            if not login_token or not auth_cookie:
+            if not ao3 and (not login_token or not auth_cookie):
                 self._send_json({'ok': False, 'error': 'Du må være innlogget på Artsobservasjoner'})
                 return
 
@@ -1887,8 +1917,11 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'ok': False, 'error': 'Bildet er for stort'})
                 return
 
-            result = upload_photo_to_published_sighting(
-                sighting_id, photo, login_token, auth_cookie, media_license=media_license)
+            if ao3:
+                result = self._endre_via_ao3(data, lambda *a: legg_til_bilde_ao3(*a, photo))
+            else:
+                result = upload_photo_to_published_sighting(
+                    sighting_id, photo, login_token, auth_cookie, media_license=media_license)
 
             if result.get('ok'):
                 logger.info(f'[AO-BILDE] Bilde lagt på funn {sighting_id}')

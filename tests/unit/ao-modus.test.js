@@ -38,8 +38,8 @@ describe('modusvalget', () => {
     expect(AO_MODUS_NOKKEL in store).toBe(false);
   });
 
-  it('fjerner passord og sesjon, men ikke brukernavnet, ved bytte', () => {
-    expect(SESJONSNOKLER).toContain('ao_password');
+  it('fjerner sesjonen, men ikke brukernavn og passord, ved bytte', () => {
+    expect(SESJONSNOKLER).not.toContain('ao_password');
     expect(SESJONSNOKLER).toContain('ao_tokens');
     expect(SESJONSNOKLER).not.toContain('ao_username');
   });

@@ -3,8 +3,8 @@ import { test, expect } from '../fixtures';
 /**
  * AO2/AO3-modus på profilsiden (docs/ao2-ao3-modus.md).
  *
- * Et bytte skal logge ut av tjenesten man forlater (passord, tokens og cacher
- * fjernes, brukernavnet beholdes), og innloggingen i AO3-modus skal sende
+ * Et bytte fjerner økta (tokens og cacher), beholder e-post og passord og logger rett
+ * inn på den nye tjenesten. Og innloggingen i AO3-modus skal sende
  * `mode: 'ao3'` — aldri AO2-reserveflagget `allowAo3`. Ingen ekte AO-kall:
  * alle /api/-kall besvares lokalt av routes.
  */
@@ -40,21 +40,29 @@ test('AO 2 er valgt som standard', async ({ page }) => {
   await expect(page.locator('#ao-modus-bytte')).toBeHidden();
 });
 
-test('bytte til AO 3 logger ut, beholder brukernavnet og overlever reload', async ({ page }) => {
-  await seed(page, SESJON);
+test('bytte beholder e-post og passord, logger rett inn på den andre tjenesten og overlever reload', async ({ page }) => {
+  await seed(page, { ...SESJON, aoProject_v1: '{"id":1}' });
+  const kall: any[] = [];
+  await page.route('**/api/ao-login', async route => {
+    kall.push(route.request().postDataJSON());
+    await route.fulfill({ json: kall.at(-1).mode === 'ao3' ? { success: true, via: 'ao3' }
+      : { success: true, loginToken: 'ny', authCookie: 'ny', userId: '42' } });
+  });
   await page.goto('/profil.html');
   await expect(page.locator('#ao-password')).not.toHaveValue('');
 
   await page.locator('input[name="ao-modus"][value="ao3"]').check();
 
-  await expect(page.locator('#ao-modus-bytte')).toBeVisible();
-  await expect(page.locator('#ao-password')).toHaveValue('');
+  await expect(page.locator('#ao-login-status')).toContainText('Innlogget på AO 3');
+  await expect(page.locator('#ao-password')).toHaveValue('hemmelig');
   await expect(page.locator('#ao-username')).toHaveValue('test@example.org');
   await expect(page.locator('#ao-username-label')).toHaveText('E-post');
   await expect(page.locator('#ao-reserve-hint')).toBeHidden();
   expect(await ls(page, 'aoModus_v1')).toBe('ao3');
   expect(await ls(page, 'ao_username')).toBe('test@example.org');
-  for (const k of ['ao_password', 'ao_tokens', 'ao_private_sites', 'ao_messages_cache_v1']) {
+  expect(await ls(page, 'ao_password')).toBe('hemmelig');
+  expect(await ls(page, 'aoProject_v1')).not.toBeNull();
+  for (const k of ['ao_tokens', 'ao_private_sites', 'ao_messages_cache_v1']) {
     expect(await ls(page, k), k).toBeNull();
   }
 
@@ -66,6 +74,34 @@ test('bytte til AO 3 logger ut, beholder brukernavnet og overlever reload', asyn
   await page.locator('input[name="ao-modus"][value="ao2"]').check();
   expect(await ls(page, 'aoModus_v1')).toBeNull();
   await expect(page.locator('#ao-reserve-hint')).toBeVisible();
+  await expect.poll(() => ls(page, 'ao_tokens')).toContain('ny');
+  await expect(page.locator('#ao-password')).toHaveValue('hemmelig');
+  expect(kall.map((k) => [k.mode, k.username, k.password])).toEqual([
+    ['ao3', 'test@example.org', 'hemmelig'], [undefined, 'test@example.org', 'hemmelig']]);
+});
+
+test('raskt bytte fram og tilbake ender med innlogging på den valgte tjenesten', async ({ page }) => {
+  await seed(page, SESJON);
+  let slipp: () => void = () => {};
+  const vent = new Promise<void>((r) => { slipp = r; });
+  await page.route('**/api/ao-login', async route => {
+    const ao3 = route.request().postDataJSON().mode === 'ao3';
+    if (ao3) await vent;
+    await route.fulfill({ json: ao3 ? { success: true, via: 'ao3' } : { success: true, loginToken: 'ny', authCookie: 'ny', userId: '42' } });
+  });
+  await page.goto('/profil.html');
+  await page.locator('input[name="ao-modus"][value="ao3"]').check();
+  await page.locator('input[name="ao-modus"][value="ao2"]').check();
+  slipp();
+  await expect.poll(() => ls(page, 'ao_tokens')).toContain('ny');
+});
+
+test('bytte til AO 3 med bare brukernavn beholder passordet og ber om e-post', async ({ page }) => {
+  await seed(page, { ...SESJON, ao_username: 'testalias' });
+  await page.goto('/profil.html');
+  await page.locator('input[name="ao-modus"][value="ao3"]').check();
+  await expect(page.locator('#ao-login-status')).toContainText('krever e-postadressen');
+  await expect(page.locator('#ao-password')).toHaveValue('hemmelig');
 });
 
 test('AO 3 avviser brukernavn uten @ før noe sendes', async ({ page }) => {

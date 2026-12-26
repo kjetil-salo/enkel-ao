@@ -632,7 +632,7 @@ test.describe('AO 3', () => {
   }
   const modus = { aoModus_v1: 'ao3', ao_username: 'test@example.org', ao_password: 'pw' };
 
-  test('viser funnene, uten handlinger som bare finnes mot AO 2', async ({ page }) => {
+  test('viser funnene med handlingene AO 3 har', async ({ page }) => {
     const kall = await aapneAo3(page, { sightings: ao3Funn, total: 3, truncated: false, utenDetaljer: 1 }, modus);
     await expect(page.locator('.funn')).toHaveCount(3);
     await expect(page.locator('#funn-1')).toContainText('Stokkand');
@@ -640,17 +640,69 @@ test.describe('AO 3', () => {
     await expect(page.locator('#ao-liste')).toContainText('Hentet fra AO 3');
     await expect(page.locator('#ao-liste')).toContainText('1 av funnene vises uten antall');
     await expect(page.locator('#funn-2')).toContainText('Med på');
-    await expect(page.locator('[data-endre], [data-slett], [data-bilde], [data-fjern-meg], [data-sted-handlinger]')).toHaveCount(0);
+    await expect(page.locator('#funn-1 [data-endre]')).toBeVisible();
+    await expect(page.locator('#funn-1 [data-slett]')).toBeVisible();
+    await expect(page.locator('#funn-2 [data-bilde]')).toBeVisible();
+    // Andres funn: ingen endring, og AO 3 kan ikke fjerne en medobservatør.
+    await expect(page.locator('#funn-2 [data-endre], #funn-2 [data-slett], [data-fjern-meg]')).toHaveCount(0);
     expect(kall.filter((k) => k.path === '/api/ao-my-sightings').map((k) => k.body)).toEqual(
       [{ mode: 'ao3', username: 'test@example.org', password: 'pw', days: 2 }]);
     expect(kall.map((k) => k.path)).not.toContain('/api/ao-login');
     expect(kall.map((k) => k.path)).not.toContain('/api/ao-queue-count');
   });
 
+  test('endrer, sletter og masseendrer via AO 3, aldri AO 2', async ({ page }) => {
+    const innlogging = { mode: 'ao3', username: 'test@example.org', password: 'pw' };
+    await aapneAo3(page, { sightings: ao3Funn, total: 3 }, { ...modus,
+      ao_tokens: JSON.stringify({ loginToken: 'GAMMEL', authCookie: 'GAMMEL' }) });
+    const kall: any[] = [];
+    await page.route(/api\/(ao-(sighting-(details|save)|delete-sighting|coobserver-setup)|activities)/, async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/activities') return route.fallback();
+      kall.push({ path, ...route.request().postDataJSON() });
+      await route.fulfill({ json: path.endsWith('details') ? { ok: true, coobservers: [], funn: {
+        taxon_id: '4', dato: '01.11.2026', activity_navn: 'Stasjonær', age_navn: '', gender_navn: '', comment: '', quantity: 2,
+        flagg: { uncertain: false, notSpontaneous: null, interesting: null } } }
+        : { ok: true, bekreftet: true, verified: true, avvik: [], ao: { Quantity: '7', ActivityName: 'Stasjonær' } } });
+    });
+    await page.locator('#funn-1 [data-endre]').click();
+    await expect(page.locator('#em-fast')).toContainText('kan forsvinne når funnet lagres');
+    await expect(page.locator('#em-flagg input[data-flagg="uncertain"]')).toBeEnabled();
+    await expect(page.locator('#em-flagg input[data-flagg="interesting"]')).toBeDisabled();
+    await page.locator('#em-antall').fill('7');
+    await page.locator('#em-lagre').click();
+    await expect(page.locator('#em-kvittering')).toBeVisible();
+    await page.locator('#em-avbryt').click();
+    await expect(page.locator('#funn-1 .antall')).toHaveText('7');
+
+    await page.locator('[data-sted-handlinger]').first().click();
+    await expect(page.locator('#gm-utvalg')).not.toContainText('ukjent');
+    await expect(page.locator('#gm-gjelder')).toContainText('kan forsvinne når funnet lagres');
+    await page.locator('#gm-handling').selectOption('tid');
+    await page.locator('#gm-fra').fill('08:00');
+    await page.locator('#gm-til').fill('09:00');
+    await page.locator('#gm-utfor').click();
+    await expect(page.locator('#gm-resultater')).toContainText('✓');
+    await page.locator('#gm-avbryt').click();
+
+    page.on('dialog', (d) => d.accept());
+    await page.locator('#funn-1 [data-slett]').click();
+    await page.locator('#gm-utfor').click();
+    await expect(page.locator('#funn-1')).toHaveCount(0);
+
+    expect(kall.map((k) => k.path)).toEqual(['/api/ao-sighting-details', '/api/ao-sighting-save',
+      '/api/ao-sighting-save', '/api/ao-delete-sighting']);
+    for (const k of kall) {
+      expect(k).toMatchObject(innlogging);
+      expect(JSON.stringify(k)).not.toContain('GAMMEL');
+    }
+    expect(kall[1].endringer).toEqual({ quantity: '7' });
+  });
+
   test('AO 3-reserven i AO 2-modus henter også lista fra AO 3', async ({ page }) => {
     await aapneAo3(page, { sightings: ao3Funn, total: 3 }, { ao_username: 'test@example.org', ao_password: 'pw' });
     await expect(page.locator('.funn')).toHaveCount(3);
-    await expect(page.locator('#ao-liste')).toContainText('logg inn på nytt på profilen');
+    await expect(page.locator('#ao-liste')).toContainText('Logg inn på nytt på profilen');
   });
 
   test('skiller nede, avvist innlogging og ingen funn', async ({ page }) => {

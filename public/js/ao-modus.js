@@ -7,7 +7,7 @@
  * innloggingsoppfordring som ikke kan lykkes. Ren modul uten DOM.
  */
 
-import { t } from './i18n.js?v=v1.82.3';
+import { t } from './i18n.js?v=v1.83.0';
 
 export const AO_MODUS_NOKKEL = 'aoModus_v1';
 
@@ -95,11 +95,10 @@ export function settAoModus(modus) {
 }
 
 /**
- * Nøklene som tilhører en innlogget sesjon. Et modusbytte fjerner dem og
- * passordet, så brukeren må logge inn på nytt mot den valgte tjenesten
- * (samme mønster som Feltlogg). Brukernavnet beholdes som utgangspunkt.
+ * Nøklene som tilhører en innlogget sesjon. Et modusbytte fjerner dem. E-post og passord
+ * beholdes: kontoen er den samme i AO 2 og AO 3, så profilsiden logger rett inn på den nye.
  */
-export const SESJONSNOKLER = ['ao_password', 'ao_tokens', 'ao_private_sites', 'ao_messages_cache_v1'];
+export const SESJONSNOKLER = ['ao_tokens', 'ao_private_sites', 'ao_messages_cache_v1'];
 
 /** Kort forklaring der en AO2-funksjon ikke finnes i AO3-modus. */
 export function ao3Mangler(funksjon) {

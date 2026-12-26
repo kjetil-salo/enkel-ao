@@ -355,3 +355,88 @@ def test_kan_pushe_tidsvindu():
     assert vakt.kan_pushe(datetime(2026, 1, 1, 6, 0, tzinfo=vakt.OSLO))
     assert vakt.kan_pushe(datetime(2026, 1, 1, 22, 59, tzinfo=vakt.OSLO))
     assert not vakt.kan_pushe(datetime(2026, 1, 1, 23, 0, tzinfo=vakt.OSLO))
+
+
+# ---------------------------------------------------------------------------
+# AO 3
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def ao3(monkeypatch):
+    tilstand = {'uleste': 200, 'bruker': 200, 'tall': (0, 0), 'cookies': [], 'rotert': None}
+
+    def handler(request):
+        tilstand['cookies'].append(request.headers.get('cookie', ''))
+        if request.url.path == '/bff/user':
+            return httpx.Response(tilstand['bruker'], json=[])
+        hode = {'set-cookie': f'__Host-bff={tilstand["rotert"]}; Path=/; Secure'} if tilstand['rotert'] else {}
+        return httpx.Response(tilstand['uleste'], headers=hode, json={
+            'unreadConversationCount': tilstand['tall'][0], 'unreadNotificationCount': tilstand['tall'][1]})
+
+    def logg_inn(klient, epost, passord):
+        if passord == 'feil':
+            raise ValueError
+        klient.cookies.set('__Host-bff', 'okt', domain='mobil.artsobservasjoner.no', path='/')
+        klient.cookies.set('.AspNetCore.Correlation', 'engangs', domain='mobil.artsobservasjoner.no', path='/')
+        klient.cookies.set('idsrv', 'idp', domain='login.artsobservasjoner.no', path='/')
+
+    from src import ao3_import
+    klient = httpx.Client
+    monkeypatch.setattr(vakt.httpx, 'Client', lambda **kw: klient(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(ao3_import, '_logg_inn', logg_inn)
+    return tilstand
+
+
+def _ao3_vakt():
+    abonner()
+    vakt.slaa_paa('Kari@Example.org', 'hemmelig', FCM, ao3=True)
+    return vakt._hent_vakter()[0]
+
+
+def test_ao3_vakt_lagrer_bare_okta_og_varsler_ved_ny_melding(ao3, sendt):
+    rad = _ao3_vakt()
+    assert rad['ao3_cookies'] == '{"__Host-bff": "okt"}' and 'hemmelig' not in str(rad)
+    assert vakt.sjekk_en(rad) == 'uendret'
+    ao3['tall'], ao3['rotert'] = (1, 0), 'ny'
+    assert vakt.sjekk_en(rad) == 'varslet' and len(sendt) == 1
+    assert ao3['cookies'][-1] == '__Host-bff=okt'
+    assert vakt._hent_vakter()[0]['ao3_cookies'] == '{"__Host-bff": "ny"}'
+
+
+def test_ao3_okt_som_er_ute_gir_pause_men_en_forbigaaende_403_gjoer_ikke(ao3, sendt):
+    rad = _ao3_vakt()
+    ao3['uleste'] = 403
+    assert vakt.sjekk_en(rad) == 'ukjent'
+    ao3['bruker'] = 401
+    assert vakt.sjekk_en(rad) == 'pause'
+    assert vakt.status_for(FCM) == {'aktiv': True, 'pause': True}
+
+
+def test_ao3_paaslag_med_feil_passord_eller_brukernavn(ao3):
+    abonner()
+    with pytest.raises(ValueError, match='godtok ikke'):
+        vakt.slaa_paa('kari@example.org', 'feil', FCM, ao3=True)
+    with pytest.raises(ValueError, match='e-postadressen'):
+        vakt.slaa_paa('kari', 'hemmelig', FCM, ao3=True)
+    assert vakt._hent_vakter() == []
+
+
+def test_ao2_vakt_uten_svar_paa_to_dogn_settes_paa_pause(ao, sendt):
+    abonner()
+    vakt.slaa_paa('kari', 'pw', FCM)
+    ao['tell'] = [('ukjent', None, None)]
+    rad = vakt._hent_vakter()[0]
+    assert vakt.sjekk_en(rad) == 'ukjent'
+    rad['sist_sjekket_ts'] -= vakt.STILLE_MAKS_SEK + 1
+    assert vakt.sjekk_en(rad) == 'pause'
+
+
+def test_gammel_tabell_faar_ny_kolonne_uten_aa_miste_vakter():
+    with vakt._connect() as conn:
+        conn.execute('ALTER TABLE ao_meldingsvakt DROP COLUMN ao3_cookies')
+        conn.execute("INSERT INTO ao_meldingsvakt (ao_brukernavn, auth_cookie, login_token, opprettet_ts) "
+                     "VALUES ('kari', 'c', 't', 1)")
+        conn.commit()
+    vakt.init_db()
+    vakt.init_db()
+    assert vakt._hent_vakter()[0]['ao3_cookies'] is None

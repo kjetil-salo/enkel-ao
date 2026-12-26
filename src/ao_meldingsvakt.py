@@ -30,9 +30,15 @@ sesjon og gir revival. Alt annet (5xx, tidsavbrudd, rart innhold) er «vet ikke�
 ingenting endres, og ingen revival. Ellers ville hver driftsforstyrrelse hos AO
 brent et token.
 
+**AO 3** (fra v1.83.0): en vakt slått på i AO3-modus har AO3-cookier i `ao3_cookies` og spør
+`/core/Inbox/UnreadCount`. Økta varer i 30 dager (målt 26.12.2026) og har ikke noe logintoken.
+Når den er ute, settes vakten på pause med ett varsel, som for AO 2. En AO2-vakt som ikke har
+fått svar på to døgn, settes også på pause, så varslene ikke slutter i det stille når AO 2 skrus av.
+
 Startes bare med `AO_MELDINGSVAKT=1`, slik at lokal utvikling ikke spør AO.
 """
 import hashlib
+import json
 import logging
 import os
 import random
@@ -70,6 +76,9 @@ PUSH_TIL_TIME = 23
 # Et varsel om en melding er utdatert etter noen timer. Haster litt mer enn en nyhet.
 PUSH_TTL_SEK = 6 * 3600
 PUSH_URGENCY = 'normal'
+
+# Uten ett eneste svar så lenge er AO 2 borte, ikke bare treg.
+STILLE_MAKS_SEK = 48 * 3600
 
 TELLE_URL = 'https://www.artsobservasjoner.no/Notification/NewNotifications'
 _HEADERS = {
@@ -113,6 +122,8 @@ def init_db():
                 ao_brukernavn TEXT NOT NULL
             )
         """)
+        if 'ao3_cookies' not in {r['name'] for r in conn.execute('PRAGMA table_info(ao_meldingsvakt)')}:
+            conn.execute('ALTER TABLE ao_meldingsvakt ADD COLUMN ao3_cookies TEXT')
         conn.commit()
 
 
@@ -177,6 +188,52 @@ def tell(auth_cookie):
     return 'ok', tall, ny_cookie
 
 
+_AO3_VERT = 'mobil.artsobservasjoner.no'
+
+
+def _ao3_cookies(klient):
+    # Bare øktas cookier. Innloggingen legger også igjen engangscookier som ikke skal lagres.
+    return json.dumps({c.name: c.value for c in klient.cookies.jar
+                       if c.domain.lstrip('.') == _AO3_VERT and c.name.startswith('__Host-bff')}, sort_keys=True)
+
+
+def tell_ao3(cookies):
+    """Som `tell()`, mot AO 3. Bare antallet: kallet markerer ingenting som lest."""
+    from src.ao3_import import _AO3_HEADERS, AO3
+    try:
+        with httpx.Client(timeout=15, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
+            for navn, verdi in json.loads(cookies).items():
+                klient.cookies.set(navn, verdi, domain=_AO3_VERT, path='/')
+            svar = klient.get(AO3 + '/core/Inbox/UnreadCount', headers=_AO3_HEADERS)
+            if svar.status_code in (401, 403):
+                # 403 kan også være en forbigående sperre. Økta er død først når AO 3 ikke kjenner den.
+                hvem = klient.get(AO3 + '/bff/user', headers=_AO3_HEADERS)
+                return ('dod' if hvem.status_code in (401, 403) else 'ukjent'), None, None
+            uleste = svar.raise_for_status().json()
+            tall = int(uleste['unreadConversationCount']), int(uleste['unreadNotificationCount'])
+            nye = _ao3_cookies(klient)
+            return 'ok', tall, nye if nye != cookies else None
+    except Exception as e:
+        logger.info(f'[MELDINGSVAKT] AO3-telleren feilet: {type(e).__name__}')
+        return 'ukjent', None, None
+
+
+def _logg_inn_ao3(epost, passord):
+    """Vaktens egen AO3-innlogging. Gir cookiene. Passordet lagres ikke."""
+    from src.ao3_import import _logg_inn, ao3_utilgjengelig
+    try:
+        with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
+            _logg_inn(klient, epost, passord)
+            cookies = _ao3_cookies(klient)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as feil:
+        if ao3_utilgjengelig(feil):
+            raise RuntimeError('AO 3 svarer ikke') from None
+        raise ValueError('AO 3 godtok ikke innloggingen. Sjekk e-post og passord.') from None
+    if cookies == '{}':
+        raise RuntimeError('AO 3 ga ingen økt')
+    return cookies
+
+
 def _gjenoppliv(login_token, user_id):
     """Vaktens egen revival. Egen funksjon så testene kan bytte den ut."""
     from src.api_handlers import _refresh_with_logintoken
@@ -201,7 +258,7 @@ def _endepunkt_har_emnet(endepunkt):
     return any(ab['endepunkt'] == endepunkt for ab in push_varsel.hent_abonnementer(emne=EMNE))
 
 
-def slaa_paa(brukernavn, passord, endepunkt):
+def slaa_paa(brukernavn, passord, endepunkt, ao3=False):
     """
     Slå på vakten for `brukernavn` og knytt `endepunkt` til den.
 
@@ -218,11 +275,20 @@ def slaa_paa(brukernavn, passord, endepunkt):
     if not _endepunkt_har_emnet(endepunkt):
         raise ValueError('Varsler er ikke slått på for denne enheten.')
 
-    innlogging = _logg_inn(brukernavn.strip(), passord)  # ValueError ved feil passord
-    auth = innlogging['authCookie']
-    status, tall, ny_cookie = tell(auth)
-    if ny_cookie:
-        auth = ny_cookie
+    cookies = None
+    if ao3:
+        if '@' not in navn:
+            raise ValueError('AO 3 krever e-postadressen din, ikke brukernavnet.')
+        innlogging, auth = {'loginToken': ''}, ''
+        cookies = _logg_inn_ao3(brukernavn.strip(), passord)
+        status, tall, nye = tell_ao3(cookies)
+        cookies = nye or cookies
+    else:
+        innlogging = _logg_inn(brukernavn.strip(), passord)  # ValueError ved feil passord
+        auth = innlogging['authCookie']
+        status, tall, ny_cookie = tell(auth)
+        if ny_cookie:
+            auth = ny_cookie
 
     naa = time.time()
     with _laas:
@@ -239,14 +305,14 @@ def slaa_paa(brukernavn, passord, endepunkt):
                 sist = (None, None)  # første runde setter grunnlinjen
             conn.execute(
                 "INSERT INTO ao_meldingsvakt (ao_brukernavn, user_id, auth_cookie, login_token, "
-                "sist_meldinger, sist_varsler, sist_sjekket_ts, pause_grunn, pause_varslet, opprettet_ts) "
-                "VALUES (?,?,?,?,?,?,?,NULL,0,?) ON CONFLICT(ao_brukernavn) DO UPDATE SET "
+                "sist_meldinger, sist_varsler, sist_sjekket_ts, pause_grunn, pause_varslet, opprettet_ts, ao3_cookies) "
+                "VALUES (?,?,?,?,?,?,?,NULL,0,?,?) ON CONFLICT(ao_brukernavn) DO UPDATE SET "
                 "user_id = excluded.user_id, auth_cookie = excluded.auth_cookie, "
                 "login_token = excluded.login_token, sist_meldinger = excluded.sist_meldinger, "
                 "sist_varsler = excluded.sist_varsler, sist_sjekket_ts = excluded.sist_sjekket_ts, "
-                "pause_grunn = NULL, pause_varslet = 0",
+                "pause_grunn = NULL, pause_varslet = 0, ao3_cookies = excluded.ao3_cookies",
                 (navn, innlogging.get('userId'), auth, innlogging['loginToken'],
-                 sist[0], sist[1], naa, naa),
+                 sist[0], sist[1], naa, naa, cookies),
             )
             conn.execute(
                 "INSERT INTO ao_meldingsvakt_endepunkt (endepunkt, ao_brukernavn) VALUES (?,?) "
@@ -393,6 +459,16 @@ def _send(navn, melding):
 def sjekk_en(vakt):
     """Én sjekk for én bruker. Endrer aldri noe ved «vet ikke»."""
     navn = vakt['ao_brukernavn']
+    if vakt['ao3_cookies']:
+        status, tall, nye = tell_ao3(vakt['ao3_cookies'])
+        if nye:
+            _oppdater(navn, ao3_cookies=nye)
+        if status == 'dod':
+            logger.info('[MELDINGSVAKT] AO3-økta er ute, vakten settes på pause')
+            _oppdater(navn, pause_grunn='sesjon', pause_varslet=0)
+            return 'pause'
+        return _vurder(vakt, status, tall)
+
     cookie = vakt['auth_cookie']
     status, tall, ny_cookie = tell(cookie)
 
@@ -413,6 +489,15 @@ def sjekk_en(vakt):
     if ny_cookie:
         cookie = ny_cookie
         _oppdater(navn, auth_cookie=cookie)
+    if status == 'ukjent' and time.time() - (vakt['sist_sjekket_ts'] or vakt['opprettet_ts']) > STILLE_MAKS_SEK:
+        logger.info('[MELDINGSVAKT] Ingen svar fra AO 2 på to døgn, vakten settes på pause')
+        _oppdater(navn, pause_grunn='stille', pause_varslet=0)
+        return 'pause'
+    return _vurder(vakt, status, tall)
+
+
+def _vurder(vakt, status, tall):
+    navn = vakt['ao_brukernavn']
     if status != 'ok':
         return 'ukjent'
 

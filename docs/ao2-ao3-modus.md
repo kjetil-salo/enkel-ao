@@ -14,10 +14,9 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
 
 - Lagret i `localStorage` som `aoModus_v1`. AO 3 lagres som `'ao3'`, AO 2 som fravær av
   nøkkelen. Alt annet tolkes som AO 2. Kode: `public/js/ao-modus.js`.
-- **Et bytte krever ny innlogging.** Passord, AO2-tokens, egne lokaliteter, meldingscache
-  og arbeidsliste-sesjonen fjernes (`SESJONSNOKLER` + `fjernOverforingssesjon()`).
-  Brukernavnet står igjen som utgangspunkt. Som Feltlogg: man logges ut av tjenesten man
-  forlater.
+- **Et bytte logger rett inn på den andre tjenesten.** Kontoen er den samme, så e-post, passord og
+  prosjekt blir stående. AO2-tokens, egne lokaliteter, meldingscache og arbeidsliste-sesjonen
+  fjernes (`SESJONSNOKLER` + `fjernOverforingssesjon()`). Med bare brukernavn ber AO 3 om e-posten.
 - **AO3-modus krever e-post.** AO 3 godtar ikke brukeralias ved innlogging. Sjekkes både i
   klienten og på serveren (`ao3_requires_email`).
 - `erValgtAo3()` er brukerens valg. `erAo3Modus()` er også sann når appen har gått over av seg
@@ -57,7 +56,9 @@ tilgjengelig når AO 2 er borte.
 |---|---|
 | Innlogging | `/api/ao-login` med `mode: 'ao3'` går bare til AO 3. AO 2 spørres aldri |
 | Sende funn | Rett til `/api/ao3-import` (`src/ao3_import.py`), uten AO2-innlogging først |
-| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
+| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, andrehånds og ikke spontan |
+| «Interessant» | Finnes ikke i AO 3. Funnet sendes uten, og brukeren får vite hvilke arter det gjelder (`merkeUtelatt`) |
+| Skjult til dato | Sendes direkte. Utkastet publiseres aldri før AO 3 bekrefter datoen |
 | Egne private lokaliteter | Hentes fra AO 3 (`/api/ao-private-sites` POST) |
 | Artssøk | Åpent. Fugl søkes lokalt i appen. Serversøket (også pattedyr) går til AO3s `TaxonName/Search` når AO 2 feiler |
 | Kart og lokalitetssøk | Åpent. Offentlige lokaliteter kommer fra AO3s `ByBoundingBox` og lokal database. Med bare brukernavn beholdes egne lokaliteter fra siste henting |
@@ -66,11 +67,12 @@ tilgjengelig når AO 2 er borte.
 | Sjeldenhetsvarsel | Virker. `POST /api/ao-rarity`, se under |
 | Køteller | Virker. Lenker til de upubliserte funnene på AO 3 |
 | Tidligere sendt: liste | Hentes fra AO 3 (`src/ao3_sightings.py`), se under |
-| Tidligere sendt: redigering, sletting, bilde etterpå | Knappene vises ikke. «AO ↗» åpner funnet på AO 3 |
+| Tidligere sendt: redigering, sletting, bilde etterpå | Virker, også for en hel gruppe (`src/ao3_endre.py`), se under |
+| Fjerne seg selv som medobservatør | Vises ikke. AO 3 har ikke noe kall for det |
 | Prosjekter | Virker. Knytningen kontrolleres på utkastet før publisering |
 | Arts-tall og artsliste | Hentes fra AO 3 (`src/ao3_konto.py`), se under |
 | Meldinger | Antall uleste, de nyeste samtalene med siste innlegg, og de nyeste varslene. Svar skrives på AO 3 |
-| Meldingsvakt (push) | Skjult på `/varsler.html` |
+| Meldingsvakt (push) | Virker, med egen AO3-innlogging (`src/ao_meldingsvakt.py`), se under |
 | Overføring av arbeidslista | Virker. Eieren bekreftes hos AO 3 (under). En innhentet liste sendes med `arbeidslisteEier`, og serveren stopper med `ao3_feil_eier` før noe er opprettet hvis kontoen er en annen |
 | Medobservatører | Søket går til AO 3. Funnet sendes direkte når personen har alias (valgt fra søket). Et navn uten alias gjettes aldri, og går til manuell import |
 | Bilde ved sending | Lastes opp på utkastet før publisering, med lisensen fra brukerens AO-profil. Et bilde som feiler, stopper ikke funnet |
@@ -89,12 +91,40 @@ og prefikset i `logintoken` er andre tall. `hent_ao3_konto()` krever i tillegg a
 
 ## Mangler AO3-vei
 
-Skriveveiene under er lest ut av AO3s egen nettside. Det som ikke er prøvd, skal måles med
-testkontoen, etter reglene i `CLAUDE.md`, før noe bygges.
+| Funksjon | Status |
+|---|---|
+| «Interessant» | AO 3 har ikke feltet. API-et ignorerer det, og importen avviser kolonnen |
+| Andrehånds, ikke spontan | Bare i AO3s import (`POST /core/ImportSightings`), ikke i API-et. Importen finner lokaliteten på navn, ikke ID, så den brukes ikke automatisk |
+| Fjerne seg selv fra andres funn | Ikke funnet i AO3s nettside |
 
-| Funksjon | Mulig vei | Status |
-|---|---|---|
-| Endre, slette | `PUT` og `DELETE Sightings/{id}` | Endring ikke prøvd. Sletting prøvd på eget utkast |
+## Endre, slette og legge bilde på et sendt funn
+
+`mode: 'ao3'` i de samme endepunktene som AO 2 bruker, med samme svarform. Målt 26.12.2026 på upubliserte
+utkast på testkontoen, alle slettet:
+
+- **`PUT Sightings/{id}/` erstatter hele funnet.** Felt som mangler i forespørselen, tømmes: merknader, prosjekt
+  og kjønn forsvant i målingen. `ao3_endre.py` bygger derfor forespørselen av funnet slik det står, stopper hvis
+  et felt mangler i svaret, og sammenligner alt etterpå. `determinationMethodId` må være et tall, ikke `null`.
+- **PUT fjerner «ikke spontan».** Kontrollert i AO 2. AO 3 viser verken det merket eller «interessant», så appen
+  kan ikke se om de er satt. Dialogene sier fra om at de kan forsvinne.
+- Funnet leses på nytt etterpå. Har endringen gjort et publisert funn upublisert, publiseres det igjen med én gang.
+- Å lese et funn krever ikke innlogging. En død økt merkes derfor først når noe skrives (401/403), og da er
+  kallet avvist. Det er trygt å logge inn og prøve én gang til. Andre feil gjentas aldri.
+- `DELETE` gir 204, og neste lesing 404. Først da sier appen at funnet er slettet.
+- Bilde: antallet telles før og etter. Medobservatører kan også legge til bilde.
+
+**Prøvd på et publisert funn** 26.12.2026 (testkontoen, ett funn med bilde og prosjekt, slettet straks): sending,
+endring, nytt bilde og sletting. PUT avpubliserte funnet, og appen publiserte det igjen. Bilde og prosjekt ble
+stående. **Ikke prøvd publisert:** medobservatør og skjult til dato, bare på utkast.
+
+## Push om nye meldinger
+
+En vakt som slås på i AO3-modus, logger inn på AO 3 én gang og lagrer bare øktas cookier (`__Host-bff*`).
+AO 3 oppga 30 dager som levetid (`bff:session_expires_in`). Om økta forlenges ved bruk, er ikke målt. Når den er
+ute, settes vakten på pause med ett varsel. `UnreadCount` gir bare antallet og markerer ingenting som lest.
+
+En AO2-vakt som ikke har fått svar på to døgn, settes på pause på samme måte. Ellers ville varslene sluttet i
+det stille den dagen AO 2 skrus av.
 
 ## Sjeldenhet, prosjekt, køteller og ny lokalitet i AO 3
 
@@ -169,19 +199,13 @@ Verifisert mot ekte AO 3 med testkontoen 25.12.2026, bare lesende kall:
 - AO 3 gir bare en tallkode for valideringsstatus, så AOs merknad (⚠️) vises ikke.
 
 Er AO2-modus valgt, men innloggingen gikk via AO3-reserven (e-post, ingen AO2-tokens), hentes
-lista også fra AO 3, med oppfordring om å logge inn på nytt for å få redigeringen tilbake.
+lista også fra AO 3, med oppfordring om å logge inn på nytt for å bruke AO 2 igjen.
 Det samme skjer når AO 2 svarer med `feilet` eller `needsLogin` på selve lista. `feilet` betyr
 «vet ikke». Før så en AO2-feil ut som «ingen funn».
 
 ## AO2-modus
 
 Alt går til AO 2 så lenge den svarer. Se `docs/ao3-reserve.md` for sendinger som stopper underveis.
-
-## Kjent begrensning
-
-En meldingsvakt som var slått på før byttet til AO 3, fortsetter på serveren med sin
-egen AO2-innlogging til den slås av. Bryteren skjules i AO3-modus, så den må slås av før
-byttet om man ikke vil ha varslene.
 
 ## Tester
 
@@ -191,5 +215,6 @@ byttet om man ikke vil ha varslene.
   `tests/e2e_playwright/tests/ao2-borte.spec.ts`: AO 2 helt borte, uten kall til AO.
 - `tests/unit/send-innhentet-ao3.test.js`: eieren følger med, og feil konto lar lista stå urørt.
 - `tests/test_ao3_sightings.py` og «AO 3» i `tests/e2e_playwright/tests/sendt.spec.ts`: «Tidligere sendt».
+- `tests/test_ao3_endre.py`: endring, sletting og bilde på sendte funn.
 - `tests/unit/ao-modus.test.js`: standardverdi, lagring, og at api.js ikke spør AO 2.
 - `tests/unit/direct-send-stream.test.js`: sending i AO3-modus går rett til `/api/ao3-import`.

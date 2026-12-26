@@ -2,14 +2,14 @@
  * Observations-modul for håndtering av observasjoner og CSV-eksport
  */
 
-import { aoMerknad } from './ao-merknad.js?v=v1.82.3';
-import { defaultCoObservers, loadMedobs, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityBokmalName, alderKjonnDisplayName, loadAllowUnknownCount } from './storage.js?v=v1.82.3';
+import { aoMerknad } from './ao-merknad.js?v=v1.83.0';
+import { defaultCoObservers, loadMedobs, speciesDisplayName, artsnavnFraAo, activityDisplayName, activityBokmalName, alderKjonnDisplayName, loadAllowUnknownCount } from './storage.js?v=v1.83.0';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.82.3';
+import { t } from './i18n.js?v=v1.83.0';
 import { toLocalISOString } from './utils.js';
 import { getObservationVisitKey, setVisitLocked } from './visits.js';
-import { openEditModal } from './edit-modal.js?v=v1.82.3';
-import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.82.3';
+import { openEditModal } from './edit-modal.js?v=v1.83.0';
+import { loadTaksonomiskSortering, erIndeksLastet, lastTaksonomiskIndeks, taksonomiskPlass } from './taksonomisk-rekkefolge.js?v=v1.83.0';
 
 /**
  * Render observasjoner i tabellvisning

@@ -3507,6 +3507,10 @@ body.theme-clean .loc-pinned {
   font-weight: var(--font-weight-semibold);
   padding: 0 var(--space-xs);
 }
+.ao-modus-intro {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--font-sm);
+}
 .ao-modus-valg {
   display: flex;
   gap: var(--space-sm);

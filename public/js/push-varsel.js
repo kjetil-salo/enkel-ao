@@ -9,7 +9,8 @@
  * src/push_varsel.py og docs/push-varsler.md.
  */
 
-import { t } from './i18n.js?v=v1.82.3';
+import { t } from './i18n.js?v=v1.83.0';
+import { erAo3Modus } from './ao-modus.js?v=v1.83.0';
 
 /**
  * VAPID-nøkkelen kommer som base64url. `pushManager.subscribe` vil ha bytes.
@@ -210,7 +211,7 @@ export async function slaPaAoMeldinger(brukernavn, passord) {
   const resp = await fetch('/api/ao-meldingsvakt-paa', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ endpoint, username: brukernavn, password: passord }),
+    body: JSON.stringify({ endpoint, username: brukernavn, password: passord, ...(erAo3Modus() && { mode: 'ao3' }) }),
   });
   const svar = await resp.json().catch(() => ({}));
   if (!svar.ok) throw new Error(svar.error || t('varsler.server_svarte', { status: resp.status }));

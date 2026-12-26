@@ -98,3 +98,5 @@ lagrede innloggingene (`/data/credentials.json`). Det krever at abonnementet
 knyttes til et AO-brukernavn, en bakgrunnsjobb med hensyn til AOs last
 («External API Ethics» i `CLAUDE.md`), og en avveining av hvor ofte. Det er
 ikke bygget.
+
+Med AO 3 bruker vakten en egen AO3-innlogging. Se [AO 2 og AO 3](ao2-ao3-modus.md#push-om-nye-meldinger).
