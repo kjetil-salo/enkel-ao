@@ -79,7 +79,7 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  upload_photo_to_published_sighting, fetch_new_notifications,
                                  fetch_ao_inbox_preview, fetch_ao_conversation_latest_message,
                                  fetch_ao_notifications_preview)
-from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3
+from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3, sok_medobservatorer
 from src.ao3_sightings import fetch_my_sightings_ao3
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
@@ -283,6 +283,7 @@ _MAX_BODY_DEFAULT = 1 * 1024 * 1024
 _MAX_BODY_PER_PATH = {
     '/api/ao-import': 100 * 1024 * 1024,
     '/api/ao-import-stream': 100 * 1024 * 1024,
+    '/api/ao3-import': 100 * 1024 * 1024,
     '/api/ao-upload-image': MAX_UPLOAD_BODY_BYTES,
     '/api/share': 5 * 1024 * 1024,
     '/api/share-update': 5 * 1024 * 1024,
@@ -645,6 +646,11 @@ class Handler(SimpleHTTPRequestHandler):
             content_length = int(self.headers.get('Content-Length', 0))
             body = json.loads(self.rfile.read(content_length)) if content_length else {}
             search = body.get('search', '').strip()
+
+            if body.get('mode') == 'ao3':
+                # AO3s personsøk er åpent og trenger ingen AO2-sesjon.
+                self._send_json(sok_medobservatorer(search) if len(search) >= 3 else [])
+                return
 
             login_token = body.get('loginToken', '').strip()
             auth_cookie = body.get('authCookie', '').strip()
@@ -1873,6 +1879,7 @@ class Handler(SimpleHTTPRequestHandler):
                 _aktive_ao3_sendinger.remove(konto)
         if resultat['success']:
             logger.info('[AO3-RESERVE] AO3 bekreftet publisering av %d funn.', resultat['count'])
+            _tell_bilder_ved_sending(observasjoner, resultat)
         else:
             logger.warning('[AO3-RESERVE] Direkte AO3-sending: %s.', resultat['code'])
         self._send_json(resultat)

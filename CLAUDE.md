@@ -153,7 +153,7 @@ The `Handler` class routes requests:
   (`src/ao_create_site.py`), kalt fra `createAoSite()` i `api.js`. Se `docs/opprett-lokasjon.md`
 - `/api/ao-areas?search=X` (GET) → proxy for AOs åpne områdesøk (politiske grenser), brukt av
   `ao-direct.html`. Under 2 tegn eller feil → `[]`
-- `/api/ao-search-observers` (POST) → proxy for AOs `/User/FindUsersByName` (medobservatørsøk,
+- `/api/ao-search-observers` (POST) → proxy for AOs `/User/FindUsersByName` (AO3s `Users/Search` med `mode: 'ao3'`, medobservatørsøk,
   `ao-observer-autocomplete.js`). Minst 3 tegn, per-IP-kvote (100/10 min). Gir `alias` per treff:
   AO-aliaset er unikt, visningsnavnet er det ikke
 - `/api/ao-import` (POST) → direkte publisering av observasjoner til AO (CSV-import + publish). Enkelt JSON-svar.

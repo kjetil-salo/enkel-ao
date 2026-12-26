@@ -5,14 +5,15 @@
  * (fellestur.js) — samme oppførsel alle steder: debounce, ★ for kjente
  * medobservatører, by, piltast-/Enter-navigasjon.
  *
- * Stille uten treff når brukeren ikke er innlogget mot AO (mangler ao_tokens
- * i localStorage) — navnet kan uansett skrives inn manuelt, autocomplete er
+ * I AO3-modus søkes det hos AO 3, uten tokens. Ellers stille uten treff når brukeren
+ * ikke er innlogget mot AO (mangler ao_tokens i localStorage) — navnet kan uansett skrives inn manuelt, autocomplete er
  * bare en snarvei.
  *
  * Forutsetter CSS-klassene .medobs-ac-wrap/.medobs-ac-list/.medobs-ac-item/
  * .medobs-ac-spinner/.ac-fav/.ac-city (se index.html for definisjonen).
  */
-import { t } from './i18n.js?v=v1.82.0';
+import { t } from './i18n.js?v=v1.82.1';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.1';
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,12 +26,13 @@ function getAoTokens() {
 
 async function searchObservers(query) {
   const tokens = getAoTokens();
-  if (!tokens.loginToken || !tokens.authCookie) return [];
+  const ao3 = erAo3Modus();
+  if (!ao3 && (!tokens.loginToken || !tokens.authCookie)) return [];
   try {
     const resp = await fetch('/api/ao-search-observers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ search: query, loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
+      body: JSON.stringify(ao3 ? { search: query, mode: 'ao3' } : { search: query, loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
     });
     if (!resp.ok) return [];
     return await resp.json();

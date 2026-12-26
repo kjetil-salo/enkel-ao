@@ -4,8 +4,8 @@
 
 import { checkRarity } from './rarity.js';
 
-import { t } from './i18n.js?v=v1.82.0';
-import { activityOptionName } from './storage.js?v=v1.82.0';
+import { t } from './i18n.js?v=v1.82.1';
+import { activityOptionName } from './storage.js?v=v1.82.1';
 
 export function updateSectionStates(state, dom) {
   const hasLocation = !!(dom.placeInput && dom.placeInput.value.trim());

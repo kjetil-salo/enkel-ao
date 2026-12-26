@@ -2,11 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
-import { erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.82.0';
+import { erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.82.1';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
-import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.82.0';
-import { t, getLocale } from './i18n.js?v=v1.82.0';
+import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.82.1';
+import { t, getLocale } from './i18n.js?v=v1.82.1';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -217,10 +217,13 @@ function visAo3Valg(dom, tekst, handling) {
   return melding;
 }
 
-function visAo3Reserve(dom, utvalg, gyldig) {
+function visAo3Reserve(dom, utvalg, gyldig, ukjentMedobservator) {
   let tekst = t(erValgtAo3() ? 'export.ao3_manual' : 'export.ao3_manual_fallback') + ' ' + t('export.ao3_manual_check');
   if (utvalg.some((obs) => obs.photo || obs.interesting)) {
     tekst += ' ' + t('export.ao3_manual_images');
+  }
+  if (ukjentMedobservator) {
+    tekst = t('export.ao3_unknown_coobserver', { name: ukjentMedobservator }) + ' ' + t('export.ao3_manual_check');
   }
   // Er AO 2 bare midlertidig nede, kan brukeren vente. Ingenting er sendt.
   if (!erValgtAo3()) tekst += ' ' + t('export.ao3_manual_wait');
@@ -609,7 +612,7 @@ export async function handleDirectSend(observations, dom, callbacks) {
       dom.aoDirectStatus.textContent = t('export.ao3_wrong_owner');
     } else if (resultat?.code === 'ao3_manual') {
       oppdaterUavklarteFunn(utvalg.filter((o) => !uavklarte.has(aoFunnNøkkel(o))), false);
-      if (reserveGyldig()) visAo3Reserve(dom, utvalg, reserveGyldig);
+      if (reserveGyldig()) visAo3Reserve(dom, utvalg, reserveGyldig, resultat.ukjentMedobservator);
     } else {
       dom.aoDirectStatus.textContent = t('export.ao3_unconfirmed');
     }
@@ -874,8 +877,6 @@ export async function handleDirectSend(observations, dom, callbacks) {
         loggInn.className = 'btn btn-secondary-action';
         loggInn.textContent = t('export.ao3_open_login');
         visAo3Valg(dom, t('export.ao3_manual_email'), loggInn);
-      } else if (utvalg.some((o) => o.photo)) {
-        visAo3Reserve(dom, utvalg, reserveGyldig);
       } else if (!importKallStartet && !harUavklarte()) {
         // Innloggingen stoppet, så AO 2 har aldri fått funnene: send rett til AO 3.
         // Er importen startet, eller er noe uavklart fra før, bestemmer brukeren (under).

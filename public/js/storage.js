@@ -3,11 +3,11 @@
  */
 import { hentAktivFellestur } from './fellestur-client.js';
 import { lastSpeil, lagreSpeilOgSynk, hentTurMedobservatorer } from './fellestur-sync.js';
-import { translateDedicatedSubspeciesToNynorsk } from './species-matcher.js?v=v1.82.0';
-import { engelskArtsnavn, lastEngelskeArtsnavn } from './engelske-artsnavn.js?v=v1.82.0';
+import { translateDedicatedSubspeciesToNynorsk } from './species-matcher.js?v=v1.82.1';
+import { engelskArtsnavn, lastEngelskeArtsnavn } from './engelske-artsnavn.js?v=v1.82.1';
 import { aktivInnhentetListe, lagreEndringerIInnhentetListe, lesInnhentetListe } from './arbeidsliste-lokal.js';
-import { getLanguage, setLanguage, isNynorsk, t } from './i18n.js?v=v1.82.0';
-import { isOfflineMode } from './offline-db.js?v=v1.82.0';
+import { getLanguage, setLanguage, isNynorsk, t } from './i18n.js?v=v1.82.1';
+import { isOfflineMode } from './offline-db.js?v=v1.82.1';
 
 export { isNynorsk };
 

@@ -12,7 +12,7 @@ from src import ao3_import
 
 
 @pytest.mark.parametrize('utfall', ['publisert', 'feil_sted', 'avbrutt', 'uten_kvittering',
-                                    'med_bilde', 'mangler_observatør', 'mangler_bruker_id'])
+                                    'ugyldig_bilde', 'mangler_observatør', 'mangler_bruker_id'])
 def test_ao3_publiserer_bare_verifiserte_utkast(monkeypatch, utfall):
     opprettet = []
     publisert = []
@@ -65,14 +65,14 @@ def test_ao3_publiserer_bare_verifiserte_utkast(monkeypatch, utfall):
     funn = {'species': {'taxonId': 4372, 'taxonName': 'Kjøttmeis'}, 'activity': 'Stasjonær',
             'placeId': 349566, 'count': 1, 'timestamp': '2026-11-14T08:00:00',
             'coObservers': [''] * 10}
-    if utfall == 'med_bilde':
-        funn['photo'] = 'data:image/jpeg;base64,YQ=='
+    if utfall == 'ugyldig_bilde':
+        funn['photo'] = 'https://eksempel.no/bilde.jpg'
     resultat = ao3_import.send_via_ao3('test@example.org', 'testpassord', [funn, dict(funn)])
 
     if utfall == 'publisert':
         assert resultat == {'success': True, 'published': True, 'count': 2, 'via': 'ao3'}
         assert publisert == [101, 102]
-    elif utfall in ('med_bilde', 'mangler_bruker_id'):
+    elif utfall in ('ugyldig_bilde', 'mangler_bruker_id'):
         assert resultat['code'] == 'ao3_manual'
         assert opprettet == publisert == []
     else:
@@ -121,3 +121,99 @@ def test_private_ao3_lokaliteter_hentes_paginert_fra_innlogget_konto():
              'acc': 25, 'municipality': 'Bergen'}
             for side in (1, 2)
         ]
+
+
+def _mock_ao3(monkeypatch, bildesvar=200, krav=(), konto=None):
+    """AO3 med innlogging, aliasoppslag og bilder. Gir (rekkefølge av skrivekall, opprettede utkast)."""
+    kall, utkast = [], {}
+    brukere = {'vegard': 17, 'ola': 71, 'kari': 72}
+
+    def svar(request):
+        url = request.url.path
+        if url == '/core/Users/ByUserAlias':
+            alias = request.url.params['userAlias']
+            if alias not in brukere:
+                return httpx.Response(400, json={'title': 'Bad Request'})
+            return httpx.Response(200, json={'id': brukere[alias], 'name': 'Navn', 'userAlias': alias})
+        if url == '/core/Sightings':
+            funn_id = 101 + len(utkast)
+            utkast[funn_id] = {**json.loads(request.content), 'publisert': False}
+            kall.append(('opprett', funn_id))
+            return httpx.Response(201, json={'id': funn_id})
+        if url == '/core/MediaFiles/UploadImages':
+            kall.append(('bilde', int(request.url.params['sightingId']), request.content))
+            return httpx.Response(bildesvar, json=[])
+        if url.startswith('/core/MediaFiles/BySightingId/'):
+            return httpx.Response(200, json=[{'sightingId': int(url.rsplit('/', 1)[-1])}])
+        if url == '/core/Sightings/Publish':
+            ider = json.loads(request.content)
+            kall.append(('publiser', ider))
+            for i in ider:
+                utkast[i]['publisert'] = True
+            return httpx.Response(200)
+        u = utkast[int(url.rsplit('/', 1)[-1])]
+        return httpx.Response(200, json={
+            'id': int(url.rsplit('/', 1)[-1]), 'site': {'id': u['siteId']}, 'taxon': {'id': u['taxonId']},
+            'quantity': u['quantity'], 'observers': [{'id': i} for i in (konto or u['observerIds'])],
+            'sightingStateType': 'Published' if u['publisert'] else 'Submitted'})
+
+    klient = httpx.Client
+    ao3_import._observator_id.cache_clear()
+    monkeypatch.setattr(ao3_import.httpx, 'Client', lambda **kw: klient(transport=httpx.MockTransport(svar), **kw))
+    monkeypatch.setattr(ao3_import.httpx, 'get', lambda url, **kw: klient(
+        transport=httpx.MockTransport(svar)).get(url, params=kw.get('params')))
+    monkeypatch.setattr(ao3_import, '_logg_inn', lambda *_: {'user_account_id': '4', 'user_id': '17', **dict(krav)})
+    monkeypatch.setattr(ao3_import, '_ao3_art', lambda _: {'vernacularName': {'name': 'kjøttmeis'}, 'speciesGroupId': 8})
+    monkeypatch.setattr(ao3_import, '_verdilister', lambda: ({}, {}, {}))
+    return kall, utkast
+
+
+def _funn(**felt):
+    return {'species': {'taxonId': 4372, 'taxonName': 'Kjøttmeis'}, 'activity': '', 'placeId': 349566,
+            'count': 1, 'timestamp': '2026-11-14T08:00:00', **felt}
+
+
+def test_medobservatorer_slaas_opp_paa_alias(monkeypatch):
+    kall, utkast = _mock_ao3(monkeypatch)
+    # Rapportøren selv og dubletter skal ikke gi samme observatør to ganger.
+    medobs = [{'name': 'Ola N', 'alias': 'ola'}, {'name': 'Meg', 'alias': 'vegard'},
+              {'name': 'Kari', 'alias': 'kari'}, {'name': 'Ola N', 'alias': 'ola'}, '']
+    assert ao3_import.send_via_ao3('a@example.org', 'x', [_funn(coObservers=medobs)])['success']
+    assert utkast[101]['observerIds'] == [17, 71, 72]
+
+
+@pytest.mark.parametrize('person,navn', [('Ola Nordmann', 'Ola Nordmann'), ({'name': 'Per', 'alias': ''}, 'Per'),
+                                         ({'name': 'Per', 'alias': 'finnes-ikke'}, 'Per')])
+def test_ukjent_medobservator_stopper_for_noe_er_opprettet(monkeypatch, person, navn):
+    kall, _ = _mock_ao3(monkeypatch)
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(), _funn(coObservers=[person])])
+    assert resultat == {'success': False, 'code': 'ao3_manual', 'ukjentMedobservator': navn}
+    assert kall == []
+
+
+def test_manglende_medobservator_i_utkastet_stopper_publisering(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, konto=[17])
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(coObservers=[{'name': 'Ola', 'alias': 'ola'}])])
+    assert resultat['code'] == 'ao3_unconfirmed'
+    assert [k[0] for k in kall] == ['opprett']
+
+
+def test_bilde_lastes_opp_paa_riktig_utkast_for_publisering(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, krav={'media_license_id': '10'}.items())
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x',
+                                      [_funn(), _funn(photo='data:image/jpeg;base64,YWJj')])
+    assert resultat == {'success': True, 'published': True, 'count': 2, 'via': 'ao3'}
+    assert [k[:2] for k in kall] == [('opprett', 101), ('opprett', 102), ('bilde', 102), ('publiser', [101, 102])]
+    assert b'abc' in kall[2][2] and b'CC_BY_4' in kall[2][2]
+
+
+def test_bilde_som_feiler_stopper_ikke_funnet(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, bildesvar=500)
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(photo='data:image/jpeg;base64,YWJj')])
+    assert resultat['success'] and resultat['imagesFailed'] == ['Kjøttmeis']
+    assert kall[-1] == ('publiser', [101])
+
+
+def test_bildeliste_faar_plass_i_ao3_sendingen():
+    import server
+    assert server._max_body_bytes('/api/ao3-import') == server._max_body_bytes('/api/ao-import')

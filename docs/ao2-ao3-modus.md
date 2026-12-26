@@ -57,7 +57,7 @@ tilgjengelig når AO 2 er borte.
 |---|---|
 | Innlogging | `/api/ao-login` med `mode: 'ao3'` går bare til AO 3. AO 2 spørres aldri |
 | Sende funn | Rett til `/api/ao3-import` (`src/ao3_import.py`), uten AO2-innlogging først |
-| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører, bilde, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
+| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, prosjekt, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
 | Egne private lokaliteter | Hentes fra AO 3 (`/api/ao-private-sites` POST) |
 | Artssøk | Åpent. Fugl søkes lokalt i appen. Serversøket (også pattedyr) går til AO3s `TaxonName/Search` når AO 2 feiler |
 | Kart og lokalitetssøk | Åpent. Offentlige lokaliteter kommer fra AO3s `ByBoundingBox` og lokal database. Med bare brukernavn beholdes egne lokaliteter fra siste henting |
@@ -70,7 +70,8 @@ tilgjengelig når AO 2 er borte.
 | Arts-tall og meldinger | Melding på `/artsobservasjoner.html`. Lista over egne lokaliteter virker |
 | Meldingsvakt (push) | Skjult på `/varsler.html` |
 | Overføring av arbeidslista | Virker. Eieren bekreftes hos AO 3 (under). En innhentet liste sendes med `arbeidslisteEier`, og serveren stopper med `ao3_feil_eier` før noe er opprettet hvis kontoen er en annen |
-| Medobservatørsøk | Gir ingen treff (krever AO2-tokens). Fritekst virker, men funnet går da til manuell import |
+| Medobservatører | Søket går til AO 3. Funnet sendes direkte når personen har alias (valgt fra søket). Et navn uten alias gjettes aldri, og går til manuell import |
+| Bilde ved sending | Lastes opp på utkastet før publisering, med lisensen fra brukerens AO-profil. Et bilde som feiler, stopper ikke funnet |
 
 Den sentrale sperren er i `public/js/api.js`: `loggInnMedLagretLegitimasjon()` svarer
 `false` uten nettverkskall, og `ensureAoTokens()` henter bare egne lokaliteter via AO 3 og
@@ -86,20 +87,34 @@ og prefikset i `logintoken` er andre tall. `hent_ao3_konto()` krever i tillegg a
 
 ## Mangler AO3-vei
 
-Skriveveiene under er lest ut av AO3s egen nettside, men **ikke prøvd**. De skal måles med
+Skriveveiene under er lest ut av AO3s egen nettside. Det som ikke er prøvd, skal måles med
 testkontoen, etter reglene i `CLAUDE.md`, før noe bygges.
 
 | Funksjon | Mulig vei | Status |
 |---|---|---|
-| Medobservatører | `observerIds` i utkastet, `GET Users/Search` | Søket svarte 200, men ga ingen treff på testaliaset |
-| Bilder | `MediaFiles/UploadImages` | Ikke prøvd |
-| Prosjekt | `GET Projects?onlyUserProjects=true` | Lista svarer. Feltet i utkastet er ikke prøvd |
+| Prosjekt | `GET Projects?onlyUserProjects=true` | Prøvd 26.12.2026: `projectIds` i utkastet knyttet testprosjektet. Ikke bygget |
 | Opprette lokalitet | `newSiteInfo` i `POST Sightings` | Ikke prøvd |
 | Endre, slette | `PUT` og `DELETE Sightings/{id}` | Endring ikke prøvd. Sletting prøvd på eget utkast |
 | Sjeldenhetsvarsel | `ValidationRules/*` | Ikke prøvd |
 | Uleste meldinger | `GET Inbox/UnreadCount` | Lest, 200. Ikke bygget |
 | Køteller | `GET Sightings/ByUser/Unpublished` | Lest, 200. Ikke bygget |
 | Arts-tall | `TopList/*` | 404 uten parametre |
+
+## Medobservatører og bilder i AO 3
+
+Målt 26.12.2026 med tre upubliserte utkast på testkontoen, alle slettet (404 etterpå, tom kø):
+
+- `GET Users/ByUserAlias?userAlias=` gir én bruker, uavhengig av store og små bokstaver. Ukjent alias gir
+  400. `GET Users/Search?searchRequest=` søker på navn, ikke alias, og gir høyst 15 treff. Begge er åpne.
+  `id` er samme tall som `user_id` i innloggingen.
+- `POST MediaFiles/UploadImages?sightingId=` (multipart: `sightingId`, `MediaFiles[0].File`,
+  `MediaFiles[0].ImageLicense`) gir 200. `GET MediaFiles/BySightingId/{id}` bekrefter bildet. AO3s egne
+  grenser er 10 bilder, 15 MB per bilde og 30 MB samlet.
+- Appens egen kode (`send_via_ao3`) er kjørt mot ekte AO 3 fram til publiseringen, som var sperret i testen.
+
+- Et utkast med en annen konto som medobservatør fikk begge observatørene, og testkontoen som rapportør.
+
+Ikke prøvd mot AO 3: selve publiseringen, altså at bilde og medobservatør følger med når funnet publiseres.
 
 ## «Tidligere sendt» fra AO 3
 

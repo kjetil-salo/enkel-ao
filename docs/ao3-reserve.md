@@ -25,7 +25,7 @@ før den publiserer.
 Ved aliasinnlogging viser appen **Gå til AO-innlogging**, der brukeren kan bytte
 til e-postadressen på samme konto og prøve å publisere igjen.
 
-Ved bilder eller felter som krever manuell kontroll,
+Bilder og medobservatører med AO-alias sendes direkte. Ved prosjekt og andre felter som krever manuell kontroll,
 viser appen **Kopier og åpne AO3**. Knappen kopierer de valgte observasjonene
 i formatet for AO3s fuglemal og åpner importen.
 

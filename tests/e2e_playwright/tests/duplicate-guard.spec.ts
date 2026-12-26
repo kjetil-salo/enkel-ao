@@ -46,6 +46,11 @@ async function seed(page: Page, observations: object[]) {
 }
 
 test.describe('Dublett-vern ved publisering', () => {
+  // Er AO 2 varig nede på testserveren, går appen rett til AO 3, og testene prøver noe annet.
+  test.beforeEach(({ page }) => page.route('**/api/ao-status', (route) => route.fulfill({
+    json: { nede: false, status: 200, borte: false, varig: false },
+  })));
+
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/ao-login', route => route.fulfill({
       json: { success: true, loginToken: 'mock-token', authCookie: 'mock-cookie', userId: '42' },

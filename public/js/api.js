@@ -2,8 +2,8 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { t } from './i18n.js?v=v1.82.0';
-import { erAo3Modus, ao3Mangler, ao2ErNede } from './ao-modus.js?v=v1.82.0';
+import { t } from './i18n.js?v=v1.82.1';
+import { erAo3Modus, ao3Mangler, ao2ErNede } from './ao-modus.js?v=v1.82.1';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 

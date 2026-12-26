@@ -2,6 +2,8 @@
 
 from datetime import datetime, time, timezone
 from functools import lru_cache
+import base64
+import binascii
 import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin
@@ -16,8 +18,18 @@ _AO3_HEADERS = {'X-CSRF': '1', 'Accept': 'application/json', 'Origin': AO3}
 _OSLO = ZoneInfo('Europe/Oslo')
 
 
+# Brukerens valgte lisens (`media_license_id` i innloggingen), slik AO3s egen side oversetter den.
+_BILDELISENSER = {'10': 'CC_BY_4', '20': 'CC_BY_SA_4', '30': 'CC_BY_NC_SA_4', '60': 'Copyright'}
+
+
 class _KanIkkeSende(ValueError):
     pass
+
+
+class _UkjentMedobservator(_KanIkkeSende):
+    def __init__(self, navn):
+        super().__init__('En medobservatør mangler et bekreftet AO-alias.')
+        self.navn = navn
 
 
 class _Innloggingsskjema(HTMLParser):
@@ -191,6 +203,74 @@ def _ao3_art(takson_id):
                      timeout=8).raise_for_status().json()
 
 
+def sok_medobservatorer(tekst):
+    """Personsøk hos AO3, i samme format som AO2-søket. Åpent, krever ikke innlogging."""
+    svar = httpx.get(AO3 + '/core/Users/Search', params={'searchRequest': tekst},
+                     headers=_AO3_HEADERS, timeout=8).raise_for_status().json()
+    return [{'name': b['name'], 'alias': b['userAlias'], 'city': b.get('city') or ''}
+            for b in svar if b.get('name') and b.get('userAlias')]
+
+
+@lru_cache(maxsize=2048)
+def _observator_id(alias):
+    svar = httpx.get(AO3 + '/core/Users/ByUserAlias', params={'userAlias': alias},
+                     headers=_AO3_HEADERS, timeout=8)
+    if svar.status_code in (400, 404):  # 400 er AO3s svar på et ukjent alias
+        raise _UkjentMedobservator(alias)
+    bruker = svar.raise_for_status().json()
+    if (type(bruker.get('id')) is not int or bruker['id'] <= 0
+            or (bruker.get('userAlias') or '').casefold() != alias.casefold()):
+        raise _UkjentMedobservator(alias)
+    return bruker['id']
+
+
+def _medobservatorer(funn):
+    """Observatør-ID-ene, slått opp på alias. Et navn alene gjettes aldri til en konto."""
+    ider = []
+    for person in funn.get('coObservers') or []:
+        if not person:
+            continue
+        alias = (person.get('alias') or '').strip() if isinstance(person, dict) else ''
+        navn = str(person.get('name') or alias) if isinstance(person, dict) else str(person)
+        if not alias:
+            if navn.strip():
+                raise _UkjentMedobservator(navn.strip())
+            continue
+        try:
+            observator = _observator_id(alias)
+        except _UkjentMedobservator:
+            raise _UkjentMedobservator(navn) from None
+        if observator not in ider:
+            ider.append(observator)
+    return ider
+
+
+def _bilde(funn):
+    """(filnavn, bytes, mime) fra funnets data-URL, eller None uten bilde."""
+    if not funn.get('photo'):
+        return None
+    treff = re.fullmatch(r'data:image/(jpeg|png);base64,(.+)', funn['photo'], re.DOTALL)
+    try:
+        innhold = base64.b64decode(treff[2], validate=True)
+    except (TypeError, binascii.Error):
+        raise _KanIkkeSende('Bildet kunne ikke leses.') from None
+    return 'bilde.jpg' if treff[1] == 'jpeg' else 'bilde.png', innhold, 'image/' + treff[1]
+
+
+def _last_opp_bilde(klient, funn_id, bilde, lisens):
+    """Legg bildet på utkastet. True bare når AO3 viser bildet på akkurat dette funnet."""
+    try:
+        svar = klient.post(AO3 + '/core/MediaFiles/UploadImages', params={'sightingId': funn_id},
+                           data={'sightingId': str(funn_id), 'MediaFiles[0].ImageLicense': lisens},
+                           files={'MediaFiles[0].File': bilde}, headers=_AO3_HEADERS, timeout=60)
+        svar.raise_for_status()
+        bilder = klient.get(f'{AO3}/core/MediaFiles/BySightingId/{funn_id}',
+                            headers=_AO3_HEADERS).raise_for_status().json()
+        return any(b['sightingId'] == funn_id for b in bilder)
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        return False
+
+
 def _lokal_tid(verdi):
     dato = datetime.fromisoformat(verdi.replace('Z', '+00:00'))
     return dato.astimezone(_OSLO) if dato.tzinfo else dato.replace(tzinfo=_OSLO)
@@ -203,8 +283,7 @@ def _dato(dato):
 
 def _prepare(funn, artsgruppe=8):
     # Felter som krever egen flyt eller som ikke er verifisert i AO3, går til manuell import.
-    if (any(funn.get('coObservers') or [])
-            or any(funn.get(k) for k in ('photo', 'secondhand', 'interesting', 'notSpontaneous', 'hideUntil'))):
+    if any(funn.get(k) for k in ('secondhand', 'interesting', 'notSpontaneous', 'hideUntil')):
         raise _KanIkkeSende('Bruk AO3-importen for å kontrollere alle feltene i lista.')
     if funn.get('project'):
         # AO3-veien knytter ikke prosjekt. Uten denne sperren ble prosjektet borte i stillhet.
@@ -269,7 +348,7 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
     """
     innsending_startet = False
     try:
-        klargjort = [_prepare(funn, artsgruppe) for funn in observasjoner]
+        klargjort = [(_prepare(funn, artsgruppe), _medobservatorer(funn), _bilde(funn)) for funn in observasjoner]
         with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
             identitet = _logg_inn(klient, epost, passord)
             if eier is not None and kontonokkel(identitet) != eier:
@@ -277,11 +356,14 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
             observatør = int(identitet['user_id'])
             if observatør <= 0:
                 raise _KanIkkeSende('AO3 ga ikke en gyldig observatør-ID.')
+            lisens = _BILDELISENSER.get(str(identitet.get('media_license_id')), 'Copyright')
             ider = []
-            for funn in klargjort:
+            bilder_feilet = []
+            for nr, (funn, medobservatorer, bilde) in enumerate(klargjort):
+                observatorer = [observatør, *(i for i in medobservatorer if i != observatør)]
                 innsending_startet = True
                 svar = klient.post(AO3 + '/core/Sightings',
-                                  json={**funn, 'observerIds': [observatør]}, headers=_AO3_HEADERS)
+                                  json={**funn, 'observerIds': observatorer}, headers=_AO3_HEADERS)
                 if svar.status_code != 201:
                     raise _KanIkkeSende('AO3 bekreftet ikke opprettelsen av utkastet.')
                 funn_id = svar.json()['id']
@@ -291,16 +373,24 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
                 if (detalj['id'] != funn_id or detalj['site']['id'] != funn['siteId']
                         or detalj['taxon']['id'] != funn['taxonId']
                         or detalj['quantity'] != funn['quantity']
-                        or not any(o['id'] == observatør for o in detalj['observers'])
+                        or {o['id'] for o in detalj['observers']} != set(observatorer)
                         or not detalj['sightingStateType'] or detalj['sightingStateType'] == 'Published'):
                     raise _KanIkkeSende('AO3-utkastet kunne ikke verifiseres.')
                 ider.append(funn_id)
+                # Som i AO2-veien: et bilde som ikke kom fram, stopper ikke funnet. Brukeren får beskjed.
+                if bilde and not _last_opp_bilde(klient, funn_id, bilde, lisens):
+                    bilder_feilet.append(observasjoner[nr]['species']['taxonName'])
             klient.put(AO3 + '/core/Sightings/Publish', json=ider, headers=_AO3_HEADERS).raise_for_status()
             for funn_id in ider:
                 detalj = klient.get(f'{AO3}/core/Sightings/{funn_id}', headers=_AO3_HEADERS).raise_for_status().json()
                 if detalj.get('sightingStateType') != 'Published':
                     raise _KanIkkeSende('AO3 bekreftet ikke publisering av alle funnene.')
-            return {'success': True, 'published': True, 'count': len(ider), 'via': 'ao3'}
+            resultat = {'success': True, 'published': True, 'count': len(ider), 'via': 'ao3'}
+            if bilder_feilet:
+                resultat['imagesFailed'] = bilder_feilet
+            return resultat
+    except _UkjentMedobservator as feil:
+        return {'success': False, 'code': 'ao3_manual', 'ukjentMedobservator': feil.navn}
     except (httpx.HTTPError, KeyError, TypeError, ValueError, StopIteration, AttributeError):
         if innsending_startet:
             return {'success': False, 'code': 'ao3_unconfirmed'}

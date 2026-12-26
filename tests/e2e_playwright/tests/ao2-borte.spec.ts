@@ -59,6 +59,33 @@ test('e-postbruker publiserer via AO 3 uten ny innlogging eller valg', async ({ 
   expect(await page.evaluate(() => localStorage.getItem('aoModus_v1'))).toBeNull();
 });
 
+test('funn med bilde og medobservatør sendes rett til AO 3', async ({ page }) => {
+  await seed(page, 'test@example.org', [funn({
+    photo: 'data:image/jpeg;base64,YWJj', coObservers: [{ name: 'Ola', alias: 'ola' }],
+  })]);
+  page.on('dialog', (d) => d.dismiss());
+  await page.goto('/');
+  await expect(page.locator('#ao-nede-banner')).toBeVisible();
+  await page.locator('#ao-direct-btn').click();
+  await expect(page.locator('#ao-direct-status')).toContainText('1 observasjon sendt til AO3');
+  expect(ao3Import[0].observations[0].photo).toContain('YWJj');
+  expect(ao3Import[0].observations[0].coObservers[0].alias).toBe('ola');
+});
+
+test('medobservatør uten AO-konto navngis, og lista blir liggende', async ({ page, context }) => {
+  await context.route('**/api/ao3-import', (route) => route.fulfill({
+    json: { success: false, code: 'ao3_manual', ukjentMedobservator: 'Ola <b>N</b>' },
+  }));
+  await seed(page, 'test@example.org', [funn({ coObservers: ['Ola <b>N</b>'] })]);
+  page.on('dialog', (d) => d.dismiss());
+  await page.goto('/');
+  await expect(page.locator('#ao-nede-banner')).toBeVisible();
+  await page.locator('#ao-direct-btn').click();
+  await expect(page.locator('#ao-direct-status')).toContainText('«Ola <b>N</b>» er ikke koblet til en AO-konto');
+  await expect(page.locator('#ao-direct-status button')).toHaveText('Kopier og åpne AO3');
+  expect(await page.evaluate(() => localStorage.getItem('fugleobservasjoner_v1'))).toContain('Kjøttmeis');
+});
+
 test('bruker med bare brukernavn får rolig beskjed, og funnene blir liggende', async ({ page }) => {
   await page.route('**/api/ao-login', (route) => route.fulfill({
     status: 503, json: { code: 'ao2_unavailable_before_import', error: 'nede' },
