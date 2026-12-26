@@ -26,6 +26,7 @@ from src.utils import mask_token
 
 # Import for å hente CSRF tokens
 from src.ao_import_httpx import AO2_DRIFTSFEIL, fetch_csrf_tokens
+from src.ao_status import kjent_nede
 
 
 def _legg_til_koordinater(resultater, location_db):
@@ -116,6 +117,8 @@ def fetch_ao_autocomplete(term: str, login_token: str = None, auth_cookie: str =
         if local_results:
             return {'results': local_results, 'refreshed_auth_cookie': None, 'refreshed_login_token': None}
         return {'results': [], 'refreshed_auth_cookie': None, 'refreshed_login_token': None, 'not_logged_in': True}
+    if kjent_nede():
+        return {'results': local_results, 'refreshed_auth_cookie': None, 'refreshed_login_token': None}
 
     # Sørg for gyldig auth (sliding expiration → logintoken)
     if user_id and login_token:
@@ -282,6 +285,10 @@ def _sliding_expiration(auth_cookie: str, user_id: str, login_token: str = None)
         return None
 
 
+class Ao2InnloggingBorte(ValueError):
+    """AO 2s innloggingsside finnes ikke. Passordet er aldri sendt, så det er ikke feil passord."""
+
+
 def login_to_ao(username: str, password: str, bind_token: bool = True, *, diskret: bool = False) -> dict:
     """
     Logger inn på Artsobservasjoner med brukernavn/passord.
@@ -311,6 +318,8 @@ def login_to_ao(username: str, password: str, bind_token: bool = True, *, diskre
             timeout=15,
             follow_redirects=True
         )
+        if response.status_code in (404, 410):
+            raise Ao2InnloggingBorte('Artsobservasjoner svarer ikke akkurat nå.')
         response.raise_for_status()
         login_html = response.text
 
@@ -320,7 +329,7 @@ def login_to_ao(username: str, password: str, bind_token: bool = True, *, diskre
             login_html
         )
         if not token_match:
-            raise ValueError('Kunne ikke hente CSRF-token fra login-side')
+            raise Ao2InnloggingBorte('Kunne ikke hente CSRF-token fra login-side')
 
         form_token = token_match.group(1)
 
@@ -631,6 +640,28 @@ def _full_relogin_uten_cache(user_id: str, login_token: str = None, username: st
     return None, rotated_login_token
 
 
+def _artssok_ao3(search_term, dont_include_sub, species_group):
+    """Åpent artssøk i AO 3, i samme form som AO 2-søket. Takson-ID-ene er de samme.
+
+    Målt 25.12.2026 uten innlogging. Kategori 17 er art, og lavere tall er slekt, familie og orden.
+    """
+    base = os.environ.get('AO_MOBILE_URL', 'https://mobil.artsobservasjoner.no')
+    svar = httpx.get(f'{base}/core/TaxonName/Search', timeout=8,
+                     params={'search': search_term, 'speciesGroupId': species_group},
+                     headers={'X-CSRF': '1', 'Accept': 'application/json'})
+    svar.raise_for_status()
+    return [{
+        'taxonId': str(rad['taxonId']),  # AO 2 gir ID-en som tekst
+        'taxonName': (rad.get('vernacularName') or {}).get('name'),
+        'scientificNameHtml': (rad.get('scientificName') or {}).get('nameFormattedHtml'),
+        'speciesGroupId': rad.get('speciesGroupId'),
+        'protectionLevelId': rad.get('protectionLevelId'),
+        'leaf': rad.get('isLeaf') is True,
+    } for rad in svar.json()
+        if rad.get('speciesGroupId') == int(species_group)
+        and (dont_include_sub != 'true' or rad.get('taxonCategoryId', 0) <= 17)]
+
+
 def handle_species_search(search_term, dont_include_sub='true', ao_base_url='https://www.artsobservasjoner.no',
                           species_group='8'):
     """Håndter søk etter arter via Artsobservasjoner.no.
@@ -653,6 +684,8 @@ def handle_species_search(search_term, dont_include_sub='true', ao_base_url='htt
     ao_url = ao_base_url + '/Taxon/PickerSearch?' + urlencode(query_params)
 
     try:
+        if kjent_nede():
+            raise httpx.ConnectError('AO 2 er nede')
         with httpx.Client() as client:
             resp = client.get(
                 ao_url,
@@ -693,7 +726,11 @@ def handle_species_search(search_term, dont_include_sub='true', ao_base_url='htt
 
         return results
     except Exception as e:
-        logger.error(f'Feil ved henting fra Artsobservasjoner: {e}')
+        logger.warning(f'Artssøk i AO 2 feilet, prøver AO 3: {e}')
+        try:
+            return _artssok_ao3(search_term, dont_include_sub, species_group)
+        except Exception as e3:
+            logger.error(f'Artssøk i AO 3 feilet også: {type(e3).__name__}')
         raise
 
 
@@ -1001,7 +1038,8 @@ def _ensure_auth(ao_auth, ao_user_id, login_token, username=None, client_ip=None
         — aldri satt av sliding expiration, som ikke rører logintoken.
     """
     _auth_status.fornyelse_feilet = False
-    if not ao_user_id:
+    # AO 2 er nede: tokenet er ikke avvist, og tre tidsavbrudd på rad hjelper ingen.
+    if not ao_user_id or kjent_nede():
         return ao_auth, None, None
 
     refreshed = None
@@ -1057,7 +1095,7 @@ def _fetch_private_site_ids(lat, lon, size_m, ao_login, ao_auth, ao_user_id, ref
     my_site_ids = set()
     auth_failed = False
 
-    if not (ao_login and ao_auth and ao_user_id):
+    if not (ao_login and ao_auth and ao_user_id) or kjent_nede():
         return my_site_ids, refreshed_auth_cookie, auth_failed
 
     try:

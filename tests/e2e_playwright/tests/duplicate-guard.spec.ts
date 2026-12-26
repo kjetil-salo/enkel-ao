@@ -164,7 +164,7 @@ test.describe('Dublett-vern ved publisering', () => {
     expect(innlogginger).toBe(0);
   });
 
-  test('ber om bekreftelse før direkte AO3-publisering ved bekreftet AO2-feil', async ({ page }) => {
+  test('går rett til AO3 når AO2-innloggingen stopper før noe er sendt', async ({ page }) => {
     await page.route('**/api/ao-login', (route) => route.fulfill({
       status: 503, json: { code: 'ao2_unavailable_before_import' },
     }));
@@ -176,16 +176,38 @@ test.describe('Dublett-vern ved publisering', () => {
     await page.route('**/api/log-export', route => route.fulfill({ json: { ok: true } }));
     await seed(page, [obs('Kjøttmeis')]);
     await page.evaluate(() => localStorage.setItem('ao_username', 'test@example.org'));
-    await page.locator('#ao-direct-btn').click();
     const status = page.locator('#ao-direct-status');
-    await expect(status).toContainText('AO2 er utilgjengelig');
-    await expect(status.locator('button, a')).toHaveCount(1);
-    expect(ao3Kall).toBe(0);
     const reservekall = page.waitForRequest('**/api/ao3-import');
-    await status.getByRole('button', { name: 'Publiser via AO3' }).click();
+    await page.locator('#ao-direct-btn').click();
     expect((await reservekall).postDataJSON().observations).toHaveLength(1);
     await expect(status).toContainText('1 observasjon sendt til AO3');
     await expect(page.locator('.obs-sent-badge')).toHaveCount(1);
+    expect(ao3Kall).toBe(1);
+  });
+
+  test('sender aldri av seg selv til AO3 etter et uavklart AO2-forsøk', async ({ page }) => {
+    await page.route('**/api/ao-import-stream', (route) => route.fulfill({ status: 503, body: 'Utilgjengelig' }));
+    let ao3Kall = 0;
+    await page.route('**/api/ao3-import', (route) => {
+      ao3Kall++;
+      return route.fulfill({ json: { success: true, via: 'ao3', published: true, count: 1 } });
+    });
+    await seed(page, [obs('Kjøttmeis')]);
+    await page.evaluate(() => localStorage.setItem('ao_username', 'test@example.org'));
+    const status = page.locator('#ao-direct-status');
+    await page.locator('#ao-direct-btn').click();
+    await expect(status).toContainText('Sendingen kunne ikke bekreftes. Listen er beholdt.');
+    expect(ao3Kall).toBe(0);
+
+    // Neste forsøk møter et AO 2 som er helt borte. Brukeren må fortsatt velge selv.
+    await page.route('**/api/ao-login', (route) => route.fulfill({
+      status: 503, json: { code: 'ao2_unavailable_before_import' },
+    }));
+    page.once('dialog', (d) => d.accept());
+    await page.locator('#ao-direct-btn').click();
+    await expect(status.getByRole('button', { name: 'Publiser via AO3' })).toBeVisible();
+    expect(ao3Kall).toBe(0);
+    await expect(page.locator('.obs-sent-badge')).toHaveCount(0);
   });
 
   test('viser AO-innstillinger ved AO2-feil for en bruker med alias', async ({ page }) => {

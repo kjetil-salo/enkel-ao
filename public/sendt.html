@@ -567,16 +567,16 @@
     </div>
 
     <script type="module">
-      import { aoMerknad } from '/js/ao-merknad.js?v=v1.81.0';
-      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, artsnavnFraAo, ventPaaArtsnavn, activityBokmalName, activityOptionName, alderKjonnDisplayName, speciesDisplayName } from '/js/storage.js?v=v1.81.0';
-      import { openShareDialog } from '/js/share.js?v=v1.81.0';
-      import { initAoStatus } from '/js/ao-status.js?v=v1.81.0';
-      import { erAo3Modus } from '/js/ao-modus.js?v=v1.81.0';
+      import { aoMerknad } from '/js/ao-merknad.js?v=v1.82.0';
+      import { loadSentBatches, loadObservations, saveObservations, SENT_MAX_DAYS, activityDisplayName, artsnavnFraAo, ventPaaArtsnavn, activityBokmalName, activityOptionName, alderKjonnDisplayName, speciesDisplayName } from '/js/storage.js?v=v1.82.0';
+      import { openShareDialog } from '/js/share.js?v=v1.82.0';
+      import { initAoStatus } from '/js/ao-status.js?v=v1.82.0';
+      import { erAo3Modus, erValgtAo3, ao2ErNede } from '/js/ao-modus.js?v=v1.82.0';
       initAoStatus();
       // Alias tr (ikke t): denne filen har allerede en lokal `const t = hentTokens();`
       // inne i lastAoFunn() - et import med samme navn ville vært forvirrende å lese,
       // selv om selve skoperingen er trygg.
-      import { t as tr, applyTranslations, getLanguage } from '/js/i18n.js?v=v1.81.0';
+      import { t as tr, applyTranslations, getLanguage } from '/js/i18n.js?v=v1.82.0';
 
       applyTranslations();
       document.title = tr('sendt.title');
@@ -594,11 +594,11 @@
       // (v1.59.7). En cachet gammel kopi ville gitt TypeError i det slideren eller
       // zoomen brukes — eller SyntaxError som stopper hele denne modulen. Se
       // «Versjonering» i CLAUDE.md (v1.53.15).
-      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.81.0';
-      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.81.0';
-      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.81.0';
-      import { sokArter } from '/js/species-search.js?v=v1.81.0';
-      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.81.0';
+      import { initPhotoPicker } from '/js/photo-picker.js?v=v1.82.0';
+      import { lagBildeEditor } from '/js/bilde-editor.js?v=v1.82.0';
+      import { loggInnMedLagretLegitimasjon, loadActivities } from '/js/api.js?v=v1.82.0';
+      import { sokArter } from '/js/species-search.js?v=v1.82.0';
+      import { initSendtHandlinger } from '/js/sendt-handlinger.js?v=v1.82.0';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
 
       const MND_EN = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -801,7 +801,7 @@
         const passord = localStorage.getItem('ao_password') || '';
         const kanAo3 = epost.includes('@') && Boolean(passord);
         const harTokens = Boolean(t.loginToken && t.authCookie);
-        const brukAo3 = erAo3Modus() || (!harTokens && kanAo3);
+        let brukAo3 = erAo3Modus() || (!harTokens && kanAo3);
         // Funn fra den andre tjenesten har andre handlinger og skal ikke tegnes på nytt.
         if (brukAo3 !== viaAo3) funnCache = [];
         viaAo3 = brukAo3;
@@ -844,6 +844,12 @@
           if (!brukAo3 && data.needsLogin && await loggInnMedLagretLegitimasjon('needs-login')) {
             data = await hent(hentTokens());
           }
+          // AO 2 svarte ikke, eller godtar ikke innloggingen lenger: AO 3 har de samme funnene.
+          if (!brukAo3 && kanAo3 && (data.needsLogin || data.feilet) && minSeq === hentSeq) {
+            brukAo3 = viaAo3 = true;
+            funnCache = [];
+            data = await hent({});
+          }
         } catch (e) {
           if (minSeq !== hentSeq) return;
           aoListeEl.innerHTML = `<div class="beskjed">
@@ -870,6 +876,10 @@
         // «Vet ikke», ikke «ingen funn» — bare AO3-veien skiller de to.
         if (data.degradert) {
           aoListeEl.innerHTML = `<div class="beskjed">${tr('sendt.ao3_degradert')}</div>`;
+          return;
+        }
+        if (data.feilet) {
+          aoListeEl.innerHTML = `<div class="beskjed">${tr('sendt.ao2_feilet')}</div>`;
           return;
         }
 
@@ -902,7 +912,7 @@
       // Lista kommer fra AO3, der endring, sletting og bilde ikke er bygget i appen.
       function ao3Info() {
         if (!viaAo3) return '';
-        return `<p class="seksjon-info">${tr(erAo3Modus() ? 'sendt.ao3_modus' : 'sendt.kun_ao3')}${
+        return `<p class="seksjon-info">${tr(erValgtAo3() ? 'sendt.ao3_modus' : ao2ErNede() ? 'sendt.ao3_auto' : 'sendt.kun_ao3')}${
           utenDetaljer ? ` ${tr('sendt.ao3_uten_detaljer', { n: utenDetaljer })}` : ''}</p>`;
       }
 

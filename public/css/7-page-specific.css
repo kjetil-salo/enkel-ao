@@ -3476,6 +3476,14 @@ body.theme-clean .loc-pinned {
 }
 .ao-nede-banner[hidden] { display: none; }
 .ao-nede-tekst { flex: 1; }
+.ao-nede-tekst a { color: inherit; font-weight: 600; text-decoration: underline; }
+/* Opplysning, ikke feil: appen virker, eller vi ber om noe i god tid */
+.ao-nede-banner[data-nokkel="ao_nede.via_ao3"],
+.ao-nede-banner[data-nokkel="ao_epost.tips"] {
+  background: #dbeafe;
+  color: #172554;
+  border-bottom-color: #60a5fa;
+}
 .ao-nede-lukk {
   flex-shrink: 0;
   border: none;
@@ -3525,6 +3533,14 @@ body.theme-clean .loc-pinned {
   font-size: var(--font-sm);
   color: var(--color-muted);
 }
+.ao-epost-hint {
+  margin: 0 0 var(--space-md) 0;
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  font-size: var(--font-sm);
+}
+.ao-epost-hint[hidden] { display: none; }
 .ao-modus-bytte {
   margin: var(--space-sm) 0 0;
   padding: var(--space-sm);

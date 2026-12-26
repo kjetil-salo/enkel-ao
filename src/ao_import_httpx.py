@@ -1455,6 +1455,9 @@ def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='',
         if exc.response.status_code in AO2_DRIFTSFEIL:
             raise Ao2UtilgjengeligForInnsending(exc.response.status_code, 'henting av importskjema') from exc
         raise
+    except httpx.RequestError as exc:
+        # Skjemaet er bare hentet, ingen funn er sendt ennå.
+        raise Ao2UtilgjengeligForInnsending(type(exc).__name__, 'henting av importskjema') from exc
 
     # Lå det noe i gjennomgangskøen FØR denne importen (andre funn, ikke fra denne
     # sendingen)? Da må publiseringen etterpå begrenses til nøyaktig vår batch — ellers

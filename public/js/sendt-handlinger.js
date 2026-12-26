@@ -1,6 +1,6 @@
-import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.81.0';
-import { activityOptionName, activityDisplayName, artsnavnFraAo } from './storage.js?v=v1.81.0';
-import { t } from './i18n.js?v=v1.81.0';
+import { loadActivities, loggInnMedLagretLegitimasjon } from './api.js?v=v1.82.0';
+import { activityOptionName, activityDisplayName, artsnavnFraAo } from './storage.js?v=v1.82.0';
+import { t } from './i18n.js?v=v1.82.0';
 import { initCoObserverPicker } from './coobserver-picker.js';
 
 function medobsAntall(n) {

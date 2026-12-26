@@ -525,6 +525,8 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
 
     `needsLogin` skiller «sesjonen er utløpt» fra «du har ingen funn». De to ser
     ellers helt like ut for brukeren, og bare den ene kan hun gjøre noe med.
+
+    `feilet` = AO 2 svarte ikke som ventet: «vet ikke», ikke «ingen funn».
     """
     if not login_token or not auth_cookie:
         return {'sightings': [], 'total': 0, 'truncated': False, 'needsLogin': True}
@@ -541,7 +543,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
         with httpx.Client(cookies=_cookies(login_token, auth_cookie)) as client:
             stored_id, total_pages = _create_stored_search(client, days, artsgruppe=FUGLER)
             if not stored_id:
-                return {'sightings': [], 'total': 0, 'truncated': False}
+                return {'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}
 
             funn = []
             total = None
@@ -556,7 +558,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
                     # Første side feilet: vi har ingenting. Senere side feilet: behold
                     # det vi har, og si fra at lista er ufullstendig.
                     if page == 1:
-                        return {'sightings': [], 'total': 0, 'truncated': False}
+                        return {'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}
                     return {'sightings': funn, 'total': total, 'truncated': True}
 
                 if total_fra_ao is not None:
@@ -597,7 +599,7 @@ def fetch_my_sightings(login_token, auth_cookie, days=DEFAULT_DAYS, limit=DEFAUL
         return {'sightings': [], 'total': 0, 'truncated': False, 'needsLogin': True}
     except Exception as e:
         logger.warning(f'[AO-FUNN] Kunne ikke hente egne funn fra AO: {e}')
-        return {'sightings': [], 'total': 0, 'truncated': False}
+        return {'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}
 
 
 def fetch_raw_row(login_token, auth_cookie, sighting_id, days=MAX_DAYS):

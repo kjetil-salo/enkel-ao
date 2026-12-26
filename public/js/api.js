@@ -2,8 +2,8 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { t } from './i18n.js?v=v1.81.0';
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
+import { t } from './i18n.js?v=v1.82.0';
+import { erAo3Modus, ao3Mangler, ao2ErNede } from './ao-modus.js?v=v1.82.0';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
@@ -84,7 +84,8 @@ export function getCachedPrivateSites() {
     if (!item) return [];
     const { ts, sites, konto } = JSON.parse(item);
     if (konto && !sammeKontoKontekst(konto)) return [];
-    if (Date.now() - ts > PRIVATE_SITES_TTL) return [];
+    // Er AO 2 nede, er en gammel liste bedre enn at egne lokaliteter forsvinner.
+    if (Date.now() - ts > PRIVATE_SITES_TTL && !ao2ErNede()) return [];
     if (!Array.isArray(sites)) return [];
     const raw = hentEgneRaw();
     return sites.map(s => (s && !s.raw && raw[s.id] ? { ...s, raw: raw[s.id] } : s));
@@ -318,8 +319,8 @@ export async function searchSpecies(term, includeSubtaxa = false) {
   const data = await resp.json();
   const result = Array.isArray(data) ? data : [];
 
-  // Lagre i cache
-  setCachedSpecies(cacheKey, result);
+  // Et tomt svar kan skyldes at AO er nede, og cachen varer i et år.
+  if (result.length) setCachedSpecies(cacheKey, result);
 
   return result;
 }

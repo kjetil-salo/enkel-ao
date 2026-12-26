@@ -1,12 +1,13 @@
 # AO3 som reserve ved avbrutt sending
 
 Når AO2 svarer 502, 503 eller 504 under innlogging eller i ett av oppslagene før
-første importkall, tilbyr Enkel-AO å fortsette via AO3. Har brukeren lagret e-post
-som AO-brukernavn, viser appen et varsel med **Publiser via AO3**. Etter
-bekreftelse sender appen direkte med den samme innloggingen. Appen
+første importkall, fortsetter Enkel-AO via AO3. Har brukeren lagret e-post
+som AO-brukernavn og innloggingen til AO2 feilet, sender appen direkte med den samme
+innloggingen. Er importen startet, eller er et funn uavklart fra før, viser appen
+**Publiser via AO3** og venter på brukeren (se `ao2-ao3-modus.md`). Appen
 verifiserer arten og lokalitets-ID-en i utkastene, publiserer bare ID-ene fra den
 aktuelle sendingen og kontrollerer kvitteringen for alle funnene.
-Appen tilbyr også direkte AO3-publisering når AO2-innloggingen blir avvist og
+Det samme gjelder når AO2-innloggingen blir avvist og
 AO3 godkjenner den samme e-posten og passordet.
 
 Under **Profil → AO-innlogging** prøver **Logg inn** først AO2.
@@ -24,7 +25,7 @@ før den publiserer.
 Ved aliasinnlogging viser appen **Gå til AO-innlogging**, der brukeren kan bytte
 til e-postadressen på samme konto og prøve å publisere igjen.
 
-Ved innhentet arbeidsliste, bilder eller felter som krever manuell kontroll,
+Ved bilder eller felter som krever manuell kontroll,
 viser appen **Kopier og åpne AO3**. Knappen kopierer de valgte observasjonene
 i formatet for AO3s fuglemal og åpner importen.
 

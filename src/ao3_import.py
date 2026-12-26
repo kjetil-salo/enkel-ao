@@ -2,6 +2,7 @@
 
 from datetime import datetime, time, timezone
 from functools import lru_cache
+import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
@@ -126,6 +127,33 @@ def logg_inn_pa_ao3(epost, passord, *, med_lokaliteter=False, skill_nede=False):
         return None
 
 
+def kontonokkel(identitet):
+    """Samme nøkkel som `arbeidsliste_auth.hent_ao_konto` leser hos AO 2.
+
+    AO 3s `user_id` er samme tall som AO 2s `EditUser.User.Id` (målt 25.12.2026, se
+    docs/ao2-ao3-modus.md). `user_account_id` er et annet nummer og må ikke brukes.
+    """
+    bruker = str(identitet.get('user_id') or '')
+    return f'ao:{bruker}' if re.fullmatch(r'[1-9][0-9]{0,19}', bruker) else None
+
+
+def hent_ao3_konto(epost, passord):
+    """(kontonøkkel, alias) for den innloggede, eller None når det ikke kan bekreftes."""
+    try:
+        with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
+            identitet = _logg_inn(klient, epost, passord)
+            nokkel = kontonokkel(identitet)
+            konto = klient.get(f"{AO3}/core/Users/Account/{int(identitet['user_account_id'])}",
+                               headers=_AO3_HEADERS).raise_for_status().json()
+            alias = konto['alias']
+            # Kontosiden må si det samme som innloggingen før vi gir ut noens arbeidsliste.
+            if nokkel and nokkel == f"ao:{konto['userId']}" and alias.strip() and len(alias) <= 80:
+                return nokkel, alias
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return None
+
+
 @lru_cache(maxsize=1)
 def _verdilister():
     svar = httpx.get(AO3 + '/lists/Lists/GetAllLists', params={'languageCode': 'nb'},
@@ -232,16 +260,20 @@ def _prepare(funn, artsgruppe=8):
     return felter
 
 
-def send_via_ao3(epost, passord, observasjoner, artsgruppe=8):
+def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
     """Opprett og verifiser bare denne sendingens utkast før ID-ene publiseres samlet.
 
     `artsgruppe` er AOs artsgruppe-ID. Fugl (8) er standard; pattedyrsiden sender 11.
+    `eier` er kontonøkkelen en innhentet arbeidsliste tilhører. Stemmer den ikke med
+    innloggingen, stopper sendingen før noe er opprettet.
     """
     innsending_startet = False
     try:
         klargjort = [_prepare(funn, artsgruppe) for funn in observasjoner]
         with httpx.Client(timeout=12, headers={'User-Agent': 'Enkel-AO (rapportering)'}) as klient:
             identitet = _logg_inn(klient, epost, passord)
+            if eier is not None and kontonokkel(identitet) != eier:
+                return {'success': False, 'code': 'ao3_feil_eier'}
             observatør = int(identitet['user_id'])
             if observatør <= 0:
                 raise _KanIkkeSende('AO3 ga ikke en gyldig observatør-ID.')

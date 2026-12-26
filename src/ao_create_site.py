@@ -217,6 +217,7 @@ def create_ao_site(name, lat, lon, accuracy, login_token, auth_cookie):
         logger.error(f'[AO-CREATE] Feil: {e}')
         return {
             'success': False,
-            'message': f'Feil ved opprettelse: {e}',
+            'message': ('Artsobservasjoner svarer ikke akkurat nå. Prøv igjen senere.'
+                        if isinstance(e, httpx.RequestError) else f'Feil ved opprettelse: {e}'),
             'refreshedAuthCookie': refreshed_auth,
         }

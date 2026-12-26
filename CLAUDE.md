@@ -111,8 +111,10 @@ The `Handler` class routes requests:
   versjonene i `appversjon` (`tools/app-versjoner.sh`). **API-et er en kontrakt for appversjoner
   som ligger ute:** les `ios-kontrakt.md` før du endrer eller fjerner noe, og hold
   `tests/test_ios_kontrakt.py` grønn uten å rette testen
-- `/api/ao-status` (GET) → `{nede, status}` for det gule «AO er nede»-banneret (`src/ao_status.py`,
+- `/api/ao-status` (GET) → `{nede, status, varig, borte}` for det gule «AO er nede»-banneret (`src/ao_status.py`,
   `public/js/ao-status.js`). Mellomlagret for hele serveren: 60 s oppe, 15 s nede. Se `docs/ao-nede-banner.md`
+  - Ved `varig` går e-postinnloggede over til AO 3 av seg selv (`erAo3Modus()`), aldri for funn som er
+    uavklart fra før. Se `docs/ao2-ao3-modus.md`
 - `/api/stedsnavn?lat=X&lon=Y` → navneforslag til ny lokalitet fra Kartverkets stedsnavn (v1.72.1),
   vist som knapper under navnefeltet i ➕-dialogen og ved nål på kartet (`public/js/stedsnavn.js`).
   Fyller aldri feltet uten trykk. Administrative navn, gatenavn og tunneler filtreres bort.

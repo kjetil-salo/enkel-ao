@@ -168,7 +168,6 @@ test('bekreftet AO3-innlogging lar brukeren publisere uten å åpne importen', a
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Publiser til AO' }).click();
-  await page.getByRole('button', { name: 'Publiser via AO3' }).click();
   await expect(page.locator('#ao-direct-status')).toContainText('1 observasjon sendt til AO3');
   expect(page.context().pages()).toHaveLength(1);
 });
@@ -217,5 +216,5 @@ test('profilsiden ber aliasbrukeren bruke e-post når AO2 er nede', async ({ pag
   await page.locator('#ao-username').fill('testalias');
   await page.locator('#ao-password').fill('testpass');
   await page.locator('#test-ao-login').click();
-  await expect(page.locator('#ao-login-status')).toContainText('Bruk e-postadressen til den samme');
+  await expect(page.locator('#ao-login-status')).toContainText('logg inn med e-postadressen din');
 });

@@ -12,9 +12,10 @@ vi.stubGlobal('localStorage', {
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
 
-const { hentAoModus, erAo3Modus, settAoModus, ao3Mangler, AO_MODUS_NOKKEL, SESJONSNOKLER } =
+const { hentAoModus, erAo3Modus, erValgtAo3, settAo2Nede, ao2ErNede, settAoModus, ao3Mangler, AO_MODUS_NOKKEL, SESJONSNOKLER } =
   await import('../../public/js/ao-modus.js');
-const { loggInnMedLagretLegitimasjon, ensureAoTokens, createAoSite } = await import('../../public/js/api.js');
+const { sjekkAoStatus, bannernokkel } = await import('../../public/js/ao-status.js');
+const { loggInnMedLagretLegitimasjon, ensureAoTokens, createAoSite, getCachedPrivateSites, searchSpecies } = await import('../../public/js/api.js');
 
 beforeEach(() => {
   Object.keys(store).forEach((k) => delete store[k]);
@@ -44,6 +45,7 @@ describe('modusvalget', () => {
   });
 
   it('forklarer hva som mangler og hvordan man får det tilbake', () => {
+    settAoModus('ao3');
     expect(ao3Mangler('Prosjekter')).toBe('Prosjekter er ikke tilgjengelig med AO 3 ennå. Bytt til AO 2 under Profil for å bruke det.');
   });
 });
@@ -76,5 +78,89 @@ describe('AO3-modus spør aldri AO 2', () => {
     expect(svar.success).toBe(false);
     expect(svar.message).toContain('AO 3');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('automatisk overgang når AO 2 er nede', () => {
+  const epost = () => { store.ao_username = 'test@example.org'; store.ao_password = 'hemmelig'; };
+  const alias = () => { store.ao_username = 'testalias'; store.ao_password = 'hemmelig'; };
+  const status = (svar) => fetchMock.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(svar) });
+
+  it('gjelder bare e-postinnlogging, og endrer ikke brukerens valg', () => {
+    settAo2Nede(true);
+    epost();
+    expect(erAo3Modus()).toBe(true);
+    expect(erValgtAo3()).toBe(false);
+    expect(ao3Mangler('Prosjekter')).not.toContain('Bytt til AO 2');
+    alias();
+    expect(erAo3Modus()).toBe(false);
+  });
+
+  it('går tilbake når AO 2 svarer, og når statusen er gammel', () => {
+    epost();
+    settAo2Nede(true);
+    settAo2Nede(false);
+    expect(erAo3Modus()).toBe(false);
+    store.ao2Nede_v1 = String(Date.now() - 31 * 60 * 1000);
+    expect(ao2ErNede()).toBe(false);
+  });
+
+  it('beholder tokens og passord gjennom overgangen', async () => {
+    epost();
+    store.ao_tokens = JSON.stringify({ loginToken: 'x', authCookie: 'y' });
+    settAo2Nede(true);
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({ sites: [], via: 'ao3' }) });
+    expect(await ensureAoTokens()).toBe(false);
+    settAo2Nede(false);
+    expect(JSON.parse(store.ao_tokens)).toEqual({ loginToken: 'x', authCookie: 'y' });
+    expect(store.ao_password).toBe('hemmelig');
+  });
+
+  it('ett tregt svar flytter ingen, men en varig feil gjør det', async () => {
+    epost();
+    status({ nede: true, varig: false });
+    await sjekkAoStatus();
+    expect(erAo3Modus()).toBe(false);
+    status({ nede: true, varig: true });
+    await sjekkAoStatus();
+    expect(erAo3Modus()).toBe(true);
+    status({ nede: true, varig: false });
+    await sjekkAoStatus();
+    expect(erAo3Modus()).toBe(true);
+    status({ nede: false });
+    await sjekkAoStatus();
+    expect(erAo3Modus()).toBe(false);
+  });
+
+  it('banneret sier det som gjelder innloggingen', () => {
+    expect(bannernokkel(true, true, true)).toBe('ao_nede.tekst');
+    epost();
+    expect(bannernokkel(true, true, true)).toBe('ao_nede.via_ao3');
+    expect(bannernokkel(true, false, true)).toBe('ao_nede.tekst');
+    expect(bannernokkel(false, false, true)).toBe(null);
+    alias();
+    expect(bannernokkel(true, true, true)).toBe('ao_nede.trenger_epost');
+    expect(bannernokkel(false, false, true)).toBe('ao_epost.tips');
+    expect(bannernokkel(false, false, false)).toBe(null);
+    store.aoEpostTipsLukket_v1 = String(Date.now());
+    expect(bannernokkel(false, false, true)).toBe(null);
+    epost();
+    settAoModus('ao3');
+    expect(bannernokkel(true, true, true)).toBe(null);
+  });
+
+  it('beholder egne lokaliteter selv om lista er over et døgn gammel', () => {
+    alias();
+    store.ao_private_sites = JSON.stringify({ ts: Date.now() - 48 * 3600 * 1000, sites: [{ id: 7, name: 'Hjemme' }] });
+    expect(getCachedPrivateSites()).toEqual([]);
+    settAo2Nede(true);
+    expect(getCachedPrivateSites()).toHaveLength(1);
+  });
+
+  it('husker ikke et tomt artssøk', async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
+    await searchSpecies('kjøttmeis');
+    await searchSpecies('kjøttmeis');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

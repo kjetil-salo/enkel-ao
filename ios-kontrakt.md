@@ -83,4 +83,6 @@ Tar i bruk arbeidsliste-overføringen, som `/api/v1/arbeidsliste-overforing` med
 | `POST …/slett`, `POST …/logg-ut` | status, `error` |
 | `POST /api/ao-my-sightings` med `{mode: 'ao3', username, password, days}` | som før, pluss `degradert` og `utenDetaljer` (`tests/test_ao3_sightings.py`) |
 
+Nye, valgfrie felt som ingen utgitt versjon er avhengig av (`docs/ao2-ao3-modus.md`): `varig` og `borte` i `GET /api/ao-status`, `feilet` i `POST /api/ao-my-sightings`, `arbeidslisteEier` inn og koden `ao3_feil_eier` ut i `POST /api/ao3-import`, og `mode: 'ao3'` inn i overføringens `/innlogging`.
+
 Preflight må tillate `Authorization`, `Content-Type`, `X-Arbeidsliste-Kopi` og `X-App`. Låst av `test_iphone_appen_slipper_inn_fra_sin_faste_opprinnelse`.

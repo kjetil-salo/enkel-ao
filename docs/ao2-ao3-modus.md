@@ -1,4 +1,4 @@
-# AO 2 eller AO 3: brukervalgt modus
+# AO 2 eller AO 3
 
 Fra v1.78.0 velger brukeren selv hvilken Artsobservasjoner appen skal bruke, under
 **Profil → AO-innlogging**. AO 2 er standard og merket «anbefalt». Valget gjelder hele
@@ -20,9 +20,38 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
   forlater.
 - **AO3-modus krever e-post.** AO 3 godtar ikke brukeralias ved innlogging. Sjekkes både i
   klienten og på serveren (`ao3_requires_email`).
+- `erValgtAo3()` er brukerens valg. `erAo3Modus()` er også sann når appen har gått over av seg
+  selv (under). Radioknapper, kontomerke og det som slettes ved bytte, følger valget.
 - Kontomerket i toppraden viser «KS · AO3» i AO3-modus, så avviket synes uten å åpne Profil.
 
+## Automatisk overgang når AO 2 er borte
+
+Brukeren skal ikke måtte forstå forskjellen. Ingen dato er kjent, så appen går bare etter hva som
+faktisk svarer.
+
+1. `GET /api/ao-status` sier `varig: true` når AO 2 har vært nede i to sjekker på rad, 10 sekunder
+   til 10 minutter fra hverandre. Ett tregt svar flytter ingen. `borte: true` betyr 404/410,
+   omdirigering til et annet nettsted, eller AO 3 på den gamle adressen.
+2. `ao-status.js` lagrer det i `ao2Nede_v1` (gyldig i 30 minutter). `erAo3Modus()` er da sann for
+   dem som er logget inn med **e-post**. Passord, tokens og innstillinger røres ikke, så veien
+   tilbake er like stille når AO 2 svarer igjen.
+3. Serveren bruker `kjent_nede()` for å slippe tidsavbrudd mot AO 2 når svaret er kjent.
+
+| Innlogging | Beskjed øverst i appen |
+|---|---|
+| E-post | Appen bruker den nye Artsobservasjoner nå. Alt som virker, virker som før |
+| Bare brukernavn, AO 2 nede | Funnene ligger trygt. Legg inn e-posten, eller vent |
+| Bare brukernavn, AO 2 oppe | Oppfordring om e-post på forsiden. Lukkes den, kommer den igjen etter 14 dager |
+
+**Sending.** Stopper AO2-innloggingen før importen er startet, har AO 2 aldri fått funnene, og en
+e-postbruker sendes rett til AO 3 uten ekstra knapp. I alle andre tilfeller velger brukeren selv:
+når importen var startet, eller når ett av funnene er uavklart fra før (`ao_uavklarte_funn_v1`).
+Et uavklart funn kan ligge i det andre systemet, så automatikk der ville gitt dubletter.
+
 ## Hva skjer i AO3-modus
+
+Gjelder både valgt og automatisk AO3-modus. Uten e-postinnlogging er bare det som er merket «åpent»
+tilgjengelig når AO 2 er borte.
 
 | Funksjon | AO3-modus |
 |---|---|
@@ -30,7 +59,8 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
 | Sende funn | Rett til `/api/ao3-import` (`src/ao3_import.py`), uten AO2-innlogging først |
 | Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører, bilde, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
 | Egne private lokaliteter | Hentes fra AO 3 (`/api/ao-private-sites` POST) |
-| Kart og lokalitetssøk | Som før. Offentlige lokaliteter kommer fra AO3s `ByBoundingBox` og lokal database |
+| Artssøk | Åpent. Fugl søkes lokalt i appen. Serversøket (også pattedyr) går til AO3s `TaxonName/Search` når AO 2 feiler |
+| Kart og lokalitetssøk | Åpent. Offentlige lokaliteter kommer fra AO3s `ByBoundingBox` og lokal database. Med bare brukernavn beholdes egne lokaliteter fra siste henting |
 | Pattedyr | Sendes via AO 3, som for e-postkontoer fra før |
 | Opprette lokalitet | Ikke tilgjengelig |
 | Sjeldenhetsvarsel, køteller | Vises ikke (krever AO2-tokens) |
@@ -39,13 +69,37 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
 | Prosjekter | Melding i prosjektvelgeren |
 | Arts-tall og meldinger | Melding på `/artsobservasjoner.html`. Lista over egne lokaliteter virker |
 | Meldingsvakt (push) | Skjult på `/varsler.html` |
-| Overføring av arbeidslista | Avvist. Eierbeviset leses fra AO2s profilside. En innhentet liste kan heller ikke sendes i AO3-modus (409 `ao3_arbeidsliste` på serveren) |
+| Overføring av arbeidslista | Virker. Eieren bekreftes hos AO 3 (under). En innhentet liste sendes med `arbeidslisteEier`, og serveren stopper med `ao3_feil_eier` før noe er opprettet hvis kontoen er en annen |
 | Medobservatørsøk | Gir ingen treff (krever AO2-tokens). Fritekst virker, men funnet går da til manuell import |
 
 Den sentrale sperren er i `public/js/api.js`: `loggInnMedLagretLegitimasjon()` svarer
 `false` uten nettverkskall, og `ensureAoTokens()` henter bare egne lokaliteter via AO 3 og
 svarer `false`. Funksjonene som krever AO2-tokens, blir dermed stille i stedet for å logge
 inn på AO 2 i bakgrunnen.
+
+## Samme konto i AO 2 og AO 3
+
+Arbeidslista er låst til `ao:<EditUser.User.Id>` fra AO2s profilside. AO3s `user_id` er det samme
+tallet. Målt 25.12.2026, bare lesende: testkontoen, og ID-en til én annen konto. `user_account_id`
+og prefikset i `logintoken` er andre tall. `hent_ao3_konto()` krever i tillegg at
+`GET /core/Users/Account/{user_account_id}` oppgir samme `userId`.
+
+## Mangler AO3-vei
+
+Skriveveiene under er lest ut av AO3s egen nettside, men **ikke prøvd**. De skal måles med
+testkontoen, etter reglene i `CLAUDE.md`, før noe bygges.
+
+| Funksjon | Mulig vei | Status |
+|---|---|---|
+| Medobservatører | `observerIds` i utkastet, `GET Users/Search` | Søket svarte 200, men ga ingen treff på testaliaset |
+| Bilder | `MediaFiles/UploadImages` | Ikke prøvd |
+| Prosjekt | `GET Projects?onlyUserProjects=true` | Lista svarer. Feltet i utkastet er ikke prøvd |
+| Opprette lokalitet | `newSiteInfo` i `POST Sightings` | Ikke prøvd |
+| Endre, slette | `PUT` og `DELETE Sightings/{id}` | Endring ikke prøvd. Sletting prøvd på eget utkast |
+| Sjeldenhetsvarsel | `ValidationRules/*` | Ikke prøvd |
+| Uleste meldinger | `GET Inbox/UnreadCount` | Lest, 200. Ikke bygget |
+| Køteller | `GET Sightings/ByUser/Unpublished` | Lest, 200. Ikke bygget |
+| Arts-tall | `TopList/*` | 404 uten parametre |
 
 ## «Tidligere sendt» fra AO 3
 
@@ -70,10 +124,12 @@ Verifisert mot ekte AO 3 med testkontoen 25.12.2026, bare lesende kall:
 
 Er AO2-modus valgt, men innloggingen gikk via AO3-reserven (e-post, ingen AO2-tokens), hentes
 lista også fra AO 3, med oppfordring om å logge inn på nytt for å få redigeringen tilbake.
+Det samme skjer når AO 2 svarer med `feilet` eller `needsLogin` på selve lista. `feilet` betyr
+«vet ikke». Før så en AO2-feil ut som «ingen funn».
 
 ## AO2-modus
 
-Uendret, inkludert AO3-reserven når AO 2 er nede (`docs/ao3-reserve.md`).
+Alt går til AO 2 så lenge den svarer. Se `docs/ao3-reserve.md` for sendinger som stopper underveis.
 
 ## Kjent begrensning
 
@@ -85,6 +141,9 @@ byttet om man ikke vil ha varslene.
 
 - `tests/test_ao_import.py::test_ao_login_ao3_modus_spor_aldri_ao2`: AO 2 kalles aldri,
   alias og innhentet arbeidsliste avvises.
+- `tests/test_ao2_borte.py`, `tests/test_ao_status.py` og
+  `tests/e2e_playwright/tests/ao2-borte.spec.ts`: AO 2 helt borte, uten kall til AO.
+- `tests/unit/send-innhentet-ao3.test.js`: eieren følger med, og feil konto lar lista stå urørt.
 - `tests/test_ao3_sightings.py` og «AO 3» i `tests/e2e_playwright/tests/sendt.spec.ts`: «Tidligere sendt».
 - `tests/unit/ao-modus.test.js`: standardverdi, lagring, og at api.js ikke spør AO 2.
 - `tests/unit/direct-send-stream.test.js`: sending i AO3-modus går rett til `/api/ao3-import`.

@@ -23,7 +23,9 @@ brukernavn nevnes AO3-reserven (`ao3-reserve.md`).
 ## Hvordan
 
 - **`GET /api/ao-status`** → `{nede, status, sjekket}` (`src/ao_status.py`). Én GET mot
-  AOs forside (`AO_URL`). Nede = 5xx eller ingen forbindelse; 4xx regnes som oppe.
+  AOs forside (`AO_URL`). Nede = 5xx, ingen forbindelse eller `borte`
+  (404/410, annet nettsted, eller AO 3 på adressen). Andre 4xx regnes som oppe. Svaret har også
+  `varig` og `borte`, og teksten avhenger av innloggingen, se `ao2-ao3-modus.md`.
 - **Mellomlagret for hele serveren:** 60 s når AO er oppe, 15 s når den er nede. AO får
   dermed høyst ett kall i minuttet fra oss når alt er normalt, uansett antall brukere.
 - **`public/js/ao-status.js`** spør hvert 2. minutt, hvert 20. sekund mens AO er nede,

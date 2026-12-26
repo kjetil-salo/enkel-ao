@@ -56,7 +56,8 @@ logging.getLogger('httpx').setLevel(logging.WARNING)
 logging.getLogger('httpcore').setLevel(logging.WARNING)
 logger = logging.getLogger('fugleobs')
 
-from src.api_handlers import handle_species_search, handle_reverse_geocoding, handle_stedsnavn_naer, handle_ao_sites_search, login_to_ao, mask_token
+from src.api_handlers import handle_species_search, handle_reverse_geocoding, handle_stedsnavn_naer, handle_ao_sites_search, login_to_ao, mask_token, Ao2InnloggingBorte
+from src.ao_status import kjent_nede
 from src.html_templates import (generate_stats_page, generate_error_page,
                                 generate_feedback_admin_page, generate_share_page,
                                 generate_share_missing_page)
@@ -78,7 +79,7 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  upload_photo_to_published_sighting, fetch_new_notifications,
                                  fetch_ao_inbox_preview, fetch_ao_conversation_latest_message,
                                  fetch_ao_notifications_preview)
-from src.ao3_import import logg_inn_pa_ao3, send_via_ao3
+from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3
 from src.ao3_sightings import fetch_my_sightings_ao3
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
@@ -1549,7 +1550,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json(result, status=200)
         except Exception as e:
             logger.error(f'[AO-FUNN] Kunne ikke hente egne funn: {e}')
-            self._send_json({'sightings': [], 'total': 0, 'truncated': False}, status=200)
+            self._send_json({'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}, status=200)
 
     def _egne_funn_via_ao3(self, data):
         """AO 3 har ingen tokens hos klienten, så e-post og passord følger kallet. Lagres aldri."""
@@ -1664,7 +1665,9 @@ class Handler(SimpleHTTPRequestHandler):
                             status=200)
         except Exception as e:
             logger.error(f'[AO-EDIT] Kunne ikke hente funnets detaljer: {e}')
-            self._send_json({'ok': False, 'error': str(e)}, status=200)
+            borte = isinstance(e, httpx.RequestError)
+            self._send_json({'ok': False, 'error': 'Artsobservasjoner svarer ikke akkurat nå. Prøv igjen senere.'
+                             if borte else str(e)}, status=200)
 
     def _handle_ao_sighting_save_post(self):
         """
@@ -1863,7 +1866,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json({'success': False, 'code': 'ao3_unconfirmed'}, status=409)
             return
         try:
-            resultat = send_via_ao3(epost, passord, observasjoner)
+            valg = {'eier': data['arbeidslisteEier']} if data.get('arbeidslisteEier') is not None else {}
+            resultat = send_via_ao3(epost, passord, observasjoner, **valg)
         finally:
             with _ao3_sending_laas:
                 _aktive_ao3_sendinger.remove(konto)
@@ -2116,11 +2120,16 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(brukernavn, str) or not isinstance(passord, str) or not brukernavn.strip() or not passord:
             self._send_json({'error': 'Brukernavn og passord er påkrevd.'}, status=400)
             return
-        try:
-            resultat = login_to_ao(brukernavn.strip(), passord, bind_token=False, diskret=True)
-            konto = hent_ao_konto(resultat['authCookie'])
-        except Exception:
-            konto = None
+        brukernavn, konto = brukernavn.strip(), None
+        # `mode` er nytt. Uten feltet spørres AO 2 først, som før.
+        if data.get('mode') != 'ao3' and not kjent_nede():
+            try:
+                resultat = login_to_ao(brukernavn, passord, bind_token=False, diskret=True)
+                konto = hent_ao_konto(resultat['authCookie'])
+            except Exception:
+                pass
+        if konto is None and '@' in brukernavn:
+            konto = hent_ao3_konto(brukernavn, passord)
         if konto is None:
             self._send_json({'error': 'Kunne ikke bekrefte AO-kontoen. Sjekk innloggingen og prøv igjen.'})
             return
@@ -2180,6 +2189,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json(resultat)
             return
         try:
+            if kjent_nede():
+                raise Ao2InnloggingBorte('Artsobservasjoner svarer ikke akkurat nå.')
             if kopi_eier is None:
                 logger.info(f'[AO-LOGIN] Innloggingsforsøk (reason={reason})')
                 result = login_to_ao(username, password)
@@ -2193,6 +2204,8 @@ class Handler(SimpleHTTPRequestHandler):
                     if e.response.status_code in AO2_DRIFTSFEIL:
                         raise
                     konto = None
+                except Ao2InnloggingBorte:
+                    raise
                 except Exception:
                     konto = None
                 if konto is None:
@@ -2211,7 +2224,8 @@ class Handler(SimpleHTTPRequestHandler):
 
         except (httpx.HTTPError, ValueError) as e:
             ao2_status = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
-            driftsfeil = ao2_status in AO2_DRIFTSFEIL or isinstance(e, httpx.RequestError)
+            driftsfeil = (ao2_status in AO2_DRIFTSFEIL
+                          or isinstance(e, (httpx.RequestError, Ao2InnloggingBorte)))
             if data.get('allowAo3') is True and kopi_eier is None and '@' in username:
                 resultat = logg_inn_pa_ao3(username, password, med_lokaliteter=data.get('includePrivateSites') is True)
                 if resultat is not None:

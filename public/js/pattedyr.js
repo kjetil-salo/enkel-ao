@@ -12,7 +12,7 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js?v=v1.81.0';
+} from './api.js?v=v1.82.0';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
 import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md
@@ -94,8 +94,8 @@ export function lagFunn(v) {
 /** Melding når AO2-innloggingen mangler. E-postkontoer (AO3) får en egen forklaring. */
 export function ao2Mangler(brukernavn, handling) {
   if (String(brukernavn || '').includes('@')) {
-    return `Innlogging med e-post (AO3) støttes ikke for pattedyr ennå, så du kan ikke ${handling}. `
-      + 'Logg inn med brukernavnet ditt på Artsobservasjoner på profilsiden i stedet.';
+    return `Du er logget inn med e-post (AO3), og derfra kan du ikke ${handling} i appen ennå. `
+      + 'Gjør det på Artsobservasjoner, eller prøv igjen senere hvis Artsobservasjoner er nede.';
   }
   return 'Fikk ikke logget inn på Artsobservasjoner. Logg inn på nytt på profilsiden.';
 }

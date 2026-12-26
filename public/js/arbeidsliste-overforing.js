@@ -1,8 +1,8 @@
-import { t, getLocale } from './i18n.js?v=v1.81.0';
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.81.0';
+import { t, getLocale } from './i18n.js?v=v1.82.0';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.0';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
-import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName, activityDisplayName, alderKjonnDisplayName } from './storage.js?v=v1.81.0';
+import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName, activityDisplayName, alderKjonnDisplayName } from './storage.js?v=v1.82.0';
 import {
   aktivInnhentetListe, apneInnhentetListe, lagreInnhentetKopi,
   lesInnhentetListe, lukkInnhentetListe,
@@ -241,12 +241,10 @@ export function initArbeidslisteOverforing({ synligeFunn, listeEndret, varsle, s
     visDialog(true);
   });
   loggInn.addEventListener('click', () => brukNett(t('overforing.bekrefter_konto'), async (signal) => {
-    // Eierbeviset leses fra AO 2s profilside (src/arbeidsliste_auth.py).
-    if (erAo3Modus()) throw new Error(ao3Mangler(t('ao_modus.f.overforing')));
     const konto = kontoKontekst();
     const password = localStorage.getItem('ao_password');
     if (!konto.brukernavn || !password) throw new Error(t('overforing.innlogging_mangler'));
-    const body = JSON.stringify({ username: konto.brukernavn, password });
+    const body = JSON.stringify({ username: konto.brukernavn, password, ...(erAo3Modus() && { mode: 'ao3' }) });
     const data = await api('/innlogging', signal, { medSesjon: false, body });
     if (!data.sesjon || !lagreOverforingssesjon(data.sesjon, konto)) return;
     sesjon = lesOverforingssesjon();

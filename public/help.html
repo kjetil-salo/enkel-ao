@@ -709,7 +709,7 @@
             <h3>Direkte publisering (enklest)</h3>
             <p>Logg inn med AO-brukeren din under 👤 Profil, så publiserer du hele lista med én knapp, bilder inkludert. Det du har sendt, får et «✓ sendt»-merke, så du ikke sender det samme to ganger.</p>
             <div class="tip">
-              <strong>Når Artsobservasjoner er nede</strong>, viser appen et gult banner. Logger du inn med <strong>e-postadressen</strong> din (ikke alias), kan appen tilby å publisere via AO3 – den nye utgaven av Artsobservasjoner – i stedet.
+              <strong>Når Artsobservasjoner er nede</strong>, viser appen et gult banner. Logger du inn med <strong>e-postadressen</strong> din (ikke alias), går appen over til AO3 – den nye utgaven av Artsobservasjoner – av seg selv til den gamle er oppe igjen. Kontoen og passordet er de samme.
             </div>
 
             <h3>Manuell CSV-import</h3>
@@ -1535,7 +1535,7 @@
     </script>
     <script type="module">
       import { VERSION } from './js/version.js';
-      import { getLanguage } from './js/i18n.js?v=v1.81.0';
+      import { getLanguage } from './js/i18n.js?v=v1.82.0';
       document.getElementById('version').textContent = VERSION;
       if (getLanguage() === 'en') {
         const english = document.getElementById('help-card-en');
