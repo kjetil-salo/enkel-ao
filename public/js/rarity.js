@@ -17,7 +17,8 @@
  * feilmelding brukeren merker mens skjemaet fylles ut.
  */
 
-import { aoMerknad } from './ao-merknad.js?v=v1.82.2';
+import { aoMerknad } from './ao-merknad.js?v=v1.82.3';
+import { aoInnlogging, erAo3Modus } from './ao-modus.js?v=v1.82.3';
 import { getVisitTimeSpan, visitExists } from './visits.js';
 import { getNetworkMode, isOfflineMode as isAppOfflineMode } from './offline-db.js';
 import { oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon } from './api.js';
@@ -169,6 +170,20 @@ function getAoHeaders() {
   return headers;
 }
 
+/** AO 2 leser tokens fra headere. AO 3 trenger e-post og passord, så det går i en POST. */
+function sporAoRarity(taxonId, siteId, date) {
+  if (erAo3Modus()) {
+    return fetch('/api/ao-rarity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...aoInnlogging(), taxonId, siteId, date }),
+    });
+  }
+  const url = `/api/ao-rarity?taxonId=${encodeURIComponent(taxonId)}`
+    + `&siteId=${encodeURIComponent(siteId)}&date=${encodeURIComponent(date)}`;
+  return fetch(url, { headers: getAoHeaders() });
+}
+
 function toDateOnly(dateOrIso) {
   const d = typeof dateOrIso === 'string' ? new Date(dateOrIso) : dateOrIso;
   if (isNaN(d.getTime())) return null;
@@ -269,8 +284,8 @@ export function checkRarity(state, dom) {
   }
 
   debounceTimer = setTimeout(() => {
-    const headers = getAoHeaders();
-    if (!headers['X-AO-Login-Token']) return; // uinnlogget = stille no-op
+    // uinnlogget = stille no-op
+    if (erAo3Modus() ? !aoInnlogging() : !getAoHeaders()['X-AO-Login-Token']) return;
     if (isOfflineMode()) return;
 
     // Kjør nettverkskallet sekvensielt (én om gangen)
@@ -278,9 +293,7 @@ export function checkRarity(state, dom) {
       if (seq !== requestSeq || isOfflineMode()) return; // art, sted eller nettverksmodus kan ha endret seg
 
       try {
-        const url = `/api/ao-rarity?taxonId=${encodeURIComponent(taxonId)}`
-          + `&siteId=${encodeURIComponent(siteId)}&date=${encodeURIComponent(dateStr)}`;
-        let resp = await fetch(url, { headers });
+        let resp = await sporAoRarity(taxonId, siteId, dateStr);
         if (!resp.ok) return;
 
         let data = await resp.json();
@@ -294,7 +307,7 @@ export function checkRarity(state, dom) {
         if (data.needsLogin) {
           if (!await loggInnMedLagretLegitimasjon('token-avvist')) return;
           if (seq !== requestSeq || isOfflineMode()) return;
-          resp = await fetch(url, { headers: getAoHeaders() });
+          resp = await sporAoRarity(taxonId, siteId, dateStr);
           if (!resp.ok) return;
           data = await resp.json();
           if (!data || typeof data !== 'object' || data.needsLogin) return;

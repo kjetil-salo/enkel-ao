@@ -285,9 +285,6 @@ def _prepare(funn, artsgruppe=8):
     # Felter som krever egen flyt eller som ikke er verifisert i AO3, går til manuell import.
     if any(funn.get(k) for k in ('secondhand', 'interesting', 'notSpontaneous', 'hideUntil')):
         raise _KanIkkeSende('Bruk AO3-importen for å kontrollere alle feltene i lista.')
-    if funn.get('project'):
-        # AO3-veien knytter ikke prosjekt. Uten denne sperren ble prosjektet borte i stillhet.
-        raise _KanIkkeSende('Bruk AO3-importen for funn som skal knyttes til et prosjekt.')
     if funn.get('comment') and funn.get('privateComment'):
         raise _KanIkkeSende('Bruk AO3-importen for å ta med både offentlig og privat merknad.')
     art = funn['species']
@@ -330,6 +327,9 @@ def _prepare(funn, artsgruppe=8):
     ):
         if verdi := (funn.get(appfelt) or '').strip().casefold():
             felter[ao3felt] = verdier[verdi]
+    if funn.get('project'):
+        # Samme prosjekt-ID som i AO 2. Knytningen kontrolleres på utkastet før publisering.
+        felter['projectIds'] = [int(funn['project']['id'])]
     for merknad in ('comment', 'privateComment'):
         if funn.get(merknad):
             felter[merknad] = funn[merknad]
@@ -374,6 +374,7 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
                         or detalj['taxon']['id'] != funn['taxonId']
                         or detalj['quantity'] != funn['quantity']
                         or {o['id'] for o in detalj['observers']} != set(observatorer)
+                        or not set(funn.get('projectIds', [])) <= {p['id'] for p in detalj.get('projects') or []}
                         or not detalj['sightingStateType'] or detalj['sightingStateType'] == 'Published'):
                     raise _KanIkkeSende('AO3-utkastet kunne ikke verifiseres.')
                 ider.append(funn_id)

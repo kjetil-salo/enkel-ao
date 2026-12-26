@@ -5,6 +5,8 @@ describe('aoMerknad', () => {
   it.each([
     ['Forekomst: Meget sjelden (11-100) i Hordaland', 'Status: Very rare (11-100) in Hordaland'],
     ['Forekomst: Ekstremt sjelden (1-10) i Møre og Romsdal', 'Status: Extremely rare (1-10) in Møre og Romsdal'],
+    ['Arten er ekstremt sjelden (1-10) i Hordaland', 'Status: Extremely rare (1-10) in Hordaland'],
+    ['Arten er ikke funnet i Hordaland', 'Status: Not recorded in Hordaland'],
     ['Forekomst: Ikke funnet i Hordaland', 'Status: Not recorded in Hordaland'],
     ['Forekomst: Uregelmessig i Hordaland', 'Status: Irregular in Hordaland'],
     ['Forekomst: Sparsom(t) i Hordaland mellom 05. okt - 15. apr', 'Status: Scarce in Hordaland between 5 Oct and 15 Apr'],

@@ -72,11 +72,16 @@ describe('AO3-modus spør aldri AO 2', () => {
     expect(JSON.parse(store.ao_private_sites).sites[0]).toMatchObject({ id: 7, fraAo3: true });
   });
 
-  it('oppretter ikke lokaliteter via AO 2', async () => {
+  it('oppretter lokaliteter via AO 3, og bare med e-post', async () => {
     store.ao_tokens = JSON.stringify({ loginToken: 'x', authCookie: 'y' });
-    const svar = await createAoSite('Ny', 60, 5, 50);
-    expect(svar.success).toBe(false);
-    expect(svar.message).toContain('AO 3');
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({ success: false, message: 'nei' }) });
+    await createAoSite('Ny', 60, 5, 50);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      name: 'Ny', lat: 60, lon: 5, accuracy: 50, mode: 'ao3', username: 'test@example.org', password: 'hemmelig',
+    });
+    fetchMock.mockClear();
+    store.ao_username = 'testalias';
+    expect(await createAoSite('Ny', 60, 5, 50)).toMatchObject({ success: false });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

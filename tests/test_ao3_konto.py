@@ -45,6 +45,7 @@ def ao3(monkeypatch):
         return httpx.Response(200, json={'totalCount': len(treff), 'result': treff[:int(q['PageSize'])]})
 
     klient = httpx.Client
+    monkeypatch.setattr(ao3_konto, '_okter', {})
     monkeypatch.setattr(ao3_konto.httpx, 'Client', lambda **kw: klient(transport=httpx.MockTransport(svar), **kw))
     monkeypatch.setattr(ao3_konto, '_logg_inn', lambda *_: {'user_id': '17', 'user_account_id': '4'})
     return kall

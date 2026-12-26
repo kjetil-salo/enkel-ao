@@ -123,7 +123,7 @@ def test_private_ao3_lokaliteter_hentes_paginert_fra_innlogget_konto():
         ]
 
 
-def _mock_ao3(monkeypatch, bildesvar=200, krav=(), konto=None):
+def _mock_ao3(monkeypatch, prosjekter=None, bildesvar=200, krav=(), konto=None):
     """AO3 med innlogging, aliasoppslag og bilder. Gir (rekkefølge av skrivekall, opprettede utkast)."""
     kall, utkast = [], {}
     brukere = {'vegard': 17, 'ola': 71, 'kari': 72}
@@ -155,6 +155,7 @@ def _mock_ao3(monkeypatch, bildesvar=200, krav=(), konto=None):
         return httpx.Response(200, json={
             'id': int(url.rsplit('/', 1)[-1]), 'site': {'id': u['siteId']}, 'taxon': {'id': u['taxonId']},
             'quantity': u['quantity'], 'observers': [{'id': i} for i in (konto or u['observerIds'])],
+            'projects': [{'id': i} for i in (u.get('projectIds', []) if prosjekter is None else prosjekter)],
             'sightingStateType': 'Published' if u['publisert'] else 'Submitted'})
 
     klient = httpx.Client
@@ -217,3 +218,17 @@ def test_bilde_som_feiler_stopper_ikke_funnet(monkeypatch):
 def test_bildeliste_faar_plass_i_ao3_sendingen():
     import server
     assert server._max_body_bytes('/api/ao3-import') == server._max_body_bytes('/api/ao-import')
+
+
+def test_prosjekt_folger_funnet(monkeypatch):
+    _, utkast = _mock_ao3(monkeypatch)
+    liste = [_funn(project={'id': '4045', 'name': 'Test'}), _funn()]
+    assert ao3_import.send_via_ao3('a@example.org', 'x', liste)['success']
+    assert utkast[101]['projectIds'] == [4045] and 'projectIds' not in utkast[102]
+
+
+def test_prosjekt_som_ikke_ble_knyttet_stopper_publisering(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, prosjekter=[])
+    svar = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(project={'id': '4045', 'name': 'Test'})])
+    assert svar['code'] == 'ao3_unconfirmed'
+    assert [k[0] for k in kall] == ['opprett']

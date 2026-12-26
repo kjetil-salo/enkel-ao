@@ -9,7 +9,7 @@
  * src/push_varsel.py og docs/push-varsler.md.
  */
 
-import { t } from './i18n.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
 
 /**
  * VAPID-nøkkelen kommer som base64url. `pushManager.subscribe` vil ha bytes.

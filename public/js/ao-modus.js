@@ -7,7 +7,7 @@
  * innloggingsoppfordring som ikke kan lykkes. Ren modul uten DOM.
  */
 
-import { t } from './i18n.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
 
 export const AO_MODUS_NOKKEL = 'aoModus_v1';
 
@@ -60,6 +60,24 @@ export function harEpostinnlogging() {
 /** Skal appen bruke AO 3 nå? Valgt av brukeren, eller fordi AO 2 er nede. */
 export function erAo3Modus() {
   return erValgtAo3() || (ao2ErNede() && harEpostinnlogging());
+}
+
+/**
+ * Det et kall for brukerens egen konto må ha med, eller null uten innlogging. AO 2 bruker
+ * tokens. AO 3 har ingen hos klienten, så e-post og passord følger kallet.
+ */
+export function aoInnlogging() {
+  if (erAo3Modus()) {
+    return harEpostinnlogging()
+      ? { mode: 'ao3', username: localStorage.getItem('ao_username'), password: localStorage.getItem('ao_password') }
+      : null;
+  }
+  try {
+    const { loginToken, authCookie } = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+    return loginToken && authCookie ? { loginToken, authCookie } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

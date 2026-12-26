@@ -1,8 +1,8 @@
-import { t, getLocale } from './i18n.js?v=v1.82.2';
-import { erAo3Modus } from './ao-modus.js?v=v1.82.2';
+import { t, getLocale } from './i18n.js?v=v1.82.3';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.3';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
-import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName, activityDisplayName, alderKjonnDisplayName } from './storage.js?v=v1.82.2';
+import { lesArbeidslisteForOverforing, lesPrivatArbeidsliste, speciesDisplayName, activityDisplayName, alderKjonnDisplayName } from './storage.js?v=v1.82.3';
 import {
   aktivInnhentetListe, apneInnhentetListe, lagreInnhentetKopi,
   lesInnhentetListe, lukkInnhentetListe,

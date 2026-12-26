@@ -3,13 +3,13 @@
  */
 
 // Versjonert import
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.82.2';
-import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js?v=v1.82.2';
-import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.82.2';
-import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.82.2';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.3';
+import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js?v=v1.82.3';
+import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.82.3';
+import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.82.3';
 import { haversine } from './utils.js';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.82.2';
-import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.82.2';
+import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.82.3';
+import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.82.3';
 
 applyTranslations(); // statisk data-i18n-markup i map.html (back-lenke, FAB, opprett-panel)
 // Versjonert import: HARD avhengighet til navngitte eksporter i en modul som
@@ -22,7 +22,7 @@ import {
   tilLagretVerdi,
   visLokaliteter,
   visNavn,
-} from './kart-visning.js?v=v1.82.2';
+} from './kart-visning.js?v=v1.82.3';
 import {
   DEFAULT_OFFLINE_AREA_SIDE_M,
   KARTVERKET_TOPO_URL_TEMPLATE,
@@ -44,7 +44,7 @@ import {
   getBoundsDimensionsMeters,
   moveBoundsToCenter,
   resizeBoundsFromCorner,
-} from './offline-area.js?v=v1.82.2';
+} from './offline-area.js?v=v1.82.3';
 import {
   getNetworkMode,
   setNetworkMode,
@@ -61,9 +61,9 @@ import {
   syncOfflineAreas,
   clearAllOfflineData,
   syncNetworkModeToServiceWorker,
-} from './offline-db.js?v=v1.82.2';
-import { initStedsnavnForslag } from './stedsnavn.js?v=v1.82.2';
-import { initAutocomplete } from './autocomplete.js?v=v1.82.2';
+} from './offline-db.js?v=v1.82.3';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.82.3';
+import { initAutocomplete } from './autocomplete.js?v=v1.82.3';
 
 // Hent data fra localStorage — fall tilbake til Svortland, Bømlo dersom mapData mangler
 let data = {};
@@ -1660,8 +1660,7 @@ if (createBtn) createBtn.addEventListener('click', async () => {
   createBtn.disabled = true; showPanelStatus(t('location.create.logger_inn'), false);
 
   try {
-    if (erAo3Modus()) { showPanelStatus(ao3Mangler(t('ao_modus.f.opprett_lokalitet')), true); createBtn.disabled = false; return; }
-    const loggedIn = await ensureAoTokens();
+    const loggedIn = erAo3Modus() || await ensureAoTokens();
     if (!loggedIn) { showPanelStatus(t('location.create.feilet'), true); createBtn.disabled = false; return; }
     showPanelStatus(t('map.create_site.creating'), false);
     const result = await createAoSite(name, latlng.lat, latlng.lng, parseInt(accuracySelect.value));

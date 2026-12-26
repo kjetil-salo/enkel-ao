@@ -2,11 +2,11 @@
  * Eksport-modul for CSV-eksport, kopiering og sletting av observasjoner
  */
 
-import { erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.82.2';
+import { aoInnlogging, erAo3Modus, erValgtAo3 } from './ao-modus.js?v=v1.82.3';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
-import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.82.2';
-import { t, getLocale } from './i18n.js?v=v1.82.2';
+import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js?v=v1.82.3';
+import { t, getLocale } from './i18n.js?v=v1.82.3';
 import { isOfflineMode } from './offline-db.js';
 import { hentAktivFellestur } from './fellestur-client.js';
 import { aktivInnhentetListe } from './arbeidsliste-lokal.js';
@@ -79,7 +79,7 @@ function _renderProgress(dom, step, totalSteps, text, pct = null) {
 // ved at brukeren selv gjør noe hos AO, så et par minutter er rikelig — og sparer et
 // AO-kall per gang lista endres (renderObservations kaller inn hit ofte).
 const _KO_CACHE_MS = 120000;
-let _koCache = { ts: 0, count: null };
+let _koCache = { ts: 0, count: null, ao3: false };
 let _koHenter = null;
 
 /**
@@ -97,35 +97,39 @@ export async function oppdaterAoKoHint(dom) {
   const hint = dom.aoKoHint || document.getElementById('ao-queue-hint');
   if (!hint) return;
 
+  const ao3 = erAo3Modus();
   const vis = (count) => {
     if (!count) { hint.style.display = 'none'; return; }
     hint.style.display = 'block';
-    hint.innerHTML = t('export.queue_hint', { count });
+    hint.innerHTML = t('export.queue_hint', {
+      count,
+      url: ao3 ? 'https://mobil.artsobservasjoner.no/contribute/unpublished-sightings'
+        : 'https://www.artsobservasjoner.no/ReviewSighting',
+    });
   };
 
   // I streng Offline-modus skal det ikke gjøres bakgrunnskall mot nettverket.
-  // Køen kan bare telles hos AO 2.
-  if (isOfflineMode() || erAo3Modus()) return;
+  if (isOfflineMode()) return;
 
   // Fersk nok fra sist? Vis den uten å spørre AO på nytt.
-  if (Date.now() - _koCache.ts < _KO_CACHE_MS) { vis(_koCache.count); return; }
+  if (_koCache.ao3 === ao3 && Date.now() - _koCache.ts < _KO_CACHE_MS) { vis(_koCache.count); return; }
   // Et kall er allerede underveis — ikke start et parallelt.
   if (_koHenter) return;
 
-  const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  if (!tokens.loginToken || !tokens.authCookie) return;
+  const innlogging = aoInnlogging();
+  if (!innlogging) return;
 
   _koHenter = (async () => {
     try {
       const res = await fetch('/api/ao-queue-count', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie })
+        body: JSON.stringify(innlogging)
       });
       const data = await res.json();
       // null = «kunne ikke spørre AO», ikke «tom» — da cacher vi ingenting og viser ingenting.
       if (typeof data.count === 'number') {
-        _koCache = { ts: Date.now(), count: data.count };
+        _koCache = { ts: Date.now(), count: data.count, ao3 };
         vis(data.count);
       }
     } catch (_) {

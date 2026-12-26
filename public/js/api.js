@@ -2,8 +2,8 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { t } from './i18n.js?v=v1.82.2';
-import { erAo3Modus, ao3Mangler, ao2ErNede, harEpostinnlogging } from './ao-modus.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
+import { erAo3Modus, ao2ErNede, aoInnlogging } from './ao-modus.js?v=v1.82.3';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
@@ -686,15 +686,11 @@ export async function ensureAoTokens() {
 }
 
 export async function createAoSite(name, lat, lon, accuracy) {
-  if (erAo3Modus()) return { success: false, message: ao3Mangler(t('ao_modus.f.opprett_lokalitet')) };
-  const savedTokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  const loginToken = savedTokens.loginToken;
-  const authCookie = savedTokens.authCookie;
-
-  if (!loginToken || !authCookie) {
-    return { success: false, message: t('location.create.not_logged_in') };
+  const innlogging = aoInnlogging();
+  if (!innlogging) {
+    return { success: false, message: t(erAo3Modus() ? 'ao_modus.ao3_requires_email' : 'location.create.not_logged_in') };
   }
-
+  const savedTokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
   // Må leses FØR opprettingen: var lista over egne lokaliteter tom eller utløpt, er det
   // ikke nok å legge den nye inn foran «det som finnes» (se under).
   const haddeFerskListe = hasFreshPrivateSitesCache();
@@ -702,7 +698,7 @@ export async function createAoSite(name, lat, lon, accuracy) {
   const resp = await fetch('/api/ao-create-site', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, lat, lon, accuracy, loginToken, authCookie }),
+    body: JSON.stringify({ name, lat, lon, accuracy, ...innlogging }),
   });
 
   const data = await resp.json();
@@ -756,24 +752,6 @@ export function logPageView() {
 export async function loadActivities() {
   const resp = await fetch('/data/activities.json');
   return await resp.json();
-}
-
-/**
- * Det et kall for brukerens egen konto må ha med, eller null uten innlogging. AO 2 bruker
- * tokens. AO 3 har ingen hos klienten, så e-post og passord følger kallet.
- */
-export function aoInnlogging() {
-  if (erAo3Modus()) {
-    return harEpostinnlogging()
-      ? { mode: 'ao3', username: localStorage.getItem('ao_username'), password: localStorage.getItem('ao_password') }
-      : null;
-  }
-  try {
-    const { loginToken, authCookie } = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-    return loginToken && authCookie ? { loginToken, authCookie } : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

@@ -81,8 +81,9 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  fetch_ao_notifications_preview)
 from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3, sok_medobservatorer
 from src.ao3_sightings import fetch_my_sightings_ao3
-from src.ao3_konto import (hent_arter_ao3, hent_artstall_ao3, hent_innboks_ao3, hent_siste_melding_ao3,
-                           hent_uleste_ao3, hent_varsler_ao3)
+from src.ao3_konto import (hent_arter_ao3, hent_artstall_ao3, hent_innboks_ao3, hent_koantall_ao3,
+                           hent_prosjekter_ao3, hent_siste_melding_ao3, hent_sjeldenhet_ao3,
+                           hent_uleste_ao3, hent_varsler_ao3, opprett_lokalitet_ao3)
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
 from src.ao_projects import hent_prosjekter
@@ -207,6 +208,10 @@ AO3_FUNN_MAX_PER_WINDOW = 20
 # Arts-tall, artsliste og uleste meldinger. Hvert kall er en AO3-innlogging.
 _ao3_konto_hits = {}
 AO3_KONTO_MAX_PER_WINDOW = 30
+# Sjeldenhet, prosjektsøk, køteller og ny lokalitet: ett kall per art eller søk, men økta mot
+# AO 3 gjenbrukes, så de fleste er ikke en innlogging.
+_ao3_oppslag_hits = {}
+AO3_OPPSLAG_MAX_PER_WINDOW = 150
 AO_LOGIN_MAX_PER_WINDOW = 10
 AO_LOGIN_WINDOW_SEC = 600
 _aktive_ao3_sendinger = set()
@@ -255,7 +260,7 @@ TALE_WINDOW_SEC = 600
 _ALLE_RATE_HITS = (
     _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
-    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao_search_observers_hits,
+    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao3_oppslag_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
     _arbeidsliste_ip_hits, _arbeidsliste_skrive_hits,
 )
@@ -528,6 +533,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/ao-refresh':
             self._handle_ao_refresh_post()
+            return
+
+        if parsed.path == '/api/ao-rarity':
+            self._handle_ao3_rarity_post()
             return
 
         if parsed.path == '/api/ao-create-site':
@@ -1270,6 +1279,9 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             content_length = int(self.headers.get('Content-Length', 0))
             data = json.loads(self.rfile.read(content_length).decode('utf-8'))
+            if data.get('mode') == 'ao3':
+                self._send_json(self._oppslag_via_ao3(data, hent_koantall_ao3, {'count': None}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1293,6 +1305,11 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                sok = str(data.get('search') or '')
+                self._send_json(self._oppslag_via_ao3(
+                    data, lambda e, p: hent_prosjekter_ao3(e, p, sok), {'projects': [], 'needsLogin': False}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
             if not login_token or not auth_cookie:
@@ -1585,14 +1602,17 @@ class Handler(SimpleHTTPRequestHandler):
             logger.error(f'[AO-FUNN] Kunne ikke hente egne funn: {e}')
             self._send_json({'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}, status=200)
 
-    def _konto_via_ao3(self, data, hent, tomt):
+    def _konto_via_ao3(self, data, hent, tomt, hits=None, maks=AO3_KONTO_MAX_PER_WINDOW):
         """Som `_egne_funn_via_ao3`: e-post og passord følger kallet og lagres aldri. `tomt` = vet ikke."""
         epost, passord = data.get('username'), data.get('password')
         if not isinstance(epost, str) or '@' not in epost or not isinstance(passord, str) or not passord:
             return {**tomt, 'needsLogin': True}
-        if not _rate_ok(_ao3_konto_hits, self._client_ip(), AO3_KONTO_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+        if not _rate_ok(_ao3_konto_hits if hits is None else hits, self._client_ip(), maks, AO_LOGIN_WINDOW_SEC):
             return tomt
         return {**tomt, **(hent(epost.strip(), passord) or {})}
+
+    def _oppslag_via_ao3(self, data, hent, tomt):
+        return self._konto_via_ao3(data, hent, tomt, _ao3_oppslag_hits, AO3_OPPSLAG_MAX_PER_WINDOW)
 
     def _egne_funn_via_ao3(self, data):
         """AO 3 har ingen tokens hos klienten, så e-post og passord følger kallet. Lagres aldri."""
@@ -2404,8 +2424,9 @@ class Handler(SimpleHTTPRequestHandler):
             lat = data.get('lat')
             lon = data.get('lon')
             accuracy = data.get('accuracy', 50)
-            login_token = data.get('loginToken', '').strip()
-            auth_cookie = data.get('authCookie', '').strip()
+            login_token = (data.get('loginToken') or '').strip()
+            auth_cookie = (data.get('authCookie') or '').strip()
+            ao3 = data.get('mode') == 'ao3'
 
             if not name:
                 self._send_json({'error': 'Navn er påkrevd'}, status=400)
@@ -2415,7 +2436,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json({'error': 'Koordinater er påkrevd'}, status=400)
                 return
 
-            if not login_token or not auth_cookie:
+            if not ao3 and (not login_token or not auth_cookie):
                 self._send_json({'error': 'Mangler loginToken eller authCookie'}, status=401)
                 return
 
@@ -2425,7 +2446,17 @@ class Handler(SimpleHTTPRequestHandler):
 
             logger.info(f'[AO-CREATE-SITE] Oppretter "{name}" ved {lat}, {lon} (±{accuracy}m)')
 
-            result = create_ao_site(name, lat, lon, accuracy, login_token, auth_cookie)
+            if ao3:
+                if not (-90 <= lat <= 90 and -180 <= lon <= 180 and 1 <= accuracy <= 5000):
+                    raise ValueError('Ugyldig posisjon eller nøyaktighet')
+                result = self._oppslag_via_ao3(
+                    data, lambda e, p: opprett_lokalitet_ao3(e, p, name, lat, lon, accuracy), {'success': False})
+                if result.pop('needsLogin', None):
+                    result['message'] = 'AO 3 godtok ikke innloggingen. Sjekk e-post og passord under Profil.'
+                elif not result['success']:
+                    result.setdefault('message', 'AO 3 svarer ikke akkurat nå. Prøv igjen senere.')
+            else:
+                result = create_ao_site(name, lat, lon, accuracy, login_token, auth_cookie)
 
             logger.info(f'[AO-CREATE-SITE] Resultat: {result}')
             self._send_json(result)
@@ -2955,6 +2986,19 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.error(f'[AO-AUTOCOMPLETE] Feil: {e}')
             self._send_json({'results': [], 'refreshed_auth_cookie': None, 'refreshed_login_token': None})
+
+    def _handle_ao3_rarity_post(self):
+        """Sjeldenhetsvarsel via AO 3. POST fordi e-post og passord følger kallet. Aldri en synlig feil."""
+        try:
+            data = self._read_json_body()
+            takson, sted, dato = int(data['taxonId']), int(data['siteId']), str(data['date'])
+            if data.get('mode') != 'ao3' or min(takson, sted) < 1:
+                raise ValueError('ugyldig oppslag')
+            self._send_json(self._oppslag_via_ao3(
+                data, lambda e, p: hent_sjeldenhet_ao3(e, p, takson, sted, dato), {}))
+        except Exception as e:
+            logger.warning(f'[AO3-RARITY] Feil: {type(e).__name__}')
+            self._send_json({})
 
     def _handle_ao_rarity_api(self, parsed):
         """Sjeldenhetsvarsel: proxy for AOs sanntidsvalidering (art x lokalitet x dato).

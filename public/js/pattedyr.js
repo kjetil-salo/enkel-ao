@@ -12,7 +12,8 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js?v=v1.82.2';
+} from './api.js?v=v1.82.3';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.3';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
 import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md
@@ -353,7 +354,7 @@ async function opprettLokalitet(navn, lat, lon, noyaktighet) {
   // Som kartet i hovedappen: sørg for en AO-sesjon først. Hovedappen klarer seg med
   // lagret brukernavn og passord, så `ao_tokens` kan mangle helt på enheten.
   try {
-    if (!(await ensureAoTokens())) return { feil: ao2Mangler(localStorage.getItem('ao_username'), 'opprette lokaliteter') };
+    if (!erAo3Modus() && !(await ensureAoTokens())) return { feil: ao2Mangler(localStorage.getItem('ao_username'), 'opprette lokaliteter') };
     let svar = await createAoSite(navn, lat, lon, noyaktighet);
     if (!svar.success && /utløpt|innlogget|login/i.test(svar.message || svar.error || '')
         && await loggInnMedLagretLegitimasjon('pattedyr-lokalitet')) {

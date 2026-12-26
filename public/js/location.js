@@ -3,13 +3,13 @@
  */
 
 
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.82.2';
-import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.82.2';
+import { erAo3Modus } from './ao-modus.js?v=v1.82.3';
+import { fetchAoSites, createAoSite, getCachedPrivateSites, ensureAoTokens, ensureAoPrivateSites } from './api.js?v=v1.82.3';
 import { setLocationStatus, haversine } from './ui.js';
 import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js';
 import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js';
-import { t } from './i18n.js?v=v1.82.2';
-import { initStedsnavnForslag } from './stedsnavn.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
+import { initStedsnavnForslag } from './stedsnavn.js?v=v1.82.3';
 
 /**
  * Standard kartsenter (Svortland, Bømlo) som brukes når brukerens GPS-posisjon
@@ -838,12 +838,8 @@ export function initCreateSite(getPosition, getPlaceName, onSiteCreated) {
     showStatus(t('location.create.logger_inn'), false);
 
     try {
-      if (erAo3Modus()) {
-        showStatus(ao3Mangler(t('ao_modus.f.opprett_lokalitet')), true);
-        submitBtn.disabled = false;
-        return;
-      }
-      const loggedIn = await ensureAoTokens();
+      // AO 3 har ingen tokens. createAoSite() sier fra hvis e-posten mangler.
+      const loggedIn = erAo3Modus() || await ensureAoTokens();
       if (!loggedIn) {
         showStatus(t('location.create.feilet_sjekk'), true);
         submitBtn.disabled = false;

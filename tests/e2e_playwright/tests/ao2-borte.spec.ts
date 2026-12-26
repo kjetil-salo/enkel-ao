@@ -39,7 +39,8 @@ test.beforeEach(async ({ context }) => {
       ao3Import.push(data);
       return route.fulfill({ json: { success: true, via: 'ao3', published: true, count: data.observations.length } });
     }
-    if (/ao-(login|import|queue-count)/.test(sti)) ao2Kall.push(sti);
+    const ao3 = route.request().method() === 'POST' && route.request().postDataJSON()?.mode === 'ao3';
+    if (!ao3 && /ao-(login|import|queue-count)/.test(sti)) ao2Kall.push(sti);
     return route.fulfill({ json: { sites: [], count: 0 } });
   });
 });
@@ -189,4 +190,43 @@ test('arts-tall, artsliste og meldinger hentes fra AO 3', async ({ page, context
   await expect(page.locator('#liste li').first()).toContainText('10.10.2026');
   await expect(page.locator('#liste li').nth(1)).not.toContainText('undefined');
   for (const s of sendt) expect(s).toMatchObject({ mode: 'ao3', username: 'test@example.org', password: 'testpass' });
+});
+
+test('kø-varsel, prosjekt og ny lokalitet går via AO 3', async ({ page, context }) => {
+  const sendt: Record<string, any> = {};
+  const svar = (json: object) => (route) => {
+    sendt[new URL(route.request().url()).pathname] = route.request().postDataJSON();
+    return route.fulfill({ json });
+  };
+  await context.route('**/api/ao-queue-count', svar({ count: 2 }));
+  await context.route('**/api/ao-projects', svar({ projects: [{ id: '4045', name: 'Testprosjekt', mine: true }], needsLogin: false }));
+  await context.route('**/api/ao-create-site', svar({ success: true, siteId: 55, siteName: 'Dammen', message: 'Lokasjon "Dammen" opprettet (ID: 55).' }));
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 60.4, longitude: 5.1 });
+  await seed(page, 'test@example.org', [funn()], { aoModus_v1: 'ao3', ao_tokens: '{}' });
+  await page.goto('/');
+  await expect(page.locator('#ao-queue-hint')).toContainText('2 funn');
+  await expect(page.locator('#ao-queue-hint a')).toHaveAttribute('href', 'https://mobil.artsobservasjoner.no/contribute/unpublished-sightings');
+
+  await page.getByRole('button', { name: 'Bytt lokasjon' }).click();
+  await page.locator('#loc-btn').click();
+  await page.locator('#create-site-btn').click();
+  await page.locator('#create-site-name').fill('Dammen');
+  await page.locator('#create-site-submit').click();
+  await expect(page.locator('#create-site-status')).toContainText('opprettet');
+  await expect(page.locator('#create-site-modal')).toBeHidden();
+
+  await page.evaluate(() => {
+    for (let el = document.getElementById('extra-project'); el; el = el.parentElement) {
+      el.hidden = false;
+      if (getComputedStyle(el).display === 'none') el.style.display = 'block';
+    }
+  });
+  await page.locator('#extra-project').focus();
+  await expect(page.locator('.prosjekt-treff')).toHaveText('👤 Testprosjekt');
+  await page.locator('#extra-project').blur();
+
+  expect(sendt['/api/ao-create-site']).toMatchObject({ name: 'Dammen', lat: 60.4, lon: 5.1, accuracy: 50 });
+  for (const s of Object.values(sendt)) expect(s).toMatchObject({ mode: 'ao3', username: 'test@example.org', password: 'testpass' });
+  expect(await page.evaluate(() => localStorage.getItem('ao_private_sites'))).toContain('Dammen');
 });

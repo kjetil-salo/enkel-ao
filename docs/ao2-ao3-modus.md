@@ -57,16 +57,17 @@ tilgjengelig når AO 2 er borte.
 |---|---|
 | Innlogging | `/api/ao-login` med `mode: 'ao3'` går bare til AO 3. AO 2 spørres aldri |
 | Sende funn | Rett til `/api/ao3-import` (`src/ao3_import.py`), uten AO2-innlogging først |
-| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, prosjekt, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
+| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, «interessant», andrehånds, ikke spontan, skjult til, og både offentlig og privat merknad |
 | Egne private lokaliteter | Hentes fra AO 3 (`/api/ao-private-sites` POST) |
 | Artssøk | Åpent. Fugl søkes lokalt i appen. Serversøket (også pattedyr) går til AO3s `TaxonName/Search` når AO 2 feiler |
 | Kart og lokalitetssøk | Åpent. Offentlige lokaliteter kommer fra AO3s `ByBoundingBox` og lokal database. Med bare brukernavn beholdes egne lokaliteter fra siste henting |
 | Pattedyr | Sendes via AO 3, som for e-postkontoer fra før |
-| Opprette lokalitet | Ikke tilgjengelig |
-| Sjeldenhetsvarsel, køteller | Vises ikke (krever AO2-tokens) |
+| Opprette lokalitet | Virker, også på kartet og pattedyrsiden. Se under |
+| Sjeldenhetsvarsel | Virker. `POST /api/ao-rarity`, se under |
+| Køteller | Virker. Lenker til de upubliserte funnene på AO 3 |
 | Tidligere sendt: liste | Hentes fra AO 3 (`src/ao3_sightings.py`), se under |
 | Tidligere sendt: redigering, sletting, bilde etterpå | Knappene vises ikke. «AO ↗» åpner funnet på AO 3 |
-| Prosjekter | Melding i prosjektvelgeren |
+| Prosjekter | Virker. Knytningen kontrolleres på utkastet før publisering |
 | Arts-tall og artsliste | Hentes fra AO 3 (`src/ao3_konto.py`), se under |
 | Meldinger | Antall uleste, de nyeste samtalene med siste innlegg, og de nyeste varslene. Svar skrives på AO 3 |
 | Meldingsvakt (push) | Skjult på `/varsler.html` |
@@ -93,11 +94,27 @@ testkontoen, etter reglene i `CLAUDE.md`, før noe bygges.
 
 | Funksjon | Mulig vei | Status |
 |---|---|---|
-| Prosjekt | `GET Projects?onlyUserProjects=true` | Prøvd 26.12.2026: `projectIds` i utkastet knyttet testprosjektet. Ikke bygget |
-| Opprette lokalitet | `newSiteInfo` i `POST Sightings` | Ikke prøvd |
 | Endre, slette | `PUT` og `DELETE Sightings/{id}` | Endring ikke prøvd. Sletting prøvd på eget utkast |
-| Sjeldenhetsvarsel | `ValidationRules/*` | Ikke prøvd |
-| Køteller | `GET Sightings/ByUser/Unpublished` | Lest, 200. Ikke bygget |
+
+## Sjeldenhet, prosjekt, køteller og ny lokalitet i AO 3
+
+`src/ao3_konto.py`. Målt 26.12.2026 med testkontoen og ett upublisert utkast, som er slettet:
+
+- **Sjeldenhet:** `POST ValidationRules/ValidateSighting` krever innlogging (403 uten) og svarte på
+  0,1–0,2 sekunder. Den tar koordinater, ikke lokalitets-ID, så serveren slår opp `Sites/{id}` først.
+  Svaret er meldinger med `warningLevel`. Bare `Warning` vises, som med AO 2. `Interesting` («sparsom»)
+  og `Information` («funn skjermes») gjør ikke.
+- **Prosjekt:** samme ID-er som i AO 2. `Projects?reporting=true` gir alle man kan rapportere til (155),
+  `onlyUserProjects=true` bare egne. Søket filtreres hos oss.
+- **Køteller:** `totalCount` fra `Sightings/ByUser/Unpublished`.
+- **Ny lokalitet:** AO 3 har ikke noe eget kall. En ny lokalitet følger med et funn, som `newSiteInfo` med
+  `siteId: 0`, og blir privat. Den **blir stående når utkastet slettes**, så `opprett_lokalitet_ao3()` lager et
+  utkast (gråspurv) og sletter det med en gang. Utkastet publiseres aldri. AO 3 kan ikke slette lokaliteter
+  (405), så et uavklart svar prøves ikke på nytt. Brukeren blir bedt om å se etter lokaliteten først.
+
+**Økta gjenbrukes i 10 minutter.** Innloggingen tar rundt 2 sekunder, og sjeldenhetsvarselet spør for hver art.
+Serveren holder derfor AO3-cookiene i minnet, med en HMAC av e-post og passord som nøkkel. Passordet lagres
+ikke, og en omstart tømmer alt. Et avvist passord huskes i 2 minutter, så det ikke prøves på nytt for hver art.
 
 ## Medobservatører og bilder i AO 3
 

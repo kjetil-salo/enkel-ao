@@ -15,12 +15,12 @@
  * trykk), men stille: talen viser én samlet bekreftelse med Angre for hele opptaket.
  */
 
-import { t } from './i18n.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
 import { searchOfflineSpecies } from './species_offline.js';
 import { fetchAoSites, ensureAoPrivateSites, hasActiveAoLogin } from './api.js';
 import { mergeAoSitesWithPrivateCache } from './location.js';
 import { haversine } from './utils.js';
-import { activityBokmalName, activityOptionName } from './storage.js?v=v1.82.2';
+import { activityBokmalName, activityOptionName } from './storage.js?v=v1.82.3';
 
 const MAKS_SEK = 12;
 // Lokasjon på navn bruker samme radius som «Hent lokasjoner» (slideren, 500 m–3 km),

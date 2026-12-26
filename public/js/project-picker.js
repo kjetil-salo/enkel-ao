@@ -10,8 +10,8 @@
  * hel tur eller en hel dag i samme prosjekt. Det står til man fjerner det med ✕.
  */
 
-import { t } from './i18n.js?v=v1.82.2';
-import { erAo3Modus, ao3Mangler } from './ao-modus.js?v=v1.82.2';
+import { t } from './i18n.js?v=v1.82.3';
+import { aoInnlogging } from './ao-modus.js?v=v1.82.3';
 
 const LAGRET_NOKKEL = 'aoProject_v1';
 const SOK_FORSINKELSE_MS = 300;
@@ -46,19 +46,13 @@ export function lagreProsjekt(p) {
 }
 
 async function hentProsjekter(sok, provdInnlogging = false) {
-  let tokens = {};
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (erAo3Modus()) return { projects: [], ao3: true };
-  if (!tokens.loginToken || !tokens.authCookie) return { projects: [], needsLogin: true };
+  const innlogging = aoInnlogging();
+  if (!innlogging) return { projects: [], needsLogin: true };
   try {
     const resp = await fetch('/api/ao-projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie, search: sok }),
+      body: JSON.stringify({ ...innlogging, search: sok }),
     });
     // F.eks. 503 i offline-modus: det er «fikk ikke spurt», ikke «ingen prosjekter»
     if (!resp.ok) return { projects: [], feil: true };
@@ -121,8 +115,7 @@ export function initProjectPicker({ input, list, clearBtn, onChange }) {
     if (min !== sekvens) return; // et nyere søk er underveis
     const prosjekter = (svar && svar.projects) || [];
     if (!prosjekter.length) {
-      if (svar && svar.ao3) melding(ao3Mangler(t('ao_modus.f.prosjekter')));
-      else if (svar && svar.needsLogin) melding(t('prosjekt.logg_inn'));
+      if (svar && svar.needsLogin) melding(t('prosjekt.logg_inn'));
       else if (svar && svar.feil) melding(t('prosjekt.ingen_kontakt'));
       else melding(t(tekst ? 'prosjekt.ingen' : 'prosjekt.ingen_egne'));
       return;

@@ -104,3 +104,30 @@ it('prøver ikke igjen uten lokalt lagret passord', async () => {
   await vi.advanceTimersByTimeAsync(500);
   expect(fetchSpy).toHaveBeenCalledTimes(1);
 });
+
+it('AO 3: sender e-post og passord i en POST, aldri i adressen', async () => {
+  for (const [k, v] of [['aoModus_v1', 'ao3'], ['ao_username', 'a@example.org'], ['ao_password', 'hemmelig'], ['network_mode_v1', 'online']]) {
+    localStorage.setItem(k, v);
+  }
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: true, json: async () => ({ warning: { Header: 'Arten er meget sjelden (11-100) i Hordaland', Body: '' } }),
+  });
+  rarity.checkRarity(state(100), dom);
+  await vi.advanceTimersByTimeAsync(500);
+  const [url, valg] = fetchSpy.mock.calls[0];
+  expect(url).toBe('/api/ao-rarity');
+  expect(JSON.parse(valg.body)).toEqual({
+    mode: 'ao3', username: 'a@example.org', password: 'hemmelig', taxonId: 100, siteId: 200, date,
+  });
+  expect(dom.rarityWarningHeader.textContent).toContain('meget sjelden');
+});
+
+it('AO 3 uten e-postinnlogging spør ikke', async () => {
+  localStorage.setItem('aoModus_v1', 'ao3');
+  localStorage.setItem('ao_username', 'alias');
+  localStorage.setItem('network_mode_v1', 'online');
+  const fetchSpy = vi.spyOn(globalThis, 'fetch');
+  rarity.checkRarity(state(100), dom);
+  await vi.advanceTimersByTimeAsync(500);
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
