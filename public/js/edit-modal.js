@@ -13,17 +13,17 @@ import {
   loadAllowUnknownCount,
   speciesDisplayName,
   loadLastKnownPosition,
-} from './storage.js?v=v1.84.2';
-import { initPhotoPicker } from './photo-picker.js?v=v1.84.2';
+} from './storage.js';
+import { initPhotoPicker } from './photo-picker.js';
 import { initCoObserverPicker } from './coobserver-picker.js';
-import { initProjectPicker, lagreProsjekt } from './project-picker.js?v=v1.84.2';
+import { initProjectPicker, lagreProsjekt } from './project-picker.js';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
-import { sokArter, buildSpeciesResultItem } from './species-search.js?v=v1.84.2';
-import { t } from './i18n.js?v=v1.84.2';
-import { fetchAoSites, ensureAoPrivateSites } from './api.js?v=v1.84.2';
-import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js?v=v1.84.2';
-import { initAutocomplete } from './autocomplete.js?v=v1.84.2';
-import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js?v=v1.84.2';
+import { sokArter, buildSpeciesResultItem } from './species-search.js';
+import { t } from './i18n.js';
+import { fetchAoSites, ensureAoPrivateSites } from './api.js';
+import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js';
+import { initAutocomplete } from './autocomplete.js';
+import { isOfflineMode, getAllOfflineLocations, fetchLocationsWithNetworkMode } from './offline-db.js';
 import {
   getPlaceKey,
   getObservationVisitKey,

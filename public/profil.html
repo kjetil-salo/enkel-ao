@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.84.2" />
+    <link rel="stylesheet" href="style.css" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -126,12 +126,12 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.84.2';
+      import { t, applyTranslations } from './js/i18n.js';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.84.2';
-      import { initAoStatus } from './js/ao-status.js?v=v1.84.2';
-      import { FORNAVN_NOKKEL, hentFornavn } from './js/fornavn.js?v=v1.84.2';
-      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.84.2';
+      import { lagrePrivateAoLokaliteter } from './js/api.js';
+      import { initAoStatus } from './js/ao-status.js';
+      import { FORNAVN_NOKKEL, hentFornavn } from './js/fornavn.js';
+      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js';
       initAoStatus();
 
       applyTranslations();

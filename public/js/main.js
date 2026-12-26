@@ -4,63 +4,34 @@
  */
 
 // Eksisterende moduler
-// Versjonert import: hasFreshPrivateSitesCache (v1.53.20) og ensureAoTokens
-// (v1.53.38, brukt av hentLokaliteterForRadius) hentes herfra. Uten ?v= kan
-// Cloudflare servere en cachet, gammel api.js i opptil 4 timer etter deploy —
-// og en manglende navngitt eksport gir SyntaxError som stopper HELE main.js,
-// ikke bare den ene funksjonen. Bump ved hver nye eksport vi blir avhengige
-// av. Samme fallgruve som storage.js-importen under og map.js sin api.js-import.
-import { erValgtAo3 } from './ao-modus.js?v=v1.84.2';
-import { FORNAVN_NOKKEL, hentFornavn, lagretFornavn, merketekst } from './fornavn.js?v=v1.84.2';
-import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCachedPrivateSites } from './api.js?v=v1.84.2';
-// Versjonert import: denne linjen har en HARD avhengighet til to navngitte
-// eksporter (loadAoDirectAutoClear/saveAoDirectAutoClear) som ikke fantes i
-// tiderligere versjoner av storage.js. Uten ?v= her kan Cloudflare servere en
-// cachet, gammel storage.js (aldri hentet med noen versjonert URL noe annet
-// sted) og gi en SyntaxError ved modul-lasting som stopper HELE main.js —
-// altså hele appen, se samme fallgruve for map.js/location.js (v1.53.15) og
-// sjekklisten i CLAUDE.md. Bump SAMTIDIG som index.html sin egen ?v=-tag for
-// main.js, hver gang storage.js får en ny eksport main.js begynner å bruke.
-import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js?v=v1.84.2';
-import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js?v=v1.84.2';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.84.2';
-import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js?v=v1.84.2';
-// Versjonert import: observations.js sitt eget innhold (ikke bare hvilke
-// eksporter den har) endret seg vesentlig i dag (speciesDisplayName-bruk i
-// ③-lista og slett-toasten). En stale cachet kopi av selve FILEN - ikke bare
-// manglende eksport - er like reell en fallgruve: main.js sin import her har
-// ALDRI vært versjonert, så en nettleser som besøkte siden tidligere i dag
-// (før nynorsk-arbeidet) kan sitte igjen med gammel oppførsel i opptil 4
-// timer, uten noen SyntaxError som varsler om det (funksjonene fantes jo
-// allerede - bare med gammel logikk). Se species-search.js/
-// observation-commit.js under for samme fiks, og docs/CLAUDE.md.
-import { renderObservations } from './observations.js?v=v1.84.2';
-import { samleFunnPerLokalitet } from './funn-kart.js?v=v1.84.2';
+import { erValgtAo3 } from './ao-modus.js';
+import { FORNAVN_NOKKEL, hentFornavn, lagretFornavn, merketekst } from './fornavn.js';
+import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCachedPrivateSites } from './api.js';
+import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js';
+import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js';
+import { t, getLanguage, applyTranslations } from './i18n.js';
+import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js';
+import { renderObservations } from './observations.js';
+import { samleFunnPerLokalitet } from './funn-kart.js';
 import { getVisitTimeSpan, isVisitLocked, visitExists, findOpenVisitId } from './visits.js';
-import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js?v=v1.84.2';
-import { initFlyttFunn } from './flytt-funn.js?v=v1.84.2';
-import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js?v=v1.84.2';
+import { apneGruppeRedigering, lagreVentendeKartvalg, hentOgFjernVentendeKartvalg } from './gruppe-redigering.js';
+import { initFlyttFunn } from './flytt-funn.js';
+import { openEditModal, hentOgFjernVentendeEditKartvalg } from './edit-modal.js';
 
 // Nye moduler
 import { updateSectionStates, pulseSearchFieldAndFocus } from './form-state.js';
-// Versjonert import: samme begrunnelse som observations.js over - selve
-// innholdet i species-search.js (online-søk beriker nå med nynorsk via
-// getNynorskByLatin) endret vesentlig i dag, uten at denne importen noen
-// gang har vært versjonert. Dette var den faktiske årsaken til at Kjetil
-// testet v1.53.25 og fortsatt bare så gammel oppførsel i vanlig søk -
-// nettleseren hans hadde en cachet species-search.js fra v1.53.24.
-import { fetchResults, renderResults, chooseItem, updateSubtaxaCheckboxState } from './species-search.js?v=v1.84.2';
-import { commitObservation, renderActivityPills } from './observation-commit.js?v=v1.84.2';
+import { fetchResults, renderResults, chooseItem, updateSubtaxaCheckboxState } from './species-search.js';
+import { commitObservation, renderActivityPills } from './observation-commit.js';
 import { handleExport, handleCopy, handleCopyAndOpen, handleClear, handleDirectSend, oppdaterAoKoHint, aoSendingPagar }
-  from './export-operations.js?v=v1.84.2';
-import { openShareDialog } from './share.js?v=v1.84.2';
-import { initAutocomplete } from './autocomplete.js?v=v1.84.2';
-import { initNewsSplash } from './news-splash.js?v=v1.84.2';
-import { initFirstRunHint, shouldShowHint } from './first-run-hint.js?v=v1.84.2';
+  from './export-operations.js';
+import { openShareDialog } from './share.js';
+import { initAutocomplete } from './autocomplete.js';
+import { initNewsSplash } from './news-splash.js';
+import { initFirstRunHint, shouldShowHint } from './first-run-hint.js';
 import { hentAktivFellestur, forlatFellestur } from './fellestur-client.js';
 import { oppdaterSpeilFraServer, hentSpeilVersjon, lastSpeil } from './fellestur-sync.js';
 import { aktivInnhentetListe, lukkInnhentetListe } from './arbeidsliste-lokal.js';
-import { initArbeidslisteOverforing } from './arbeidsliste-overforing.js?v=v1.84.2';
+import { initArbeidslisteOverforing } from './arbeidsliste-overforing.js';
 import {
   getNetworkMode,
   setNetworkMode,
@@ -70,12 +41,12 @@ import {
   fetchLocationsWithNetworkMode,
   saveOpportunisticOfflineLocations,
   syncNetworkModeToServiceWorker,
-} from './offline-db.js?v=v1.84.2';
-import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js?v=v1.84.2';
-import { initModalTastatur } from './modal-tastatur.js?v=v1.84.2';
-import { initTale, finnNaermeste, privatAdvarsel } from './tale.js?v=v1.84.2';
-import { initAoStatus } from './ao-status.js?v=v1.84.2';
-import { aktiveEmner } from './push-varsel.js?v=v1.84.2';
+} from './offline-db.js';
+import { hentAoMeldinger, totalAoMeldinger } from './ao-messages.js';
+import { initModalTastatur } from './modal-tastatur.js';
+import { initTale, finnNaermeste, privatAdvarsel } from './tale.js';
+import { initAoStatus } from './ao-status.js';
+import { aktiveEmner } from './push-varsel.js';
 
 // ============================================================
 // Applikasjonstilstand

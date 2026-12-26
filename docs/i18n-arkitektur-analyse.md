@@ -50,8 +50,7 @@ Konkrete problemer, ikke bare stilvalg:
 - Appen er **bygg-løs**: ren `<script type="module">`, ingen bundler for
   frontend (kun test-tooling i devDependencies). En løsning må virke uten
   byggsteg.
-- **Service worker precacher eksplisitt** (`STATIC_ASSETS` i `sw.js`) og
-  versjonerer hver modul med `?v=` (se CLAUDE.md "Versjonering"). Nye filer må
+- **Service worker precacher eksplisitt** (`STATIC_ASSETS` i `sw.js`). Nye filer må
   inn i denne lista som alt annet — ingenting nytt å lære der.
 - Appens tekstvolum er moderat (titalls–lavt hundretalls strenger), ingen
   pluralisering, ingen RTL, ingen locale-avhengig tall/dato-formatering utover

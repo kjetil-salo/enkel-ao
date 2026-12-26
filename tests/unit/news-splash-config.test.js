@@ -104,22 +104,3 @@ describe('nyhetssplash – bilde', () => {
     }
   });
 });
-
-describe('nyhetssplash – cache-busting', () => {
-  it('importeres med ?v= fra main.js', () => {
-    // Stilark og bare imports har ingen versjon, så Cloudflare kan servere en
-    // gammel kopi i opptil fire timer. Uten ?v= her finnes ikke en ny nyhet for
-    // noen før cachen går ut. Traff prod i v1.55.2.
-    const main = les('public/js/main.js');
-    expect(main).toMatch(/from '\.\/news-splash\.js\?v=v[\d.]+'/);
-  });
-
-  it('bruker samme versjon i importen som i version.js', () => {
-    const versjon = les('public/js/version.js').match(/VERSION = '(v[\d.]+)'/)[1];
-    const importert = les('public/js/main.js')
-      .match(/from '\.\/news-splash\.js\?v=(v[\d.]+)'/)[1];
-    // Ikke en absolutt regel — en gammel ?v= er bare feil når modulen er endret.
-    // Men å la dem følges ad er billig, og fjerner hele vurderingen.
-    expect(importert).toBe(versjon);
-  });
-});

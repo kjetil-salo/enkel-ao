@@ -107,10 +107,9 @@ De fleste bugs lever i grenseland. For HVER implementert funksjon, identifiser o
 
 ### Service Worker og PWA
 - [ ] `VERSION` i `public/js/version.js` er bumped ved frontend-endringer
-- [ ] De tre inline `VERSION`-konstantene i `public/index.html` er bumpet
 - [ ] `CACHE_NAME` i `public/sw.js` er bumpet
 - [ ] Nye JS-moduler og bildefiler er lagt til i `STATIC_ASSETS` i `sw.js`
-- [ ] Ny navngitt eksport i en modul: er importen versjonert med `?v=`?
+- [ ] Ingen `?v=` på JS eller CSS
 
 ---
 

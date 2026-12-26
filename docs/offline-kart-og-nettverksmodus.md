@@ -155,6 +155,4 @@ overleve en vanlig opprydding.
 - **Stedssøk på navn** går mot serverens LocationDB og krever nett. I offline
   faller det tilbake på lokalt lagrede lokaliteter
   (`getAllOfflineLocations()`).
-- **`SERVICE_WORKER_URL` i `offline-db.js`** er versjonert (`/sw.js?v=…`) og
-  må bumpes sammen med resten ved ny versjon. Den ligger utenfor enhver
-  HTML-fil og er lett å overse — se versjoneringsrutinen i CLAUDE.md.
+- **`SERVICE_WORKER_URL` i `offline-db.js`** må være samme adresse som i `index.html`.

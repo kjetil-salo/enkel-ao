@@ -173,10 +173,8 @@ jakter du på feil du ikke har innført.
 - **Service Worker-cache:** frontend-endringer når ikke installerte PWA-er før
   `CACHE_NAME` i `public/sw.js` bumpes. Nye JS-filer og bilder må i tillegg
   legges i `STATIC_ASSETS`
-- **Cloudflare cacher JS i fire timer:** legger du til en ny navngitt eksport i
-  en modul andre importerer, kan brukere få en gammel kopi og en `SyntaxError`
-  som dreper hele siden. Importen må da versjoneres med `?v=`. Dette har brutt
-  staging mer enn én gang
+- **Aldri `?v=` på importer:** samme modul med og uten `?v=` blir to moduler med
+  hver sin tilstand. Serveren sørger for at filene er ferske
 - **AO-direkteimporten er skjør** — den snakker med et skjema vi ikke eier.
   Endringer der er høy risiko; spør før du går inn i den
 

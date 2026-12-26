@@ -1,5 +1,5 @@
-import { postAoMedFornyelse } from './api.js?v=v1.84.2';
-import { aoInnlogging } from './ao-modus.js?v=v1.84.2';
+import { postAoMedFornyelse } from './api.js';
+import { aoInnlogging } from './ao-modus.js';
 /**
  * Henting og caching av brukerens egne arts-tall (kun Fugler denne runden)
  * fra `/api/ao-my-species-stats`. Se src/ao_species_stats.py og

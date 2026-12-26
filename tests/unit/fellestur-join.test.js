@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../public/js/storage.js?v=v1.84.2', () => ({
+vi.mock('../../public/js/storage.js', () => ({
   loadObservations: vi.fn(), saveObservations: vi.fn(),
   artsnavnFraAo: (navn) => navn, ventPaaArtsnavn: () => Promise.resolve(),
 }));

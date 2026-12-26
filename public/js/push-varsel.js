@@ -9,8 +9,8 @@
  * src/push_varsel.py og docs/push-varsler.md.
  */
 
-import { t } from './i18n.js?v=v1.84.2';
-import { erAo3Modus } from './ao-modus.js?v=v1.84.2';
+import { t } from './i18n.js';
+import { erAo3Modus } from './ao-modus.js';
 
 /**
  * VAPID-nøkkelen kommer som base64url. `pushManager.subscribe` vil ha bytes.

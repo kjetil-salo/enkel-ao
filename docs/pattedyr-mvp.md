@@ -111,13 +111,6 @@ verifiser, slett. Publisering bare etter at eieren har sagt ja. Usikre punkter:
   publisering setter ikke `SpeciesGroup`)
 - om artsnavnet slik `PickerSearch` gir det (små bokstaver, «elg») gjenkjennes ved import
 
-## Cache-busting
-
-Pattedyrsiden har sin egen teller (`?v=pN`) på `pattedyr.js` i `pattedyr.html` og på
-importen av `pattedyr-kart.js`. Den økes ved hver endring i pattedyrfilene, uavhengig av
-appens versjon. Da kan siden rettes uten en versjonsbump av hele appen, og Cloudflare
-(`max-age=14400`) holder ikke fast på gammel JS.
-
 ## UX-gjennomgang (Codex, 01.12.2026)
 
 Codex gjennomgikk siden og fant 15 punkter. Alle er rettet:

@@ -123,8 +123,6 @@ registreringen gir ristemodus. Knappene dras til ny plass, og rekkefølgen lagre
   Da lagres det kanoniske bokmålsnavnet også når appen vises på nynorsk
 - `touchmove`-lytteren sitter på feltet, ikke på `window`. En ikke-passiv lytter på
   `window` ville gjort hver siderulling på mobil avhengig av JS
-- Importeres uten `?v=` fra `observation-commit.js`. Med `?v=` fikk enhetstesten to
-  modulinstanser, og lytterne ble koblet på to ganger
 
 ### Endrede Filer
 

@@ -9,9 +9,9 @@
  * se CLAUDE.md), så ordbøkene er ES-moduler og ikke JSON - det sparer en
  * ekstra fetch og passer stilen resten av public/js/ allerede bruker.
  */
-import nb from './i18n/nb.js?v=v1.84.2';
-import nn from './i18n/nn.js?v=v1.84.2';
-import en from './i18n/en.js?v=v1.84.2';
+import nb from './i18n/nb.js';
+import nn from './i18n/nn.js';
+import en from './i18n/en.js';
 
 // Navnet er videreført fra Espens opprinnelige nynorsk-arbeid (samme nøkkel
 // brukes av den tidlige, ikke-modul-baserte sjekken i theme.js før denne
@@ -54,15 +54,6 @@ function readStoredLanguage() {
 /**
  * Aktivt språk. Leser localStorage på hvert kall, uten mellomlagring i minnet
  * - samme "ingen cache" som resten av storage.js sine load*()-funksjoner.
- *
- * Bevisst valg, ikke en forglemt optimalisering: denne modulen importeres
- * under flere ulike `?v=`-suffikser fra forskjellige filer (se
- * "Versjonering" i CLAUDE.md), og ES-moduler med forskjellig URL (inkl.
- * query-streng) er FORSKJELLIGE modulinstanser med hver sin modul-tilstand.
- * En cachet verdi her ville dermed kunnet gå ut av synk mellom instanser -
- * oppdaget i tests/unit/coobserver-picker.test.js, der setLanguage() fra én
- * instans ikke nådde t() sin cache i en annen. Direkte localStorage-lesing
- * deler alltid samme kilde uansett hvor mange modulinstanser som finnes.
  * @returns {string} språkkode, f.eks. 'nb' eller 'nn'
  */
 export function getLanguage() {

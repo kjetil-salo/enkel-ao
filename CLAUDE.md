@@ -1047,54 +1047,20 @@ fortsettelse av det forrige temaet. Spør: «er dette en justering av det vi all
 jobbet med, eller noe som får sin egen overskrift i changelogen?» Usikker → spør
 brukeren i stedet for å anta patch.
 
-**Bruk `tools/bump-versjon.sh vX.Y.Z`** (`--tørt` viser hva som endres). Det gjør punkt 1–4
-under i én operasjon: VERSION i `version.js` og `index.html`, alle `?v=` i `public/`
-(også glemte rester fra eldre bumper), `SERVICE_WORKER_URL`, `vi.mock()`-stiene i
-`tests/unit/` og `CACHE_NAME`+1, og stopper hvis noe av den gamle versjonen står igjen.
-Changelog og `docs/` gjør du selv. Punktene under forklarer hvorfor hvert sted finnes.
+**Bruk `tools/bump-versjon.sh vX.Y.Z`.** Det setter `VERSION` i `public/js/version.js` og øker
+`CACHE_NAME` i `public/sw.js`. Versjonen står ingen andre steder.
 
-Ved ny versjon, gjør alltid følgende:
-1. Oppdater `VERSION` i `public/js/version.js` (brukes av `help.html`/`feedback.html` footers via import)
-2. **`public/index.html` har flere egne versjonsreferanser** — to inline `VERSION`-konstanter
-   (SW-registrering og footer-tekst) pluss `?v=`-tagger på `style.css`, `main.js`,
-   `header-plass.js` og `photo-picker.js`. De importerer bevisst IKKE fra `version.js`
-   (unngår at en cachet gammel `version.js` forteller usant om seg selv). Kjør
-   `grep -n "v[0-9]*\.[0-9]*\.[0-9]*" public/index.html` og bump ALLE treff, ikke bare
-   `version.js`.
-   - **`public/js/offline-db.js` har `SERVICE_WORKER_URL = '/sw.js?v=…'`** — en versjonsreferanse
-     som ikke ligger i en HTML-fil og derfor er lett å gå glipp av. Står den igjen på gammel
-     versjon, registreres service workeren på en URL Cloudflare allerede har cachet.
-   - I praksis er det enkleste å bumpe ALLE `?v=`-referanser i `public/` i én operasjon
-     (`grep -rln '?v=vX.Y.Z' public/`) framfor å plukke dem enkeltvis. Det ble gjort for
-     v1.60.1–v1.60.5, ~42 referanser i 12 filer per bump.
-3. **Bump `CACHE_NAME` i `public/sw.js`** (`fugleobs-vNN` → `vNN+1`). **Uten dette henter
-   installerte PWA-er aldri ny JS** — sw.js må endres for at nettleseren skal trigge
-   install/activate. Nye JS-moduler må også legges til i `STATIC_ASSETS`.
-4. **Andre sider med egen versjonert `<script type="module" src=".../x.js?v=vX.Y.Z">`**
-   (`map.html`, `fellestur.html`) — samme cache-bust-mønster som `index.html` sin
-   `main.js`, se v1.53.7. Kjør `grep -rn 'type="module" src="/js/.*?v=v' public/*.html`
-   for å finne dem alle og bump hver for seg. **Uten dette kan Cloudflare
-   (`max-age=14400`) holde fast på gammel JS på akkurat den siden i opptil 4 timer
-   etter deploy** — glemt for `fellestur.html` frem til v1.53.10, oppdaget da staging
-   viste utdatert kode rett etter en deploy.
-   - **Samme problem gjelder INTERNE `import ... from './x.js'`-setninger mellom
-     JS-moduler** — de har normalt ingen `?v=` i det hele tatt, så en modul som
-     hentes UTELUKKENDE via slike bare imports (aldri via en egen versjonert
-     `<script src>`-tag) kan bli hengende cachet på Cloudflare i opptil 4 timer
-     etter ENHVER endring, uavhengig av om selve siden sin versjon bumpes. Dette
-     rammer typisk ikke, siden en gammel modul-versjon som regel fortsatt
-     fungerer for den som importerer den — MEN hvis en endring legger til en NY
-     navngitt eksport en fersk importør nå er hardt avhengig av, gir en stale
-     kopi en `SyntaxError` ved modul-lasting som stopper HELE den importerende
-     scriptfilen (`map.js`s import av `mergeAoSitesWithPrivateCache` fra
-     `location.js` — helt blankt kart i staging, v1.53.15). Samme mønster
-     dukket opp igjen i v1.53.17: `main.js` sin import av `storage.js` fikk
-     en tilsvarende versjonert `?v=` da `loadAoDirectAutoClear`/
-     `saveAoDirectAutoClear` ble lagt til som nye eksporter — denne gangen
-     fanget FØR deploy, ikke etterpå. Kjør
-     `grep -rn "from '\./.*\.js?v=" public/js/*.js` for å finne slike bevisst
-     versjonerte interne imports og bump dem sammen med resten.
-5. Oppdater `public/changelog.html` med kort beskrivelse av hva som er nytt.
+- **`CACHE_NAME` må økes ved hver utrulling av frontend**, også til staging. Ellers bruker
+  installerte apper de gamle filene. Nye JS-moduler må også inn i `STATIC_ASSETS`.
+- **Aldri `?v=` på JS eller CSS** (fjernet i v1.84.3, `tests/unit/ingen-versjonerte-importer.test.js`
+  vokter). Samme modul med og uten `?v=` blir to moduler med hver sin tilstand.
+- **Slik holdes filene ferske uten:** `server.py` sender `private, no-cache` på JS og CSS, så Cloudflare
+  ikke gjør dem om til fire timers cache. HTML merkes med `X-App-Skall` (= `CACHE_NAME`). Er den lik
+  workerens egen, brukes JS og CSS fra telefonen uten nett. Er den ulik, hentes de.
+
+Ved ny versjon:
+1. Kjør bump-skriptet
+2. Oppdater `public/changelog.html` med kort beskrivelse av hva som er nytt.
    **Testen er: kan leseren gjøre noe annerledes etter å ha lest linja?** Er svaret
    nei, hører den ikke hjemme der. En versjon som bare inneholder en nyhetssplash,
    en ren versjonsbump eller cache-busting skal IKKE ha en egen oppføring — hopp
@@ -1108,4 +1074,4 @@ Ved ny versjon, gjør alltid følgende:
      (modellvalg, logging, retry, cache, refaktorering) hører ikke hjemme der; bare det
      brukeren merker. Hold hver linje kort. Den 9.12.2026 ble fem oppføringer om
      talekommandoer slått sammen til én etterpå, fordi de sa for mye om for lite
-6. Oppdater relevant dokumentasjon i `docs/` hvis funksjonalitet er endret
+3. Oppdater relevant dokumentasjon i `docs/` hvis funksjonalitet er endret

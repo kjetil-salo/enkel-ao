@@ -13,7 +13,7 @@
  * konfigen bevisst endres.
  */
 
-import { t } from './i18n.js?v=v1.84.2';
+import { t } from './i18n.js';
 
 const COOKIE_NAME = 'enkelAoNewsRead';
 export const STORAGE_KEY = 'enkelAoNewsRead';
@@ -130,11 +130,9 @@ function createNewsSplash(items) {
     if (item.image && item.image.src) {
       const img = document.createElement('img');
       img.className = 'news-splash-item-image';
-      // Størrelsen settes OGSÅ inline, ikke bare i CSS. Stilarkene har ingen
-      // `?v=`, så Cloudflare kan servere en gammel kopi i opptil fire timer etter
-      // deploy (se «Versjonering» i CLAUDE.md). Uten regelen rendrer bildet i sin
-      // naturlige bredde — 1440 px — og sprenger hele panelet. Det traff prod
-      // 26.10.2026: feilfritt på mobil, ubrukelig på Mac.
+      // Størrelsen settes OGSÅ inline, ikke bare i CSS. Mangler stilarket, rendrer
+      // bildet i sin naturlige bredde — 1440 px — og sprenger hele panelet. Det traff
+      // prod 26.10.2026: feilfritt på mobil, ubrukelig på Mac.
       img.style.width = '100%';
       img.style.height = 'auto';
       img.style.display = 'block';
@@ -155,9 +153,7 @@ function createNewsSplash(items) {
     // om en person. Bevisst atskilt fra `image`, som er full bredde: en
     // bidragsyter skal krediteres diskret, ikke fylle panelet.
     //
-    // Stilene settes INLINE av samme grunn som for `image` over: stilarkene har
-    // ingen `?v=`, så Cloudflare kan servere en gammel kopi i fire timer etter
-    // deploy, og uten reglene ville portrettet rendret i full naturlig bredde.
+    // Stilene settes INLINE av samme grunn som for `image` over.
     if (item.avatar && item.avatar.src) {
       const rad = document.createElement('div');
       rad.style.display = 'flex';

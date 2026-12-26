@@ -50,36 +50,59 @@ it('er gyldig JavaScript og installerer appskallet', async () => {
   expect(await cache.match('/img/espen.jpg')).toBeUndefined();
 });
 
-it.each(['hybrid', 'online'])('gjenbruker eksakte versjoner av appfiler i %s', async mode => {
-  await syncNetworkModeToServiceWorker(mode);
-  const fetchMock = vi.fn(async () => new Response('fra nett'));
-  const { context } = worker(fetchMock);
-  const cache = await cachesMock.open(vm.runInContext('CACHE_NAME', context));
-  for (const path of ['/js/main.js', '/style.css']) {
-    const current = new Request(`https://example.test${path}?v=v1.60.18`);
-    await cache.put(current, new Response('aktiv versjon'));
-    await cache.put(`https://example.test${path}`, new Response('uversjonert'));
-    expect(await (await context.handleAppShellFetch(current)).text()).toBe('aktiv versjon');
-  }
-  expect(fetchMock).not.toHaveBeenCalled();
+const side = () => Object.defineProperty(new Request('https://example.test/'), 'mode', { value: 'navigate' });
+const APPFILER = ['/js/main.js', '/js/i18n/nb.js', '/css/2-base.css', '/style.css'];
 
-  const next = new Request('https://example.test/js/main.js?v=v1.60.19');
-  expect(await (await context.handleAppShellFetch(next)).text()).toBe('fra nett');
-  expect(fetchMock).toHaveBeenCalledWith(next, { cache: 'no-cache' });
-  expect(await (await context.handleAppShellFetch(next)).text()).toBe('fra nett');
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+async function medSkall(utgave, mode = 'hybrid') {
+  await syncNetworkModeToServiceWorker(mode);
+  const fetchMock = vi.fn(async () => new Response('fra nett', { headers: utgave ? { 'X-App-Skall': utgave } : {} }));
+  const { context } = worker(fetchMock);
+  const navn = vm.runInContext('CACHE_NAME', context);
+  const cache = await cachesMock.open(navn);
+  for (const path of ['/', ...APPFILER]) await cache.put(`https://example.test${path}`, new Response('fra cache'));
+  return { context, fetchMock, cache, navn };
+}
+const hent = async (context, path) => (await context.handleAppShellFetch(new Request(`https://example.test${path}`))).text();
+
+it.each(['hybrid', 'online'])('bruker appfilene fra telefonen når siden er samme utgave, i %s', async mode => {
+  const { context, fetchMock, navn } = await medSkall(null, mode);
+  fetchMock.mockImplementation(async () => new Response('fra nett', { headers: { 'X-App-Skall': navn } }));
+  expect(await (await context.handleAppShellFetch(side())).text()).toBe('fra nett');
+  for (const path of APPFILER) expect(await hent(context, path)).toBe('fra cache');
+  expect(fetchMock).toHaveBeenCalledTimes(1); // bare siden selv
 });
 
-it('revaliderer HTML og uversjonerte appfiler også ved cachetreff', async () => {
-  const fetchMock = vi.fn(async () => new Response('fra nett'));
-  const { context } = worker(fetchMock);
-  const cache = await cachesMock.open(vm.runInContext('CACHE_NAME', context));
-  for (const path of ['/index.html?v=v1.60.18', '/js/main.js']) {
-    const request = new Request(`https://example.test${path}`);
-    await cache.put(request, new Response('fra cache'));
-    expect(await (await context.handleAppShellFetch(request)).text()).toBe('fra nett');
-    expect(fetchMock).toHaveBeenCalledWith(request, { cache: 'no-cache' });
+it.each(['enkel-ao-v99999', null])('henter appfilene fra nett når siden er en annen utgave (%s), uten å blande cachen', async utgave => {
+  const { context, cache } = await medSkall(utgave);
+  await context.handleAppShellFetch(side());
+  for (const path of APPFILER) {
+    expect(await hent(context, path)).toBe('fra nett');
+    expect(await (await cache.match(`https://example.test${path}`)).text()).toBe('fra cache');
   }
+  expect(await (await cache.match('https://example.test/')).text()).toBe('fra cache');
+});
+
+it.each([['enkel-ao-v99999', 1], [null, 0], ['egen', 0]])('ber om ny worker bare når serveren har en annen utgave (%s)', async (utgave, ganger) => {
+  // WebKit sjekker ikke /sw.js selv når adressen er uendret. Uten dette sitter iPhone fast.
+  const { context, fetchMock, navn } = await medSkall(utgave);
+  if (utgave === 'egen') fetchMock.mockImplementation(async () => new Response('', { headers: { 'X-App-Skall': navn } }));
+  context.self.registration = { update: vi.fn(async () => {}) };
+  await context.handleAppShellFetch(side());
+  expect(context.self.registration.update).toHaveBeenCalledTimes(ganger);
+});
+
+it('henter appfilene fra nett til en side er åpnet, for eksempel etter at workeren har sovet', async () => {
+  const { context, fetchMock } = await medSkall(null);
+  expect(await hent(context, '/js/main.js')).toBe('fra nett');
+  expect(fetchMock).toHaveBeenCalledWith(expect.anything(), { cache: 'no-cache' });
+});
+
+it('bruker hele appskallet fra telefonen når siden ikke kan hentes', async () => {
+  const { context, fetchMock } = await medSkall(null);
+  fetchMock.mockRejectedValue(new TypeError('Ingen dekning'));
+  expect(await (await context.handleAppShellFetch(side())).text()).toBe('fra cache');
+  expect(await hent(context, '/js/main.js')).toBe('fra cache');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 it.each(['nettverksbrudd', 'HTTP-feil'])('beholder gammel offline-cache hvis appskallet ikke kan oppdateres: %s', async (scenario) => {

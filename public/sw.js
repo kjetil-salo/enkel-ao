@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v330';
+const CACHE_NAME = 'enkel-ao-v331';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -129,6 +129,12 @@ const STATIC_ASSETS = [
 ];
 
 let currentNetworkMode = null;
+
+// Hører siden som sist ble åpnet, til samme utgave som denne workeren? Da er JS og CSS i
+// CACHE_NAME riktige og kan brukes uten nett. Ellers (ny utgave er rullet ut, men denne
+// workeren er ikke byttet ut ennå) må de hentes, så ny HTML aldri får gammel JS.
+// Går workeren i dvale og mister verdien, hentes filene også. Det er tregere, men trygt.
+let skalletErFerskt = false;
 
 function normalizeSwMode(mode) {
 const str = typeof mode === 'string' ? mode.trim().toLowerCase() : '';
@@ -425,11 +431,10 @@ return null;
 async function handleAppShellFetch(request) {
 const cache = await openCacheSafe(CACHE_NAME);
 
-// Bruk bare eksakt cachetreff for versjonerte appfiler. En ny ?v= skal
-// hentes fra nettet selv om en eldre eller uversjonert kopi ligger i cachen.
 const url = new URL(request.url);
-if (cache && request.mode !== 'navigate' && /^\?v=v\d+\.\d+\.\d+$/.test(url.search) &&
-    (/^\/js\/.+\.js$/.test(url.pathname) || url.pathname === '/style.css')) {
+const erSide = request.mode === 'navigate';
+if (cache && !erSide && skalletErFerskt &&
+    (/^\/(js|css)\/.+\.(js|css)$/.test(url.pathname) || url.pathname === '/style.css')) {
 const cached = await cache.match(request).catch(() => null);
 if (cached) return cached;
 }
@@ -456,7 +461,16 @@ return new Response('', { status: 504, statusText: 'Offline Mode (Strict Cache O
 
 try {
 const netResponse = await fetch(request, { cache: 'no-cache' });
-if (cache && netResponse && netResponse.ok) {
+// Serveren merker sidene med CACHE_NAME fra sin egen sw.js (server.py)
+if (erSide) {
+const utgave = netResponse.headers.get('X-App-Skall');
+skalletErFerskt = utgave === CACHE_NAME;
+// Adressen /sw.js er alltid den samme, og da sjekker ikke WebKit selv om den er endret.
+if (utgave && !skalletErFerskt) self.registration?.update?.().catch(() => {});
+}
+// Bland aldri filer fra to utgaver i samme cache: den brukes som en helhet uten nett.
+const kanLagres = skalletErFerskt || (!erSide && !(await cache?.match(request).catch(() => null)));
+if (cache && kanLagres && netResponse && netResponse.ok) {
 try {
 await cache.put(
 request,
@@ -469,7 +483,10 @@ typeof netResponse.clone === 'function' ? netResponse.clone() : netResponse,
 return netResponse;
 } catch (err) {
 const cached = await matchAppShell(cache, request);
-if (cached) return cached;
+if (cached) {
+if (erSide) skalletErFerskt = true; // siden kom fra cachen, da gjør resten det også
+return cached;
+}
 throw err;
 }
 }

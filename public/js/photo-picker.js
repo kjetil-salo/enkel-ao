@@ -4,10 +4,8 @@
  * (✎ i observasjonslisten) — begge trenger nøyaktig samme oppførsel.
  */
 
-// Versjonert: bilde-rediger-modal.js er ny, og drar i sin tur inn bilde-editor.js.
-// Se «Versjonering» i CLAUDE.md — en stale kopi her ville tatt hele velgeren.
-import { t } from './i18n.js?v=v1.84.2';
-import { apneBildeRedigering } from './bilde-rediger-modal.js?v=v1.84.2';
+import { t } from './i18n.js';
+import { apneBildeRedigering } from './bilde-rediger-modal.js';
 
 const MAX_SIDE = 1600;
 

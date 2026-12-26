@@ -1,7 +1,7 @@
 /**
  * UI-modul for generelle UI-funksjoner
  */
-import { t, getLocale } from './i18n.js?v=v1.84.2';
+import { t, getLocale } from './i18n.js';
 
 /**
  * Flash en knapp med suksessmelding
@@ -75,8 +75,7 @@ export function showToast(msg, options = {}) {
     document.body.appendChild(toast);
   }
 
-  // Versjonerte og uversjonerte imports kan gi flere modulinstanser.
-  // Timerne må derfor følge det ene DOM-elementet alle instansene bruker.
+  // Timerne følger DOM-elementet, så en ny toast alltid stopper den forriges.
   const timers = toast._toastTimers ||= { generation: 0 };
   clearTimeout(timers.hide);
   clearTimeout(timers.border);

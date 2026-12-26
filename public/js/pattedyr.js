@@ -12,11 +12,11 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js?v=v1.84.2';
-import { erAo3Modus } from './ao-modus.js?v=v1.84.2';
+} from './api.js';
+import { erAo3Modus } from './ao-modus.js';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
-import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md
+import { lagKartvisning } from './pattedyr-kart.js'; // egen cache-teller, se docs/pattedyr-mvp.md
 
 export const LISTE_KEY = 'pattedyr_obs_v1';
 const SISTE_LOKALITET_KEY = 'pattedyr_sist_lokalitet_v1';

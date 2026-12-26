@@ -14,6 +14,7 @@ except ImportError:
 import json
 import logging
 import os
+import re
 import sqlite3
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -113,6 +114,19 @@ PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
 _ARBEIDSLISTE_API = '/api/arbeidsliste-overforing'
 # iPhone-appens faste opprinnelse. Eneste fremmede opprinnelse overførings-API-et godtar.
 _IOS_ORIGIN = 'capacitor://localhost'
+
+
+def _les_app_skall():
+    """CACHE_NAME fra public/sw.js, altså utgaven denne serveren har."""
+    try:
+        with open(os.path.join(PUBLIC_DIR, 'sw.js'), encoding='utf-8') as f:
+            treff = re.search(r"^const CACHE_NAME = '([^']+)'", f.read(), re.M)
+        return treff.group(1) if treff else None
+    except OSError:
+        return None
+
+
+APP_SKALL = _les_app_skall()
 _arbeidsliste_aktiv = os.environ.get('ARBEIDSLISTE_OVERFORING', '1') != '0'
 _arbeidsliste_lager = arbeidsliste_store.ArbeidslisteLager(os.environ.get('DB_PATH', '/data/stats.db'))
 _arbeidsliste_overforinger = threading.BoundedSemaphore(3)
@@ -3278,6 +3292,9 @@ class Handler(SimpleHTTPRequestHandler):
         # HTML og JSON: Alltid revalider med server slik at oppdateringer slår inn umiddelbart
         elif path_no_query.endswith(('.html', '.json')) or path_no_query == '/' or path_no_query == '/public/index.html':
             self.send_header('Cache-Control', 'no-cache, must-revalidate')
+            # Service workeren bruker JS og CSS fra telefonen når siden hører til samme utgave
+            if APP_SKALL and not path_no_query.endswith('.json'):
+                self.send_header('X-App-Skall', APP_SKALL)
         # Andre filer: Standard 1-time cache
         else:
             self.send_header('Cache-Control', 'max-age=3600')

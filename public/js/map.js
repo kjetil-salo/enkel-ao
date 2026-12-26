@@ -2,18 +2,15 @@
  * Kart-modul for visning av brukerposisjon og AO-lokaliteter
  */
 
-// Versjonert import
-import { erAo3Modus } from './ao-modus.js?v=v1.84.2';
-import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js?v=v1.84.2';
-import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js?v=v1.84.2';
-import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js?v=v1.84.2';
+import { erAo3Modus } from './ao-modus.js';
+import { createAoSite, ensureAoTokens, ensureAoPrivateSites, fetchAoSitesCached, fetchAoSitesByBounds, getCachedPrivateSites, hasFreshPrivateSitesCache, hasActiveAoLogin } from './api.js';
+import { mergeAoSitesWithPrivateCache, isPrivateSite, shouldShowOthersPrivateSites, DEFAULT_MAP_CENTER } from './location.js';
+import { saveLastKnownPosition, loadLastKnownPosition } from './storage.js';
 import { haversine } from './utils.js';
-import { t, getLanguage, applyTranslations } from './i18n.js?v=v1.84.2';
-import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js?v=v1.84.2';
+import { t, getLanguage, applyTranslations } from './i18n.js';
+import { byggFunnPopupDom, lagFunnSirkelStorrelse } from './funn-kart.js';
 
 applyTranslations(); // statisk data-i18n-markup i map.html (back-lenke, FAB, opprett-panel)
-// Versjonert import: HARD avhengighet til navngitte eksporter i en modul som
-// er ny her. Samme begrunnelse som location.js-importen over.
 import {
   knappetekst,
   knappetittel,
@@ -22,7 +19,7 @@ import {
   tilLagretVerdi,
   visLokaliteter,
   visNavn,
-} from './kart-visning.js?v=v1.84.2';
+} from './kart-visning.js';
 import {
   DEFAULT_OFFLINE_AREA_SIDE_M,
   KARTVERKET_TOPO_URL_TEMPLATE,
@@ -44,7 +41,7 @@ import {
   getBoundsDimensionsMeters,
   moveBoundsToCenter,
   resizeBoundsFromCorner,
-} from './offline-area.js?v=v1.84.2';
+} from './offline-area.js';
 import {
   getNetworkMode,
   setNetworkMode,
@@ -61,9 +58,9 @@ import {
   syncOfflineAreas,
   clearAllOfflineData,
   syncNetworkModeToServiceWorker,
-} from './offline-db.js?v=v1.84.2';
-import { initStedsnavnForslag } from './stedsnavn.js?v=v1.84.2';
-import { initAutocomplete } from './autocomplete.js?v=v1.84.2';
+} from './offline-db.js';
+import { initStedsnavnForslag } from './stedsnavn.js';
+import { initAutocomplete } from './autocomplete.js';
 
 // Hent data fra localStorage — fall tilbake til Svortland, Bømlo dersom mapData mangler
 let data = {};

@@ -76,11 +76,11 @@ Hver side laster `/js/theme.js` først for å unngå tema-blink.
 
 | Side | Rolle | Egne modulimporter |
 | --- | --- | --- |
-| `index.html` | Hovedsiden: registrering i tre trinn | `main.js?v=`, `header-plass.js?v=`, `migration-banner.js`, `storage.js`, `photo-picker.js?v=` |
-| `map.html` | Leaflet-kart, pin-drop, offline-områder | `map.js?v=` |
-| `sendt.html` | «Tidligere sendt» + bilde i etterkant | `storage.js`, `share.js`, `photo-picker.js?v=`, `bilde-editor.js?v=`, `api.js?v=` |
-| `settings.html` | Innstillinger, AO-innlogging, offline-lager | `storage.js?v=`, `api.js?v=`, `location.js?v=`, `offline-db.js?v=` |
-| `fellestur.html` | Delt feltloggbok for en gruppe | `fellestur.js?v=` |
+| `index.html` | Hovedsiden: registrering i tre trinn | `main.js`, `header-plass.js`, `migration-banner.js`, `storage.js`, `photo-picker.js` |
+| `map.html` | Leaflet-kart, pin-drop, offline-områder | `map.js` |
+| `sendt.html` | «Tidligere sendt» + bilde i etterkant | `storage.js`, `share.js`, `photo-picker.js`, `bilde-editor.js`, `api.js` |
+| `settings.html` | Innstillinger, AO-innlogging, offline-lager | `storage.js`, `api.js`, `location.js`, `offline-db.js` |
+| `fellestur.html` | Delt feltloggbok for en gruppe | `fellestur.js` |
 | `mine-delinger.html` | Brukerens egne delingslenker | `share.js`, `storage.js` |
 | `ao-direct.html` | Direkte AO-import, egen inline-logikk | ingen (inline) |
 | `medobs.html` | Medobservatør-administrasjon | ingen (inline) |
@@ -110,25 +110,12 @@ Precachet via [sw.js:STATIC_ASSETS]. Filen serveres dynamisk av `server.py` når
   `'/js/kart-visning.js'` i [sw.js:STATIC_ASSETS] dokumenterer presedensen:
   `map.js` importerer den, og mangler den i lista feiler ES-modul-importen
   offline — hele `map.js` evalueres aldri, og kartet blir blankt.
-- **Service workeren registreres med en versjonert URL.** `index.html` gjør
-  `navigator.serviceWorker.register('/sw.js?v=' + VERSION)` fordi Cloudflare
-  overstyrer origins `max-age=300` med fire timer, slik at en endret `/sw.js`
-  ellers kan ligge i edge-cachen og aldri nå installerte apper.
-- **Versjonsstrengen står tre steder i `index.html`**, bevisst atskilt fra
-  `js/version.js`: modultaggen `src="/js/main.js?v=…"`, en inline
-  `const VERSION` for SW-registreringen, og en inline `const VERSION` for
-  footer-teksten. Grunnen står i koden: `/js/version.js` kan selv være cachet i
-  en gammel versjon og dermed fortelle usant om seg selv. Bump alle tre pluss
-  `js/version.js`.
-- **Sider med egen versjonert modultagg må bumpes hver for seg.** I dag gjelder
-  det `index.html` (`main.js?v=`), `map.html` (`map.js?v=`) og `fellestur.html`
-  (`fellestur.js?v=`). Glemmes en, kan Cloudflare holde fast på gammel JS for
-  akkurat den siden i opptil fire timer etter deploy.
-- **Også interne `import … from './x.js?v=…'` mellom modulene må bumpes.**
-  Disse har normalt ingen `?v=` i det hele tatt. En stale kopi som mangler en
-  nylig lagt til navngitt eksport gir `SyntaxError` ved modul-lasting, og det
-  stopper HELE det importerende skriptet — ikke bare den ene funksjonen. Se
-  [./js/EGM.md](./js/EGM.md) for hvilke importer som er versjonert i dag.
+- **Versjonen står bare i `js/version.js`, og utgaven bare i [sw.js:CACHE_NAME].**
+  Ingen JS eller CSS lastes med `?v=`: samme modul med og uten blir to moduler
+  med hver sin tilstand.
+- **Ny HTML får aldri gammel JS.** Serveren merker HTML med `X-App-Skall`. Er den
+  lik [sw.js:CACHE_NAME], svarer workeren med JS og CSS fra cachen uten nett. Er
+  den ulik, hentes de fra nettet og legges ikke i cachen.
 - Precachede bilder lastes ned av ALLE brukere, også de på mobildata i felt.
   `img/nyhet-offline-kart.jpg` og `img/espen.jpg` står i
   [sw.js:STATIC_ASSETS]; hold slike filer små.
@@ -228,7 +215,7 @@ Rekkefølgen er ikke vilkårlig:
 
 ### Service worker-livssyklus
 
-- `navigator.serviceWorker.register('/sw.js?v=' + VERSION)` fra `index.html`.
+- `navigator.serviceWorker.register('/sw.js')` fra `index.html`.
 - `self.skipWaiting()` i `install` og `self.clients.claim()` i `activate` —
   den nye workeren tar over uten å vente på at alle faner lukkes.
 - `message`-lytteren muterer modulvariabelen `currentNetworkMode` fra

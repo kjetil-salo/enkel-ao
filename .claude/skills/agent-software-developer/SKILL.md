@@ -125,15 +125,10 @@ tests/
 ## Fallgruver i dette prosjektet
 
 1. **Ekstern API som krasjer**: AO og Nominatim feiler — alltid `try/except` med graceful respons
-2. **SW-bump glemmes**: Brukere sitter på gammel JS etter deploy. Versjon skal
-   bumpes på FIRE steder, ikke ett: `public/js/version.js`, de tre inline
-   `VERSION`-konstantene i `public/index.html`, `CACHE_NAME` i `public/sw.js`,
-   og en linje i `public/changelog.html`. Se «Versjonering» i `CLAUDE.md`
-3. **Cloudflare holder gammel JS i 4 timer**: en ny navngitt eksport i en modul
-   som importeres med en bar `import ... from './x.js'` kan gi `SyntaxError` og
-   en helt død side hos brukeren, selv om din lokale kopi er fersk. Legger du
-   til en ny eksport andre moduler er avhengige av, må importen versjoneres
-   (`./x.js?v=vX.Y.Z`) og bumpes. Dette har brutt staging minst to ganger
+2. **SW-bump glemmes**: Brukere sitter på gammel JS etter deploy. Kjør
+   `tools/bump-versjon.sh`. Se «Versjonering» i `CLAUDE.md`
+3. **`?v=` på importer**: Skal aldri brukes. Samme modul med og uten `?v=` blir to
+   moduler med hver sin tilstand
 4. **Hardkodede farger i CSS**: Bruk alltid tokens fra `1-tokens.css`
 5. **SQL-injeksjon i LocationDB**: Bruk alltid parameteriserte queries
 6. **font-size < 16px på input**: iOS zoomer automatisk — setter 16px som minimum

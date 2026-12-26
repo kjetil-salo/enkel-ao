@@ -87,7 +87,7 @@ it('formaterTid viser norsk dato og klokkeslett', () => {
 });
 
 describe('kjerneområde', async () => {
-  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js?v=p11');
+  const { kjerneområde } = await import('../../public/js/pattedyr-kart.js');
   it('ser bort fra lokaliteter langt unna der de fleste ligger', () => {
     const sites = [
       { id: 1, lat: 60.39, lon: 5.32 }, { id: 2, lat: 60.40, lon: 5.30 },
@@ -177,7 +177,7 @@ describe('kartdata', async () => {
 });
 
 describe('formFor (polygon foran radius, som fuglekartet)', async () => {
-  const { formFor } = await import('../../public/js/pattedyr-kart.js?v=p11');
+  const { formFor } = await import('../../public/js/pattedyr-kart.js');
 
   it('bruker hentet polygon først', () => {
     const poly = [[60, 5], [60, 5.1], [60.1, 5.1]];

@@ -4,8 +4,8 @@
  * Hentes én gang per konto fra `/api/ao-fornavn` og huskes på enheten. Navnet ligger sammen
  * med brukernavnet det gjelder, så et kontobytte aldri viser navnet til forrige bruker.
  */
-import { postAoMedFornyelse } from './api.js?v=v1.84.2';
-import { aoInnlogging } from './ao-modus.js?v=v1.84.2';
+import { postAoMedFornyelse } from './api.js';
+import { aoInnlogging } from './ao-modus.js';
 
 export const FORNAVN_NOKKEL = 'ao_fornavn_v1';
 // Ga AO ikke noe navn, spør vi ikke på nytt ved hver sidevisning.
