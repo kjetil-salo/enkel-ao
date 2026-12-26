@@ -104,3 +104,15 @@ bedt om.
 **Ikke verifisert mot ekte AO ved utrulling til staging:** at redigeringsskjemaet
 for et publisert funn har samme observatørrader som rapportskjemaet. Avviker det,
 stopper lagringen og funnet publiseres tilbake uendret.
+
+## Lenken til Dagens funn (v1.84.0)
+
+Nederst i hvert sted står «Se hva andre har sett her ↗», som åpner
+`https://dagens.efugl.no/lokalitet?site=<siteId>&dager=10&fra=enkel-ao`. Regelen ligger i
+`public/js/sett-her.js`:
+
+- Bare lokalitets-ID-en sendes, aldri art, dato, funn eller bruker. `fra` telles hos Dagens
+  funn som en ren dagssum.
+- Den vises bare for funn fra de siste ti dagene, som er det Dagens funn viser.
+- Den vises aldri for egne private lokaliteter. Er lista over dem ikke fersk, vises ingen
+  lenker før `ensureAoPrivateSites()` har hentet den.

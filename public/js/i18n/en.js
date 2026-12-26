@@ -856,6 +856,8 @@ export default {
   'sendt.i_gar': 'Yesterday',
   'sendt.handlinger_for': 'Actions for {sted}',
   'sendt.handlinger_sted': 'Site actions',
+  'sendt.sett_her': 'See what others have seen here',
+  'sendt.sett_her_hint': 'Opens Dagens funn',
   'sendt.ko_varsel': '🔴 <strong>Unpublished observations on Artsobservasjoner: {n}.</strong> Others cannot see them until they are published.',
   'sendt.ko_publiser': 'Publish on AO',
   'sendt.sjelden': 'Rare find',

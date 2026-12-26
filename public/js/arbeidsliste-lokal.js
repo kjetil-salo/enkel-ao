@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=v1.83.2';
+import { t } from './i18n.js?v=v1.84.0';
 
 // Den innhentede lista har egen nøkkel slik at en eldre fane kan lagre sin
 // lokale liste uten å overskrive kopien. Én fane av gangen kan redigere kopien.

@@ -723,3 +723,24 @@ test.describe('AO 3', () => {
     expect(kall.map((k) => k.path)).not.toContain('/api/ao-my-sightings');
   });
 });
+
+test('lenker til Dagens funn, men aldri for egne private lokaliteter', async ({ page }) => {
+  const d = new Date();
+  const idag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await page.addInitScript(() => localStorage.setItem('ao_private_sites',
+    JSON.stringify({ ts: Date.now(), sites: [{ id: 20, name: 'Hagen' }] })));
+  await aapne(page, funn.map(f => ({ ...f, date: idag })));
+  await page.getByRole('button', { name: 'Vis alle', exact: true }).click();
+  const lenker = page.locator('.sett-her:visible');
+  await expect(lenker).toHaveCount(1);
+  await expect(lenker).toHaveAttribute('href', 'https://dagens.efugl.no/lokalitet?site=10&dager=10&fra=enkel-ao');
+});
+
+test('viser ingen lenke til Dagens funn når private lokaliteter ikke er kjent', async ({ page }) => {
+  const d = new Date();
+  const idag = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  await aapne(page, funn.map(f => ({ ...f, date: idag })));
+  await page.getByRole('button', { name: 'Vis alle', exact: true }).click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.sett-her:visible')).toHaveCount(0);
+});

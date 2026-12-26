@@ -859,6 +859,8 @@ export default {
   'sendt.i_gar': 'I går',
   'sendt.handlinger_for': 'Handlingar for {sted}',
   'sendt.handlinger_sted': 'Handlingar for staden',
+  'sendt.sett_her': 'Sjå kva andre har sett her',
+  'sendt.sett_her_hint': 'Opnar Dagens funn',
   'sendt.ko_varsel': '🔴 <strong>Du har {n} funn som ikkje er publiserte hjå Artsobservasjoner.</strong> Dei er usynlege for andre til dei vert publiserte.',
   'sendt.ko_publiser': 'Publiser hjå AO',
   'sendt.sjelden': 'Sjeldan funn',
