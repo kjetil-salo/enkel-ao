@@ -16,7 +16,7 @@ AO3. Brukeren må bekrefte e-postadressen før kontoen kan brukes.
 
 Alle innloggingsinnganger i appen (statusmerket «Logg inn» i toppraden,
 «Publiser med ett trykk – logg inn», lokalitetssøket, sendt-siden osv.) går til
-`/profil.html`. Der vises «Ny her?»-blokken (`#ny-ao-bruker`) over
+`/profil.html`. Der vises «Ny her?»-blokken (`#ny-ao-bruker`) rett under
 innloggingsfeltene når enheten ikke har noen lagret AO-innlogging.
 
 - Blokken vurderes ved sidelast, etter vellykket innlogging og ved «Fjern

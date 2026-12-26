@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.84.0" />
+    <link rel="stylesheet" href="style.css?v=v1.84.1" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -45,73 +45,14 @@
       </div>
 
       <div>
-        <h3 style="margin:0 0 4px 0;font-size:1em;color:var(--text,#e5e7eb);" data-i18n="settings.ao_login.heading">AO-innlogging</h3>
-        <!-- «Ny her?» vises bare når enheten ikke har noen AO-innlogging. Lenken MÅ ha
-             target=_blank: arbeidslista ligger i localStorage og overlever uansett, men en
-             navigering i samme vindu ville tatt brukeren ut av appen (også i standalone-PWA).
-             Voktes av tests/unit/registreringslenker.test.js og profil-ny-bruker.spec.ts. -->
-        <section id="ny-ao-bruker" class="ny-ao-bruker" hidden>
-          <h4 class="ny-ao-bruker-tittel" data-i18n="profile.new_user.heading">👋 Ny her?</h4>
-          <p class="ny-ao-bruker-intro" data-i18n="profile.new_user.intro">For å publisere funn rett fra appen trenger du en konto hos Artsobservasjoner. Slik gjør du:</p>
-          <ol class="ny-ao-bruker-steg">
-            <li data-i18n="profile.new_user.step1">Opprett kontoen hos Artsdatabanken, som driver Artsobservasjoner. Det er gratis, og siden åpnes i en ny fane.</li>
-            <li data-i18n="profile.new_user.step2">Du får en e-post som må bekreftes. Finner du den ikke, sjekk søppelpost.</li>
-            <li data-i18n="profile.new_user.step3">Kom tilbake hit og logg inn med e-postadressen og passordet du valgte.</li>
-            <li data-i18n="profile.new_user.step4">Observasjonene dine blir liggende i appen så lenge.</li>
-          </ol>
-          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
-            class="btn btn-primary-action ny-ao-bruker-knapp" id="ny-ao-bruker-knapp"
-            data-i18n="profile.new_user.button">Opprett gratis konto hos Artsobservasjoner ↗</a>
-        </section>
-        <p style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.ao_login.desc1">
-          Logg inn med Artsobservasjoner-kontoen din for å publisere funn direkte fra appen.
-          Brukernavn og passord sendes kun videre til Artsobservasjoner.no — de lagres <strong>aldri</strong> på serveren,
-          bare lokalt i nettleseren din så du slipper å logge inn hver gang.
-          Du velger selv: lagre passordet for direkte publisering, eller la det stå tomt og bruk «Kopier &amp; åpne AO-import» i stedet.
-          Du kan tømme feltene når som helst.
-        </p>
-        <p id="ao-login-desc2" style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n-html="settings.ao_login.desc2">
-          Har du ikke AO-bruker?
-          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
-            style="color:#3b82f6;text-decoration:underline;">Opprett gratis konto på Artsobservasjoner.no ↗</a>
-        </p>
-        <!-- AO2/AO3-modus (docs/ao2-ao3-modus.md). Mønster fra Feltlogg: AO 2 er standard,
-             og et bytte logger rett inn på den valgte tjenesten med samme e-post og passord. -->
-        <fieldset class="ao-modus" id="ao-modus">
-          <legend class="ao-modus-tittel" data-i18n="ao_modus.heading">Hvilken Artsobservasjoner vil du bruke?</legend>
-          <p class="ao-modus-intro" data-i18n="ao_modus.intro">For de fleste er det ingen forskjell. Konto, passord og funn er de samme.</p>
-          <label class="ao-modus-valg">
-            <input type="radio" name="ao-modus" value="ao2" />
-            <span class="ao-modus-innhold">
-              <strong data-i18n="ao_modus.ao2_label">AO 2 (anbefalt)</strong>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro">+ Har alt appen kan, også det AO 3 mangler</span>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro2">+ Logg inn med brukernavn eller e-post</span>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro3">+ Går over til AO 3 av seg selv når AO 2 ikke svarer, hvis du logger inn med e-post</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao2_con">− Artsdatabanken skal fase ut AO 2, men har ikke satt dato</span>
-            </span>
-          </label>
-          <label class="ao-modus-valg">
-            <input type="radio" name="ao-modus" value="ao3" />
-            <span class="ao-modus-innhold">
-              <strong data-i18n="ao_modus.ao3_label">AO 3</strong>
-              <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">+ Den nye Artsobservasjoner, som skal erstatte AO 2. Nesten alt i appen virker likt</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con">− Krever e-postadresse, ikke brukernavn</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− I «Tidligere sendt» vises ikke merknader fra AO, og du kan ikke fjerne deg selv fra andres funn</span>
-              <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− «Interessant» finnes ikke, og funn merket «andrehånds» eller «ikke spontan» må limes inn i AO 3s import</span>
-            </span>
-          </label>
-          <p class="ao-modus-bytte" id="ao-modus-bytte" hidden data-i18n="ao_modus.switched">Du har byttet tjeneste. E-post og passord er de samme.</p>
-        </fieldset>
-        <p id="ao-reserve-hint" style="font-size:0.82em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.reserve_hint">
-          Bruk e-postadressen til AO-kontoen din hvis du vil bruke AO3 når AO2 er nede.
-        </p>
-        <p id="ao-epost-hint" class="ao-epost-hint" role="status" hidden data-i18n="ao_epost.profil">
-          Bruk helst e-postadressen til den samme Artsobservasjoner-kontoen, med det samme passordet. Den nye Artsobservasjoner godtar bare e-post, og med e-post går appen over av seg selv.
-        </p>
+        <h3 style="margin:0 0 4px 0;font-size:1.1em;color:var(--text,#e5e7eb);" data-i18n="settings.ao_login.heading">Logg inn på Artsobservasjoner</h3>
+        <p style="font-size:0.9em;color:var(--muted,#aaa);margin:0 0 14px 0;" data-i18n="settings.ao_login.desc1">Da kan du sende funnene dine rett fra appen.</p>
         <div style="margin-bottom:12px;">
           <label for="ao-username" id="ao-username-label" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.username_label">E-post eller brukernavn</label>
-          <input type="text" id="ao-username" autocomplete="username" placeholder="ditt_brukernavn" data-i18n-attr="placeholder:settings.ao_login.username_placeholder"
+          <input type="text" id="ao-username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="navn@eksempel.no" data-i18n-attr="placeholder:settings.ao_login.username_placeholder"
             style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:var(--text,#e5e7eb);font-size:16px;box-sizing:border-box;" />
+          <p id="ao-reserve-hint" class="ao-felt-hint" data-i18n="settings.ao_login.reserve_hint">Bruk helst e-posten. Den virker også i den nye Artsobservasjoner (AO 3).</p>
+          <p id="ao-epost-hint" class="ao-epost-hint" role="status" hidden data-i18n="ao_epost.profil">Bytt gjerne til e-posten på den samme kontoen. Den nye Artsobservasjoner (AO 3) godtar ikke brukernavn. Passordet er det samme.</p>
         </div>
         <div>
           <label for="ao-password" style="display:block;font-size:0.88em;color:var(--muted,#aaa);margin-bottom:4px;" data-i18n="settings.ao_login.password_label">Passord</label>
@@ -123,28 +64,74 @@
           </div>
         </div>
         <button type="button" id="test-ao-login" data-i18n="settings.ao_login.login_btn"
-          style="margin-top:14px;width:100%;padding:10px;border-radius:8px;border:none;background:#3b82f6;color:white;font-size:1em;cursor:pointer;">
+          style="margin-top:14px;width:100%;min-height:44px;padding:10px;border-radius:8px;border:none;background:#3b82f6;color:white;font-size:1em;cursor:pointer;">
           🔐 Logg inn
         </button>
         <div id="ao-login-status" style="display:none;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;"></div>
+        <p class="ao-felt-hint" data-i18n="settings.ao_login.lagring">Brukernavn og passord lagres bare på denne enheten, ikke på serveren vår.</p>
         <button type="button" id="clear-ao-login" data-i18n="settings.ao_login.clear_btn"
           style="display:none;margin-top:10px;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:transparent;color:var(--muted,#aaa);font-size:0.92em;cursor:pointer;">
           🚪 Fjern innlogging fra denne enheten
         </button>
+        <p id="ao-login-desc2" class="ao-felt-hint" data-i18n-html="settings.ao_login.desc2">
+          Har du ikke konto?
+          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
+            style="color:#3b82f6;text-decoration:underline;">Opprett en gratis hos Artsobservasjoner ↗</a>
+        </p>
+        <!-- «Ny her?» vises bare når enheten ikke har noen AO-innlogging. Lenken MÅ ha
+             target=_blank: arbeidslista ligger i localStorage og overlever uansett, men en
+             navigering i samme vindu ville tatt brukeren ut av appen (også i standalone-PWA).
+             Voktes av tests/unit/registreringslenker.test.js og profil-ny-bruker.spec.ts. -->
+        <section id="ny-ao-bruker" class="ny-ao-bruker" hidden>
+          <h4 class="ny-ao-bruker-tittel" data-i18n="profile.new_user.heading">👋 Ny her?</h4>
+          <p class="ny-ao-bruker-intro" data-i18n="profile.new_user.intro">Du trenger en gratis konto hos Artsobservasjoner for å sende funn rett fra appen.</p>
+          <ol class="ny-ao-bruker-steg">
+            <li data-i18n="profile.new_user.step1">Opprett kontoen hos Artsdatabanken, som driver Artsobservasjoner. Siden åpnes i en ny fane.</li>
+            <li data-i18n="profile.new_user.step2">Bekreft e-posten du får. Finner du den ikke, sjekk søppelpost.</li>
+            <li data-i18n="profile.new_user.step3">Kom tilbake hit og logg inn. Funnene dine ligger trygt i appen så lenge.</li>
+          </ol>
+          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
+            class="btn btn-primary-action ny-ao-bruker-knapp" id="ny-ao-bruker-knapp"
+            data-i18n="profile.new_user.button">Opprett gratis konto ↗</a>
+        </section>
       </div>
 
       <p style="margin:22px 0 0 0;padding-top:18px;border-top:1px solid rgba(148,163,184,0.12);font-size:0.85em;">
         <a href="/artsobservasjoner.html" style="color:#3b82f6;text-decoration:none;" data-i18n="profile.ao_page_link">📨 Meldinger, lokaliteter og arts-tall fra Artsobservasjoner →</a>
       </p>
+
+      <!-- AO2/AO3-modus (docs/ao2-ao3-modus.md). Sammenfoldet: nesten ingen trenger å velge.
+           Et bytte logger rett inn på den valgte tjenesten med samme e-post og passord. -->
+      <details class="ao-modus" id="ao-modus">
+        <summary class="ao-modus-tittel"><span data-i18n="ao_modus.heading">Artsobservasjoner-versjon</span>: <span id="ao-modus-valgt">AO 2</span></summary>
+        <p class="ao-modus-intro" data-i18n="ao_modus.intro">Du trenger vanligvis ikke å endre dette. Konto, passord og funn er de samme.</p>
+        <label class="ao-modus-valg">
+          <input type="radio" name="ao-modus" value="ao2" />
+          <span class="ao-modus-innhold">
+            <strong data-i18n="ao_modus.ao2_label">AO 2 (anbefalt)</strong>
+            <span class="ao-modus-pluss" data-i18n="ao_modus.ao2_pro">Har alt appen kan. Svarer ikke AO 2, bruker appen AO 3 av seg selv hvis du er logget inn med e-post.</span>
+          </span>
+        </label>
+        <label class="ao-modus-valg">
+          <input type="radio" name="ao-modus" value="ao3" />
+          <span class="ao-modus-innhold">
+            <strong data-i18n="ao_modus.ao3_label">AO 3</strong>
+            <span class="ao-modus-pluss" data-i18n="ao_modus.ao3_pro">Den nye Artsobservasjoner, som skal erstatte AO 2. Krever e-post. Nesten alt virker likt, men dette mangler:</span>
+            <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con2">− Merknader fra AO i «Tidligere sendt», og å fjerne deg selv fra andres funn</span>
+            <span class="ao-modus-minus" data-i18n="ao_modus.ao3_con3">− «Interessant». Funn merket «andrehånds» eller «ikke spontan» må du lime inn i AO 3 selv</span>
+          </span>
+        </label>
+        <p class="ao-modus-bytte" id="ao-modus-bytte" hidden data-i18n="ao_modus.switched">Du har byttet tjeneste. E-post og passord er de samme.</p>
+      </details>
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.84.0';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.84.1';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.84.0';
-      import { initAoStatus } from './js/ao-status.js?v=v1.84.0';
-      import { FORNAVN_NOKKEL, hentFornavn } from './js/fornavn.js?v=v1.84.0';
-      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.84.0';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.84.1';
+      import { initAoStatus } from './js/ao-status.js?v=v1.84.1';
+      import { FORNAVN_NOKKEL, hentFornavn } from './js/fornavn.js?v=v1.84.1';
+      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.84.1';
       initAoStatus();
 
       applyTranslations();
@@ -206,6 +193,7 @@
       function visModus() {
         const ao3 = erValgtAo3();
         modusRadioer.forEach((r) => { r.checked = r.value === hentAoModus(); });
+        document.getElementById('ao-modus-valgt').textContent = ao3 ? 'AO 3' : 'AO 2';
         oppdaterEpostHint();
         document.getElementById('ao-username-label').textContent =
           t(ao3 ? 'ao_modus.username_label_ao3' : 'settings.ao_login.username_label');
@@ -221,8 +209,11 @@
         modusByttet.hidden = false;
         visModus();
         updateClearLoginVisibility();
-        if (aoUsernameInput.value.trim() && aoPasswordInput.value) testLoginBtn.click();
-        else (aoUsernameInput.value.trim() ? aoPasswordInput : aoUsernameInput).focus();
+        if (aoUsernameInput.value.trim() && aoPasswordInput.value) {
+          testLoginBtn.click();
+          // Svaret vises ved innloggingen, over versjonsvalget.
+          loginStatus.scrollIntoView({ block: 'center' });
+        } else (aoUsernameInput.value.trim() ? aoPasswordInput : aoUsernameInput).focus();
       }));
 
       // Test innlogging

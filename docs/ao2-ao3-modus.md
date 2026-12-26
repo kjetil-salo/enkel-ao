@@ -1,7 +1,7 @@
 # AO 2 eller AO 3
 
 Fra v1.78.0 velger brukeren selv hvilken Artsobservasjoner appen skal bruke, under
-**Profil → AO-innlogging**. AO 2 er standard og merket «anbefalt». Valget gjelder hele
+**Profil → Artsobservasjoner-versjon** (sammenfoldet nederst på siden fra v1.84.1). AO 2 er standard og merket «anbefalt». Valget gjelder hele
 appen. Mønsteret er hentet fra Feltlogg, som har det samme valget som radioknapper på
 innloggingssiden.
 

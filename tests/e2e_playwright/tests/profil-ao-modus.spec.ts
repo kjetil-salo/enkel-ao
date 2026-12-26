@@ -26,6 +26,11 @@ async function seed(page, verdier: Record<string, string>) {
   }, verdier);
 }
 
+const velg = async (page, modus: string) => {
+  await page.locator('#ao-modus').evaluate((d: HTMLDetailsElement) => { d.open = true; });
+  await page.locator(`input[name="ao-modus"][value="${modus}"]`).check();
+};
+
 const ls = (page, k: string) => page.evaluate((n) => localStorage.getItem(n), k);
 
 test.beforeEach(async ({ context }) => {
@@ -40,6 +45,16 @@ test('AO 2 er valgt som standard', async ({ page }) => {
   await expect(page.locator('#ao-modus-bytte')).toBeHidden();
 });
 
+test('innloggingen står først, og versjonsvalget er lukket og viser hva som er valgt', async ({ page }) => {
+  await seed(page, { aoModus_v1: 'ao3' });
+  await page.goto('/profil.html');
+  await expect(page.locator('#ao-modus-valgt')).toHaveText('AO 3');
+  await expect(page.locator('input[name="ao-modus"][value="ao2"]')).toBeHidden();
+  await page.locator('#ao-modus summary').click();
+  await expect(page.locator('input[name="ao-modus"][value="ao2"]')).toBeVisible();
+  await expect(page.locator('#test-ao-login')).toBeInViewport();
+});
+
 test('bytte beholder e-post og passord, logger rett inn på den andre tjenesten og overlever reload', async ({ page }) => {
   await seed(page, { ...SESJON, aoProject_v1: '{"id":1}' });
   const kall: any[] = [];
@@ -51,7 +66,7 @@ test('bytte beholder e-post og passord, logger rett inn på den andre tjenesten 
   await page.goto('/profil.html');
   await expect(page.locator('#ao-password')).not.toHaveValue('');
 
-  await page.locator('input[name="ao-modus"][value="ao3"]').check();
+  await velg(page, 'ao3');
 
   await expect(page.locator('#ao-login-status')).toContainText('Innlogget på AO 3');
   await expect(page.locator('#ao-password')).toHaveValue('hemmelig');
@@ -71,7 +86,7 @@ test('bytte beholder e-post og passord, logger rett inn på den andre tjenesten 
   await expect(page.locator('#ao-modus-bytte')).toBeHidden();
 
   // Tilbake til AO 2: nøkkelen fjernes (fravær = standard).
-  await page.locator('input[name="ao-modus"][value="ao2"]').check();
+  await velg(page, 'ao2');
   expect(await ls(page, 'aoModus_v1')).toBeNull();
   await expect(page.locator('#ao-reserve-hint')).toBeVisible();
   await expect.poll(() => ls(page, 'ao_tokens')).toContain('ny');
@@ -90,8 +105,8 @@ test('raskt bytte fram og tilbake ender med innlogging på den valgte tjenesten'
     await route.fulfill({ json: ao3 ? { success: true, via: 'ao3' } : { success: true, loginToken: 'ny', authCookie: 'ny', userId: '42' } });
   });
   await page.goto('/profil.html');
-  await page.locator('input[name="ao-modus"][value="ao3"]').check();
-  await page.locator('input[name="ao-modus"][value="ao2"]').check();
+  await velg(page, 'ao3');
+  await velg(page, 'ao2');
   slipp();
   await expect.poll(() => ls(page, 'ao_tokens')).toContain('ny');
 });
@@ -99,7 +114,7 @@ test('raskt bytte fram og tilbake ender med innlogging på den valgte tjenesten'
 test('bytte til AO 3 med bare brukernavn beholder passordet og ber om e-post', async ({ page }) => {
   await seed(page, { ...SESJON, ao_username: 'testalias' });
   await page.goto('/profil.html');
-  await page.locator('input[name="ao-modus"][value="ao3"]').check();
+  await velg(page, 'ao3');
   await expect(page.locator('#ao-login-status')).toContainText('krever e-postadressen');
   await expect(page.locator('#ao-password')).toHaveValue('hemmelig');
 });

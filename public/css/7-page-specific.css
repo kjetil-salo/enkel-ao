@@ -3499,13 +3499,14 @@ body.theme-clean .loc-pinned {
 .ao-modus {
   border: var(--border-width) solid var(--border-color-medium);
   border-radius: var(--radius-md);
-  padding: var(--space-sm) var(--space-md) var(--space-md);
-  margin: 0 0 var(--space-md) 0;
+  padding: 0 var(--space-md);
+  margin: var(--space-md) 0 0;
 }
+.ao-modus[open] { padding-bottom: var(--space-md); }
 .ao-modus-tittel {
-  font-size: var(--font-base);
-  font-weight: var(--font-weight-semibold);
-  padding: 0 var(--space-xs);
+  font-size: var(--font-sm);
+  padding: var(--space-md) 0;
+  cursor: pointer;
 }
 .ao-modus-intro {
   margin: 0 0 var(--space-sm);
@@ -3537,8 +3538,13 @@ body.theme-clean .loc-pinned {
   font-size: var(--font-sm);
   color: var(--color-muted);
 }
+.ao-felt-hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--font-sm);
+  color: var(--color-muted);
+}
 .ao-epost-hint {
-  margin: 0 0 var(--space-md) 0;
+  margin: var(--space-sm) 0 0;
   padding: var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--color-warning-soft);
