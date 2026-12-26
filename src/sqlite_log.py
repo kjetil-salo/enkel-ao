@@ -106,6 +106,13 @@ def log_ai(bruker: str, funksjon: str, modell: str, inn: int, ut: int, ms: int =
         return False
 
 
+def antall_ai_i_dag(funksjon: str) -> int:
+    """Modellkall for funksjonen siden midnatt UTC."""
+    with _connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM ai_bruk WHERE funksjon = ? AND ts >= date('now')",
+                            (funksjon,)).fetchone()[0]
+
+
 def get_ai_regnskap() -> dict:
     """Tokens (inn + ut) og kall per bruker i dag, siste 30 dager og totalt, med fordeling
     på funksjon siste 30 dager, og svartid per funksjon og modell siste 30 dager.

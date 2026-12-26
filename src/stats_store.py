@@ -71,6 +71,15 @@ def log_ai(bruker: str, funksjon: str, modell: str, inn: int, ut: int, ms: int =
         return False
 
 
+def antall_ai_i_dag(funksjon: str) -> int:
+    """Modellkall i dag. 0 når tallet ikke kan leses: tale skal ikke dø av en låst base."""
+    try:
+        return sqlite_log.antall_ai_i_dag(funksjon)
+    except Exception as e:
+        logger.warning(f"[stats] AI-bruken i dag kunne ikke leses: {e}")
+        return 0
+
+
 def get_ai_regnskap():
     """AI-regnskapet fra SQLite, eller None når det ikke kan leses."""
     try:

@@ -110,7 +110,8 @@ Uten posisjon (typisk PC) brukes navnesøket fritt, som før.
   `oppdaterSkjema`, så den eier ikke `appState` selv.
 - **`POST /api/tale-kommando`** — `{lyd: base64, mime, aktiviteter, lokaliteter}` → `{ok, hort,
   kommandoer, modell}`. Serveren tolker bare, den registrerer aldri noe. Kvote 60 kall per
-  10 min per IP. Feil gir `{ok: false, error}`. Body-tak 5 MB, lyd maks 3 MB.
+  10 min per IP, og høyst `TALE_MAKS_PER_DOGN` (300) modellkall per døgn for hele serveren. Bare
+  kall fra egne apper godtas (Origin mot `TALE_OPPRINNELSER`, iPhone-appen eller serverens egen adresse). Feil gir `{ok: false, error}`. Body-tak 5 MB, lyd maks 3 MB.
 - **`src/tale.py`** — sender lyden rett til Gemini (`generateContent` med `inlineData`),
   med JSON-skjema (`responseSchema`) og eksempler i instruksen. Samme modellkjede som
   ask-ao (`GEMINI_TALEMODELLER`, standard `gemini-3.1-flash-lite,gemini-3.5-flash-lite`),

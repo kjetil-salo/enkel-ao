@@ -1355,6 +1355,11 @@ def _mark_env_owned_sites(sites):
         pass
 
 
+# Appen spør om inntil 250 km² (MAX_OFFLINE_AREA_KM2 i offline-area.js), ellers mye mindre.
+# Uten tak ga ett kall over hele landet nesten hele lokalitetsbasen (målt 26.12.2026).
+_MAKS_AREAL_KM2 = 300
+
+
 def handle_ao_sites_search(lat=None, lon=None, size_m=600.0, ao_mobile_base_url='https://mobil.artsobservasjoner.no', user_id=None, login_token=None, auth_cookie=None, location_db=None, username=None, north=None, south=None, east=None, west=None, client_ip=None, kun_egne=False):
     """Håndter søk etter AO-lokaliteter.
 
@@ -1397,8 +1402,13 @@ def handle_ao_sites_search(lat=None, lon=None, size_m=600.0, ao_mobile_base_url=
             size_m = max(lat_span_m, lon_span_m) / 2.0
         else:
             size_m = float(size_m) if size_m else 600.0
+            lat_span_m = lon_span_m = 2.0 * size_m
     except (ValueError, TypeError):
         raise ValueError('Ugyldig lat/lon/size')
+
+    # `not <=` og ikke `>`, så NaN også avvises
+    if not lat_span_m * lon_span_m / 1e6 <= _MAKS_AREAL_KM2:
+        raise ValueError('Området er for stort')
 
     # Kart fra lokal base (KART_FRA_LOKAL_DB=1, foreløpig bare staging): ~2 ms mot 1–3 s hos AO3.
     # Basen er fuglebasen fra lokalitetsuttrekket + steder Dagens Funn har sett i åpne funn.

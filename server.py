@@ -260,11 +260,27 @@ _arbeidsliste_skrive_hits = {}
 _tale_hits = {}
 TALE_MAX_PER_WINDOW = 60
 TALE_WINDOW_SEC = 600
+# Tak på modellkall per døgn (UTC) for hele serveren, så regningen er begrenset uansett
+# hvem som kaller. Høyeste målte døgn var 47 (13.12.2026).
+TALE_MAKS_PER_DOGN = int(os.environ.get('TALE_MAKS_PER_DOGN', '300'))
+# Nettadressene som får bruke tale, i tillegg til den serveren selv svarer på. Listes
+# fordi Host bak tunnelen ikke er adressen brukeren skrev inn.
+_TALE_OPPRINNELSER = {o.strip().lower() for o in os.environ.get(
+    'TALE_OPPRINNELSER', 'https://ao.efugl.no,https://aos.efugl.no').split(',') if o.strip()}
+
+# Lokalitetsbasen skal kunne brukes i appen, men ikke tappes. Romslig: et kartdrag er ett
+# kall, et søk ett per tastepause, og flere brukere kan dele IP på mobilnettet.
+# Arealet per kall begrenses i handle_ao_sites_search().
+_ao_sites_hits = {}
+AO_SITES_MAX_PER_WINDOW = 300
+_ao_autocomplete_hits = {}
+AO_AUTOCOMPLETE_MAX_PER_WINDOW = 600
+LOKALITET_WINDOW_SEC = 600
 
 # Alle rate-limit-bøttene over, kun for den periodiske oppryddingen i _rate_ok:
 # uten den vokser hver dict med én nøkkel per unike IP noen gang sett, for alltid.
 _ALLE_RATE_HITS = (
-    _tale_hits,
+    _tale_hits, _ao_sites_hits, _ao_autocomplete_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
     _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao3_oppslag_hits, _ao3_endre_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
@@ -2412,6 +2428,18 @@ class Handler(SimpleHTTPRequestHandler):
             logger.error(f'[AO-REFRESH] Feil: {e}')
             self._send_json({'error': str(e)}, status=500)
 
+    def _tale_fra_appen(self):
+        """Kommer talekallet fra en av våre egne apper?
+
+        Nettlesere sender alltid Origin på POST, og en nettside kan ikke forfalske den, så
+        andre nettsider stoppes. Et skript kan skrive hva det vil. Mot det er døgntaket
+        (TALE_MAKS_PER_DOGN) vernet.
+        """
+        origin = self.headers.get('Origin', '').lower()
+        host = self.headers.get('Host', '').lower()
+        return (origin == _IOS_ORIGIN or origin in _TALE_OPPRINNELSER
+                or bool(host) and origin in (f'https://{host}', f'http://{host}'))
+
     def _handle_tale_kommando_post(self):
         """Talekommando (POC): `{lyd: base64, mime, aktiviteter}` → `{hort, kommandoer}`.
 
@@ -2428,6 +2456,14 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if not _rate_ok(_tale_hits, self._client_ip(), TALE_MAX_PER_WINDOW, TALE_WINDOW_SEC):
             self._send_json({'ok': False, 'error': 'For mange talekommandoer, vent litt'}, status=429)
+            return
+        if not self._tale_fra_appen():
+            logger.warning('[TALE] Avvist kall utenfra')
+            self._send_json({'ok': False, 'error': 'Tale kan bare brukes fra Enkel-AO'}, status=403)
+            return
+        if stats_store.antall_ai_i_dag('tale') >= TALE_MAKS_PER_DOGN:
+            logger.warning('[TALE] Døgntaket er nådd')
+            self._send_json({'ok': False, 'error': 'Tale er brukt opp for i dag. Prøv igjen i morgen'}, status=429)
             return
         try:
             content_length = int(self.headers.get('Content-Length', 0))
@@ -2880,7 +2916,15 @@ class Handler(SimpleHTTPRequestHandler):
         south_raw = (params.get('south', [''])[0] or params.get('minLat', [''])[0]).strip()
         east_raw = (params.get('east', [''])[0] or params.get('maxLon', [''])[0]).strip()
         west_raw = (params.get('west', [''])[0] or params.get('minLon', [''])[0]).strip()
-        
+        kun_egne = params.get('kilde', [''])[0] == 'egne'
+
+        # Brukerens egne hentes hos AO og sier ikke noe om basen, så de teller ikke
+        if not kun_egne and not _rate_ok(_ao_sites_hits, self._client_ip(),
+                                         AO_SITES_MAX_PER_WINDOW, LOKALITET_WINDOW_SEC):
+            logger.warning('[LOKALITETSKVOTE] ao-sites: %s', self._client_ip())
+            self._send_json({'sites': [], 'error': 'For mange oppslag, vent litt'}, status=429)
+            return
+
         # Hent bruker-auth fra headers (sendt fra frontend)
         login_token, auth_cookie, user_id, username = self._read_ao_auth_headers()
         logger.debug(f'ao-sites mottok auth: user_id={user_id is not None}, login_token={login_token is not None}, auth_cookie={auth_cookie is not None}')
@@ -2897,7 +2941,6 @@ class Handler(SimpleHTTPRequestHandler):
                     'east': east_raw,
                     'west': west_raw,
                 }
-            kun_egne = params.get('kilde', [''])[0] == 'egne'
             sites, refreshed_auth_cookie, refreshed_login_token, auth_failed = handle_ao_sites_search(
                 lat_raw, lon_raw, size_raw, ao_mobile_base, user_id, login_token, auth_cookie,
                 location_db=_location_db, username=username, client_ip=self._client_ip(),
@@ -3021,6 +3064,12 @@ class Handler(SimpleHTTPRequestHandler):
 
         if not term or len(term) < 2:
             self._send_json({'results': [], 'refreshed_auth_cookie': None, 'refreshed_login_token': None})
+            return
+
+        if not _rate_ok(_ao_autocomplete_hits, self._client_ip(),
+                        AO_AUTOCOMPLETE_MAX_PER_WINDOW, LOKALITET_WINDOW_SEC):
+            logger.warning('[LOKALITETSKVOTE] ao-autocomplete: %s', self._client_ip())
+            self._send_json({'results': [], 'refreshed_auth_cookie': None, 'refreshed_login_token': None}, status=429)
             return
 
         logger.debug(f'[AO-AUTOCOMPLETE] Søk: term={term}, autentisert={bool(login_token and auth_cookie)}, user_id={user_id}, pos={lat},{lon}')
