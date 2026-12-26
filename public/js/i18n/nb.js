@@ -619,7 +619,6 @@ export default {
   'export.ao3_manual_wait': 'Du kan også vente og publisere på nytt senere. Ingenting er sendt, og lista er beholdt.',
   'export.ao3_wrong_owner': '❌ Den innhentede lista tilhører en annen AO-konto. Ingenting er sendt. Logg inn på kontoen som eier lista.',
   'ao_modus.f.opprett_lokalitet': 'Å opprette lokaliteter fra appen',
-  'ao_modus.f.artstall': 'Arts-tall og meldinger',
   'ao_modus.f.prosjekter': 'Prosjekter',
   'location.create.not_logged_in': 'Ikke innlogget på AO',
   'overforing.tittel': 'Overfør arbeidslista',

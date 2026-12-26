@@ -20,7 +20,7 @@
  */
 import { hentAktivFellestur, hentMittNavn } from './fellestur-client.js';
 import { showToast } from './ui.js';
-import { t } from './i18n.js?v=v1.82.1';
+import { t } from './i18n.js?v=v1.82.2';
 
 const MIRROR_KEY = 'fellesturMirror_v1';
 const FEIL_TOAST_INTERVAL_MS = 30000;

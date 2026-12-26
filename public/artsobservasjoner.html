@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.82.1" />
+    <link rel="stylesheet" href="style.css?v=v1.82.2" />
     <style>
       .settings-card {
         background: var(--card-bg, #111827);
@@ -117,12 +117,12 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.82.1';
-      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.82.1';
-      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.82.1';
-      import { erAo3Modus, ao3Mangler } from './js/ao-modus.js?v=v1.82.1';
-      import { initAoStatus } from './js/ao-status.js?v=v1.82.1';
-      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin } from './js/api.js?v=v1.82.1';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.82.2';
+      import { hentAoMeldinger, hentAoInnboksForhandsvisning, hentAoSamtaleSisteMelding, hentAoDriftsmeldingerForhandsvisning } from './js/ao-messages.js?v=v1.82.2';
+      import { hentAoArtstall } from './js/ao-species-stats.js?v=v1.82.2';
+      import { erAo3Modus } from './js/ao-modus.js?v=v1.82.2';
+      import { initAoStatus } from './js/ao-status.js?v=v1.82.2';
+      import { getCachedPrivateSites, ensureAoTokens, fetchAndCachePrivateSites, hasActiveAoLogin, aoInnlogging } from './js/api.js?v=v1.82.2';
 
       applyTranslations();
       document.title = t('ao_page.page_title');
@@ -157,12 +157,6 @@
       }
 
       async function lastArtstall() {
-        if (erAo3Modus()) {
-          // Arts-tall og meldinger finnes bare mot AO 2 ennå (docs/ao2-ao3-modus.md).
-          document.getElementById('ao-species-body').innerHTML =
-            `<p style="margin:0;color:var(--muted,#aaa);">${_esc(ao3Mangler(t('ao_modus.f.artstall')))}</p>`;
-          return;
-        }
         const data = await hentAoArtstall();
         renderArtstall(data);
       }
@@ -220,6 +214,7 @@
           aoMessagesBody.innerHTML = `<p style="margin:0;color:var(--muted,#aaa);">${t('settings.ao_messages.unknown')}</p>`;
           return;
         }
+        const ao3 = erAo3Modus();
         const total = (data.nyeMeldinger || 0) + (data.nyeVarsler || 0);
         if (total === 0) {
           aoMessagesBody.innerHTML = `<p style="margin:0;">${t('settings.ao_messages.none')}</p>`;
@@ -228,12 +223,12 @@
         const linkStyle = 'display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:8px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:inherit;text-decoration:none;';
         let html = '<div style="display:flex;flex-direction:column;gap:8px;">';
         if (data.nyeMeldinger) {
-          html += `<a href="https://www.artsobservasjoner.no/Communication/Inbox" target="_blank" rel="noopener" style="${linkStyle}">`
+          html += `<a href="${ao3 ? 'https://mobil.artsobservasjoner.no/conversations' : 'https://www.artsobservasjoner.no/Communication/Inbox'}" target="_blank" rel="noopener" style="${linkStyle}">`
             + `<span>${t('settings.ao_messages.inbox', { n: data.nyeMeldinger })}</span>`
             + `<span style="color:#60a5fa;font-weight:600;">${t('settings.ao_messages.open_inbox')}</span></a>`;
         }
         if (data.nyeVarsler) {
-          html += `<a href="https://www.artsobservasjoner.no/Notification/History" target="_blank" rel="noopener" style="${linkStyle}">`
+          html += `<a href="${ao3 ? 'https://mobil.artsobservasjoner.no/notifications' : 'https://www.artsobservasjoner.no/Notification/History'}" target="_blank" rel="noopener" style="${linkStyle}">`
             + `<span>${t('settings.ao_messages.notifications', { n: data.nyeVarsler })}</span>`
             + `<span style="color:#60a5fa;font-weight:600;">${t('settings.ao_messages.open_notifications')}</span></a>`;
         }
@@ -330,8 +325,7 @@
       fetchPreviewBtn.addEventListener('click', hentOgVisForhandsvisninger);
 
       async function lastMeldinger({ force = false } = {}) {
-        const tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-        if (!tokens.loginToken || !tokens.authCookie) {
+        if (!aoInnlogging()) {
           aoMessagesSection.style.display = 'none';
           return;
         }

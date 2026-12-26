@@ -67,7 +67,8 @@ tilgjengelig når AO 2 er borte.
 | Tidligere sendt: liste | Hentes fra AO 3 (`src/ao3_sightings.py`), se under |
 | Tidligere sendt: redigering, sletting, bilde etterpå | Knappene vises ikke. «AO ↗» åpner funnet på AO 3 |
 | Prosjekter | Melding i prosjektvelgeren |
-| Arts-tall og meldinger | Melding på `/artsobservasjoner.html`. Lista over egne lokaliteter virker |
+| Arts-tall og artsliste | Hentes fra AO 3 (`src/ao3_konto.py`), se under |
+| Meldinger | Antall uleste, de nyeste samtalene med siste innlegg, og de nyeste varslene. Svar skrives på AO 3 |
 | Meldingsvakt (push) | Skjult på `/varsler.html` |
 | Overføring av arbeidslista | Virker. Eieren bekreftes hos AO 3 (under). En innhentet liste sendes med `arbeidslisteEier`, og serveren stopper med `ao3_feil_eier` før noe er opprettet hvis kontoen er en annen |
 | Medobservatører | Søket går til AO 3. Funnet sendes direkte når personen har alias (valgt fra søket). Et navn uten alias gjettes aldri, og går til manuell import |
@@ -96,9 +97,7 @@ testkontoen, etter reglene i `CLAUDE.md`, før noe bygges.
 | Opprette lokalitet | `newSiteInfo` i `POST Sightings` | Ikke prøvd |
 | Endre, slette | `PUT` og `DELETE Sightings/{id}` | Endring ikke prøvd. Sletting prøvd på eget utkast |
 | Sjeldenhetsvarsel | `ValidationRules/*` | Ikke prøvd |
-| Uleste meldinger | `GET Inbox/UnreadCount` | Lest, 200. Ikke bygget |
 | Køteller | `GET Sightings/ByUser/Unpublished` | Lest, 200. Ikke bygget |
-| Arts-tall | `TopList/*` | 404 uten parametre |
 
 ## Medobservatører og bilder i AO 3
 
@@ -115,6 +114,21 @@ Målt 26.12.2026 med tre upubliserte utkast på testkontoen, alle slettet (404 e
 - Et utkast med en annen konto som medobservatør fikk begge observatørene, og testkontoen som rapportør.
 
 Ikke prøvd mot AO 3: selve publiseringen, altså at bilde og medobservatør følger med når funnet publiseres.
+
+## Arts-tall og meldinger fra AO 3
+
+`mode: 'ao3'` med e-post og passord i `/api/ao-my-species-stats`, `/api/ao-my-species-list` og
+meldingsendepunktene. Klienten legger det på med `aoInnlogging()`. Målt 26.12.2026:
+
+- `TopList` ligger under `/statistics/`, **ikke** `/core/` (404 der). `SpeciesList` med `userId`,
+  `speciesGroupId=8` og valgfri `year` er åpen. `totalCount` er arts-tallet, og hele lista (339 arter)
+  kom i ett kall på 0,6 sekunder. `PageSize` over 1000 gir 400.
+- `startDate` er norsk kalenderdag uten tidssone, og mangler for enkelte arter.
+- `GET /core/Inbox/UnreadCount` krever innlogging og markerer ingenting som lest.
+- `Inbox/Conversations` gir nyeste først, og `Conversations/{id}` innleggene. AO 3 har et eget kall for å
+  markere som lest, så vi regner med at en samtale vi viser, forblir ulest der. Ikke målt med en ulest samtale.
+- `Inbox/Notifications` gir bare et typenummer, ikke tekst. Setningene står i `_VARSELTEKST`. AO 3s egen side
+  teller uleste på nytt etter dette kallet, så det regnes som at varslene blir lest.
 
 ## «Tidligere sendt» fra AO 3
 

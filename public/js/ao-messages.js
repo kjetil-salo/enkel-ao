@@ -1,4 +1,4 @@
-import { postAoMedFornyelse } from './api.js?v=v1.82.1';
+import { postAoMedFornyelse, aoInnlogging } from './api.js?v=v1.82.2';
 /**
  * Henting og caching av AO-meldinger (innboks + driftsvarsler) fra
  * `/api/ao-messages`. Delt av profil.html (fullstendig seksjon med lenker
@@ -47,18 +47,13 @@ export function totalAoMeldinger(data) {
  * markup.
  */
 export async function hentAoInnboksForhandsvisning() {
-  let tokens;
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (!tokens.loginToken || !tokens.authCookie) return null;
+  const innlogging = aoInnlogging();
+  if (!innlogging) return null;
   try {
     const resp = await fetch('/api/ao-messages-preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
+      body: JSON.stringify({ ...innlogging }),
     });
     const data = await resp.json();
     return data.meldinger ?? null;
@@ -81,18 +76,13 @@ export async function hentAoInnboksForhandsvisning() {
  * feil/uinnlogget/uforståelig markup.
  */
 export async function hentAoSamtaleSisteMelding(samtaleId) {
-  let tokens;
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (!tokens.loginToken || !tokens.authCookie) return null;
+  const innlogging = aoInnlogging();
+  if (!innlogging) return null;
   try {
     const resp = await fetch('/api/ao-conversation-latest', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie, samtaleId }),
+      body: JSON.stringify({ ...innlogging, samtaleId }),
     });
     const data = await resp.json();
     return data.melding ?? null;
@@ -119,18 +109,13 @@ export async function hentAoSamtaleSisteMelding(samtaleId) {
  * markup.
  */
 export async function hentAoDriftsmeldingerForhandsvisning() {
-  let tokens;
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (!tokens.loginToken || !tokens.authCookie) return null;
+  const innlogging = aoInnlogging();
+  if (!innlogging) return null;
   try {
     const resp = await fetch('/api/ao-notifications-preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: tokens.loginToken, authCookie: tokens.authCookie }),
+      body: JSON.stringify({ ...innlogging }),
     });
     const data = await resp.json();
     return data.meldinger ?? null;
@@ -145,13 +130,7 @@ export async function hentAoDriftsmeldingerForhandsvisning() {
  * lagrede AO-tokens eller selve kallet feiler.
  */
 export async function hentAoMeldinger({ force = false } = {}) {
-  let tokens;
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (!tokens.loginToken || !tokens.authCookie) return null;
+  if (!aoInnlogging()) return null;
 
   const username = (localStorage.getItem('ao_username') || '').trim();
   if (!force) {

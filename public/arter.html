@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="/style.css?v=v1.82.1" />
+    <link rel="stylesheet" href="/style.css?v=v1.82.2" />
     <style>
       body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
              background: var(--bg, #0f172a); color: var(--text, #e5e7eb); padding: 16px; margin: 0; }
@@ -77,11 +77,11 @@
     </div>
 
     <script type="module">
-      import './js/offline-db.js?v=v1.82.1';
-      import { postAoMedFornyelse } from './js/api.js?v=v1.82.1';
+      import './js/offline-db.js?v=v1.82.2';
+      import { postAoMedFornyelse, aoInnlogging } from './js/api.js?v=v1.82.2';
 
-      import { t as tr, applyTranslations, getLocale } from './js/i18n.js?v=v1.82.1';
-      import { artsnavnFraAo, ventPaaArtsnavn } from './js/storage.js?v=v1.82.1';
+      import { t as tr, applyTranslations, getLocale } from './js/i18n.js?v=v1.82.2';
+      import { artsnavnFraAo, ventPaaArtsnavn } from './js/storage.js?v=v1.82.2';
       applyTranslations();
 
       // Sjeldenhet = antall registreringer i Norge (antallFunn i den lokale artslista).
@@ -100,10 +100,6 @@
       const sortering = document.getElementById('sortering');
       let arter = [];
       let funn = new Map();
-
-      const tokens = () => {
-        try { return JSON.parse(localStorage.getItem('ao_tokens') || '{}'); } catch { return {}; }
-      };
 
       const hent = () => postAoMedFornyelse('/api/ao-my-species-list', { aar: periode === 'aar' ? iAar : null });
 
@@ -137,7 +133,7 @@
           const hoyre = document.createElement('div');
           hoyre.className = 'art-hoyre';
           const [aa, mm, dd] = art.dato.split('-');
-          hoyre.textContent = `${dd}.${mm}.${aa}`;
+          hoyre.textContent = art.dato ? `${dd}.${mm}.${aa}` : '';
           if (klasse) {
             const s = document.createElement('span');
             s.className = 'art-sjeldenhet';
@@ -152,8 +148,7 @@
       sortering.addEventListener('change', tegn);
 
       (async () => {
-        const t = tokens();
-        if (!t.loginToken) {
+        if (!aoInnlogging()) {
           melding.innerHTML = tr('arter.logg_inn');
           return;
         }

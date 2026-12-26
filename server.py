@@ -81,6 +81,8 @@ from src.ao_import_httpx import (AO2_DRIFTSFEIL, Ao2ImportUavklart, Ao2Utilgjeng
                                  fetch_ao_notifications_preview)
 from src.ao3_import import hent_ao3_konto, logg_inn_pa_ao3, send_via_ao3, sok_medobservatorer
 from src.ao3_sightings import fetch_my_sightings_ao3
+from src.ao3_konto import (hent_arter_ao3, hent_artstall_ao3, hent_innboks_ao3, hent_siste_melding_ao3,
+                           hent_uleste_ao3, hent_varsler_ao3)
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
 from src.ao_projects import hent_prosjekter
@@ -202,6 +204,9 @@ _ao3_private_sites_hits = {}
 # Egen bøtte: hver henting av «Tidligere sendt» via AO 3 er også en innlogging der.
 _ao3_funn_hits = {}
 AO3_FUNN_MAX_PER_WINDOW = 20
+# Arts-tall, artsliste og uleste meldinger. Hvert kall er en AO3-innlogging.
+_ao3_konto_hits = {}
+AO3_KONTO_MAX_PER_WINDOW = 30
 AO_LOGIN_MAX_PER_WINDOW = 10
 AO_LOGIN_WINDOW_SEC = 600
 _aktive_ao3_sendinger = set()
@@ -250,7 +255,7 @@ TALE_WINDOW_SEC = 600
 _ALLE_RATE_HITS = (
     _tale_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
-    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao_search_observers_hits,
+    _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao_search_observers_hits,
     _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
     _arbeidsliste_ip_hits, _arbeidsliste_skrive_hits,
 )
@@ -1339,6 +1344,10 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(
+                    data, hent_artstall_ao3, {'fuglerTotalt': None, 'fuglerIAr': None}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1373,6 +1382,10 @@ class Handler(SimpleHTTPRequestHandler):
             if aar is not None and not (isinstance(aar, int) and 2000 <= aar <= 2100):
                 self._send_json({'arter': None, 'error': 'Ugyldig år'}, status=400)
                 return
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(
+                    data, lambda e, p: hent_arter_ao3(e, p, aar), {'arter': None}), status=200)
+                return
             if not login_token or not auth_cookie:
                 self._send_json({'arter': [], 'needsLogin': True}, status=200)
                 return
@@ -1401,6 +1414,10 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(
+                    data, hent_uleste_ao3, {'nyeMeldinger': None, 'nyeVarsler': None}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1436,6 +1453,9 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(data, hent_innboks_ao3, {'meldinger': None}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1474,11 +1494,15 @@ class Handler(SimpleHTTPRequestHandler):
             auth_cookie = data.get('authCookie')
             samtale_id = data.get('samtaleId')
 
-            if not login_token or not auth_cookie:
-                self._send_json({'melding': None}, status=200)
-                return
             if (not isinstance(samtale_id, int) or isinstance(samtale_id, bool)
                     or samtale_id < 1):
+                self._send_json({'melding': None}, status=200)
+                return
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(
+                    data, lambda e, p: hent_siste_melding_ao3(e, p, samtale_id), {'melding': None}), status=200)
+                return
+            if not login_token or not auth_cookie:
                 self._send_json({'melding': None}, status=200)
                 return
 
@@ -1507,6 +1531,9 @@ class Handler(SimpleHTTPRequestHandler):
         """
         try:
             data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(data, hent_varsler_ao3, {'meldinger': None}), status=200)
+                return
             login_token = data.get('loginToken')
             auth_cookie = data.get('authCookie')
 
@@ -1557,6 +1584,15 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception as e:
             logger.error(f'[AO-FUNN] Kunne ikke hente egne funn: {e}')
             self._send_json({'sightings': [], 'total': 0, 'truncated': False, 'feilet': True}, status=200)
+
+    def _konto_via_ao3(self, data, hent, tomt):
+        """Som `_egne_funn_via_ao3`: e-post og passord følger kallet og lagres aldri. `tomt` = vet ikke."""
+        epost, passord = data.get('username'), data.get('password')
+        if not isinstance(epost, str) or '@' not in epost or not isinstance(passord, str) or not passord:
+            return {**tomt, 'needsLogin': True}
+        if not _rate_ok(_ao3_konto_hits, self._client_ip(), AO3_KONTO_MAX_PER_WINDOW, AO_LOGIN_WINDOW_SEC):
+            return tomt
+        return {**tomt, **(hent(epost.strip(), passord) or {})}
 
     def _egne_funn_via_ao3(self, data):
         """AO 3 har ingen tokens hos klienten, så e-post og passord følger kallet. Lagres aldri."""

@@ -157,3 +157,36 @@ test('et uavklart funn sendes ikke til AO 3 før brukeren velger det', async ({ 
   await expect(status.getByRole('button', { name: 'Publiser via AO3' })).toBeVisible();
   expect(ao3Import).toHaveLength(1);
 });
+
+test('arts-tall, artsliste og meldinger hentes fra AO 3', async ({ page, context }) => {
+  const sendt: any[] = [];
+  const svar = (json: object) => (route) => { sendt.push(route.request().postDataJSON()); return route.fulfill({ json }); };
+  await context.route('**/api/ao-my-species-stats', svar({ fuglerTotalt: 339, fuglerIAr: 224 }));
+  await context.route('**/api/ao-messages', svar({ nyeMeldinger: 2, nyeVarsler: 0 }));
+  await context.route('**/api/ao-my-species-list', svar({ arter: [
+    { taxonId: 4514, navn: 'sørnattergal', latin: 'Luscinia megarhynchos', dato: '2026-10-10' },
+    { taxonId: 4372, navn: 'kjøttmeis', latin: 'Parus major', dato: '' },
+  ] }));
+  await context.route('**/api/ao-messages-preview', svar({ meldinger: [{ ulest: true, tittel: 'Emne', avsender: 'Ola',
+    dato: '26.12.2026 00:30', href: 'https://mobil.artsobservasjoner.no/conversations/5', samtaleId: 5 }] }));
+  await context.route('**/api/ao-notifications-preview', svar({ meldinger: [{ ulest: false, avsender: 'Ola',
+    tekst: 'kommenterte et funn', tidIso: '', tidTekst: '' }] }));
+  await context.route('**/api/ao-conversation-latest', svar({ melding: { avsender: 'Ola', tekst: 'Hei <b>du</b>',
+    tidIso: '', tidTekst: '' } }));
+  await seed(page, 'test@example.org', [], { aoModus_v1: 'ao3', ao_tokens: '{}' });
+  await page.goto('/artsobservasjoner.html');
+  await expect(page.locator('#ao-species-body')).toContainText('339');
+  await expect(page.locator('#ao-species-body')).toContainText('224');
+  await expect(page.locator('#ao-messages-body a')).toHaveAttribute('href', 'https://mobil.artsobservasjoner.no/conversations');
+  await page.locator('#ao-messages-fetch-preview-btn').click();
+  await expect(page.locator('#ao-notifications-preview-body')).toContainText('kommenterte et funn');
+  await page.locator('.ao-vis-siste-btn').click();
+  await expect(page.locator('.ao-siste-melding')).toContainText('Hei <b>du</b>');
+  expect(sendt.at(-1).samtaleId).toBe(5);
+
+  await page.locator('#ao-species-body a').first().click();
+  await expect(page.locator('#liste li')).toHaveCount(2);
+  await expect(page.locator('#liste li').first()).toContainText('10.10.2026');
+  await expect(page.locator('#liste li').nth(1)).not.toContainText('undefined');
+  for (const s of sendt) expect(s).toMatchObject({ mode: 'ao3', username: 'test@example.org', password: 'testpass' });
+});

@@ -1,4 +1,4 @@
-import { postAoMedFornyelse } from './api.js?v=v1.82.1';
+import { postAoMedFornyelse, aoInnlogging } from './api.js?v=v1.82.2';
 /**
  * Henting og caching av brukerens egne arts-tall (kun Fugler denne runden)
  * fra `/api/ao-my-species-stats`. Se src/ao_species_stats.py og
@@ -32,13 +32,7 @@ function lesCache(username) {
  * lagrede AO-tokens eller selve kallet feiler.
  */
 export async function hentAoArtstall({ force = false } = {}) {
-  let tokens;
-  try {
-    tokens = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
-  } catch {
-    tokens = {};
-  }
-  if (!tokens.loginToken || !tokens.authCookie) return null;
+  if (!aoInnlogging()) return null;
 
   const username = (localStorage.getItem('ao_username') || '').trim();
   if (!force) {

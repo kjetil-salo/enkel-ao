@@ -2,8 +2,8 @@
  * API-modul for kommunikasjon med backend
  */
 
-import { t } from './i18n.js?v=v1.82.1';
-import { erAo3Modus, ao3Mangler, ao2ErNede } from './ao-modus.js?v=v1.82.1';
+import { t } from './i18n.js?v=v1.82.2';
+import { erAo3Modus, ao3Mangler, ao2ErNede, harEpostinnlogging } from './ao-modus.js?v=v1.82.2';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 
@@ -759,6 +759,24 @@ export async function loadActivities() {
 }
 
 /**
+ * Det et kall for brukerens egen konto må ha med, eller null uten innlogging. AO 2 bruker
+ * tokens. AO 3 har ingen hos klienten, så e-post og passord følger kallet.
+ */
+export function aoInnlogging() {
+  if (erAo3Modus()) {
+    return harEpostinnlogging()
+      ? { mode: 'ao3', username: localStorage.getItem('ao_username'), password: localStorage.getItem('ao_password') }
+      : null;
+  }
+  try {
+    const { loginToken, authCookie } = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+    return loginToken && authCookie ? { loginToken, authCookie } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * POST til et AO-endepunkt med brukerens tokens, med fornyelse:
  * fornyede tokens i svaret lagres, og svarer serveren needsLogin (AO avviste
  * tokenet), logges det inn på nytt med passordet som er lagret på enheten og
@@ -769,11 +787,11 @@ export async function loadActivities() {
  */
 export async function postAoMedFornyelse(url, ekstra = {}) {
   const kall = async () => {
-    const t = JSON.parse(localStorage.getItem('ao_tokens') || '{}');
+    const innlogging = aoInnlogging();
     const resp = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: t.loginToken, authCookie: t.authCookie, ...ekstra }),
+      body: JSON.stringify({ ...innlogging, ...ekstra }),
     });
     const data = await resp.json();
     oppdaterAoTokensFraRespons(data);

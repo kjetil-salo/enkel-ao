@@ -615,7 +615,6 @@ export default {
   'export.ao3_manual_wait': 'You can also wait and publish again later. Nothing was sent, and your list is still here.',
   'export.ao3_wrong_owner': '❌ The imported list belongs to another AO account. Nothing was sent. Sign in to the account that owns the list.',
   'ao_modus.f.opprett_lokalitet': 'creating sites in the app',
-  'ao_modus.f.artstall': 'species totals and messages',
   'ao_modus.f.prosjekter': 'projects',
   'location.create.not_logged_in': 'Not signed in to AO',
   'overforing.tittel': 'Transfer your observation list',
