@@ -208,7 +208,7 @@ body.theme-light .offline-toggle-pill.is-offline {
 
 /* Badge i header som viser AO-innloggingsstatus: "logg inn"-tekst når ikke
    innlogget (i stedet for en rød prikk — rødt leses som feil, men dette er
-   appens normale starttilstand), grønne initialer når innlogget. */
+   appens normale starttilstand), grønt merke med fornavnet når innlogget (initialer til navnet er hentet). */
 .ao-status-dot {
   display: inline-flex;
   align-items: center;
@@ -233,7 +233,13 @@ body.theme-light .offline-toggle-pill.is-offline {
   color: #ffffff;
 }
 
-/* AO3-modus: bredere merke med «AO3» etter initialene (docs/ao2-ao3-modus.md) */
+/* Fornavnet trenger mer plass enn den runde initialsirkelen. */
+.ao-status-dot.online.fornavn {
+  width: auto;
+  padding: 0 7px;
+}
+
+/* AO3-modus: bredere merke med «AO3» etter navnet (docs/ao2-ao3-modus.md) */
 .ao-status-dot.online.ao3 {
   width: auto;
   padding: 0 7px;

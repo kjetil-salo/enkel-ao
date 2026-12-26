@@ -2,12 +2,12 @@
  * Autocomplete-modul for stedsnavn i etterregistreringsmodus
  */
 
-import { t } from './i18n.js?v=v1.83.0';
+import { t } from './i18n.js?v=v1.83.1';
 import { getNetworkMode, getAllOfflineLocations } from './offline-db.js';
 import { haversine } from './utils.js';
 import { kontoKontekst, sammeKontoKontekst } from './arbeidsliste-sesjon.js';
 // Versjonert import: hard avhengighet til en navngitt eksport.
-import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.83.0';
+import { ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache, loggInnMedLagretLegitimasjon, oppdaterAoTokensFraRespons } from './api.js?v=v1.83.1';
 
 // Serveren lagrer ikke passord og kan bare fornye en sesjon med logintokenet
 // (korreksjon 9). Sier serveren «utløpt», logger vi inn med legitimasjonen som

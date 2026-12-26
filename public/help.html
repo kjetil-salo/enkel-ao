@@ -562,7 +562,7 @@
               <div class="icon-item"><span class="ic">✏️</span><div><strong>Rediger</strong><span>Ved en observasjon: ett funn. Ved stedsnavnet: hele besøket</span></div></div>
               <div class="icon-item"><span class="ic">✓</span><div><strong>Registrer</strong><span>Legg observasjonen i lista</span></div></div>
               <div class="icon-item"><span class="ic">🔄</span><div><strong>Online / Hybrid / Offline</strong><span>Velges i ⋯-menyen, vises i toppraden utenom Hybrid – se <a href="#offline">Offline</a></span></div></div>
-              <div class="icon-item"><span class="ic">👤</span><div><strong>Profil</strong><span>Dine initialer øverst til høyre – AO-innlogging</span></div></div>
+              <div class="icon-item"><span class="ic">👤</span><div><strong>Profil</strong><span>Navnet ditt øverst til høyre – AO-innlogging</span></div></div>
               <div class="icon-item"><span class="ic">⋯</span><div><strong>Meny</strong><span>Fellestur, Artsobservasjoner, varsler, hjelp og innstillinger</span></div></div>
               <div class="icon-item"><span class="ic">⚙️</span><div><strong>Innstillinger</strong><span>Tema, hurtigknapper, sikkerhetskopi</span></div></div>
             </div>
@@ -831,7 +831,7 @@
         <details class="tema" id="profil">
           <summary><h2>👤 Profil, innlogging og varsler</h2><span class="tema-hint">AO-innlogging, dine arts-tall og meldinger, push-varsler</span></summary>
           <div class="tema-innhold">
-            <p>Åpne profilen med initialene dine (eller «Logg inn») øverst til høyre, og logg inn med AO-brukeren din. Passordet lagres <strong>aldri på serveren</strong> – bare på enheten, og bare hvis du velger det. <strong>«Fjern innlogging»</strong> sletter brukernavn, passord og AO-sesjonen fra enheten.</p>
+            <p>Åpne profilen med navnet ditt (eller «Logg inn») øverst til høyre, og logg inn med AO-brukeren din. Passordet lagres <strong>aldri på serveren</strong> – bare på enheten, og bare hvis du velger det. <strong>«Fjern innlogging»</strong> sletter brukernavn, passord og AO-sesjonen fra enheten.</p>
             <p><strong>Artsobservasjoner</strong> i ⋯-menyen viser hvor mange fuglearter du har totalt og i år, meldinger fra Artsobservasjoner og dine private lokaliteter.</p>
             <p><strong>🔔 Varsler:</strong> Slå på <a href="/varsler.html">varsler</a>, så får du beskjed på telefonen ved større nyheter i appen. Det skjer sjelden. På iPhone må appen først ligge på hjem-skjermen.</p>
           </div>
@@ -978,7 +978,7 @@
             <div class="icon-item"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;"><rect x="4" y="10.5" width="14" height="10.5" rx="2.5"/><path d="M7.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg></span><div><strong>Lås besøk</strong><span>Skil fleire besøk på same lokalitet same dag</span></div></div>
             <div class="icon-item"><span class="ic">↩</span><div><strong>Attende til besøket</strong><span>Legg inn fleire artar i eit tidlegare besøk</span></div></div>
             <div class="icon-item"><span class="ic">⚙️</span><div><strong>Innstillingar</strong><span>Tema, kopi</span></div></div>
-            <div class="icon-item"><span class="ic">👤</span><div><strong>Profil</strong><span>Initialane dine øvst til høgre – AO-innlogging</span></div></div>
+            <div class="icon-item"><span class="ic">👤</span><div><strong>Profil</strong><span>Namnet ditt øvst til høgre – AO-innlogging</span></div></div>
             <div class="icon-item"><span class="ic">✓</span><div><strong>Registrer</strong><span>Legg observasjonen i lista</span></div></div>
             <div class="icon-item"><span class="ic">📖</span><div><strong>Hjelp</strong><span>Denne sida</span></div></div>
           </div>
@@ -1264,7 +1264,7 @@
         <details class="tema" id="profil">
           <summary><h2>👤 Profil</h2></summary>
           <div class="tema-innhold">
-          <p>Opna profilen med initialane dine (eller «Logg inn» om du ikkje er innlogga) øvst til høgre.</p>
+          <p>Opna profilen med namnet ditt (eller «Logg inn» om du ikkje er innlogga) øvst til høgre.</p>
           <p>Logg inn med AO-brukaren din for å publisera direkte. Brukarnamn og passord vert <strong>aldri lagra på serveren</strong> – berre lokalt på di eining, og du vel sjølv om passordet skal hugsast. Trykk <strong>«Fjern innlogging»</strong> for å sletta lagra brukarnamn, passord og den aktive AO-sesjonen frå denne eininga (nyttig ved feilsøking, personvern eller kontobyte). Knappen vert berre vist når du er innlogga.</p>
           </div>
         </details>
@@ -1535,7 +1535,7 @@
     </script>
     <script type="module">
       import { VERSION } from './js/version.js';
-      import { getLanguage } from './js/i18n.js?v=v1.83.0';
+      import { getLanguage } from './js/i18n.js?v=v1.83.1';
       document.getElementById('version').textContent = VERSION;
       if (getLanguage() === 'en') {
         const english = document.getElementById('help-card-en');

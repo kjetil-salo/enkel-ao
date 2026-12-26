@@ -17,8 +17,8 @@
  * Lytterne sitter på listecontaineren, som overlever at lista tegnes på nytt.
  */
 
-import { speciesDisplayName } from './storage.js?v=v1.83.0';
-import { t } from './i18n.js?v=v1.83.0';
+import { speciesDisplayName } from './storage.js?v=v1.83.1';
+import { t } from './i18n.js?v=v1.83.1';
 import { createVisitId, getObservationPlaceKey, getObservationVisitKey, getPlaceKey, isVisitLocked } from './visits.js';
 
 const HOLDETID_MS = 350;

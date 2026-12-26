@@ -3,7 +3,7 @@
  * faste setningene vi kjenner (målt mot AO 24.12.2026). Alt annet står uendret,
  * så en ny formulering hos AO vises på norsk framfor å bli borte.
  */
-import { getLanguage } from './i18n.js?v=v1.83.0';
+import { getLanguage } from './i18n.js?v=v1.83.1';
 
 const KATEGORIER = {
   'ekstremt sjelden': 'Extremely rare',

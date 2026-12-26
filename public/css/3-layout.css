@@ -186,6 +186,17 @@ header {
     display: flex;
   }
 
+  /* Trinn 3 og 4: et langt fornavn kortes ned før nettverksordet røres.
+     display: block fordi text-overflow ikke virker på en flex-beholder. */
+  .app-header[data-komprimering='3'] #ao-status-dot.fornavn,
+  .app-header[data-komprimering='4'] #ao-status-dot.fornavn {
+    display: block;
+    max-width: 68px;
+    line-height: 38px;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+
   /* Trinn 4, siste utvei: nettverksordet vekk, symbolet alene. Symbolet
      finnes allerede i data-network-mode, så JS-en som skriver teksten
      trenger ingen endring, og aria-label beholder ordene for skjermleser. */

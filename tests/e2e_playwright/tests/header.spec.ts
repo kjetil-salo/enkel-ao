@@ -268,3 +268,23 @@ test('varselbjella står i raden på mobil og flytter inn i ⋯-menyen når plas
   // Nettverksordet går foran bjella.
   await expect(page.locator('#offline-mode-toggle')).not.toHaveCSS('font-size', '0px');
 });
+
+for (const [width, navn, tekst] of [[320, 'Anne-Margrethe', 'Anne-Margre… · AO3'], [390, 'Kari', 'Kari · AO3']] as const) {
+  test(`fornavnet «${navn}» får plass i toppraden på ${width}px`, async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('ao_username', 'k@example.org');
+      localStorage.setItem('ao_password', 'testpassord');
+      localStorage.setItem('aoModus_v1', 'ao3');
+      localStorage.setItem('network_mode_v1', 'hybrid');
+      localStorage.setItem('afterRegistrationMode', '1');
+    });
+    await page.route('**/api/ao-messages', route => route.fulfill({ json: { nyeMeldinger: 2, nyeVarsler: 0 } }));
+    await page.route('**/api/ao-fornavn', route => route.fulfill({ json: { fornavn: navn } }));
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await expect(page.locator('#ao-status-dot')).toHaveText(tekst);
+    await expect(page.locator('#ao-mail-link')).toBeVisible();
+    await expect.poll(() => page.locator('.app-header').evaluate(h => h.scrollWidth - h.clientWidth)).toBeLessThanOrEqual(1);
+    await page.locator('.app-header').screenshot({ path: test.info().outputPath('header.png') });
+  });
+}

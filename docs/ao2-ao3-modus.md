@@ -21,7 +21,10 @@ til AO 3 én for én, og hver flytting fjerner en «ikke tilgjengelig»-melding.
   klienten og på serveren (`ao3_requires_email`).
 - `erValgtAo3()` er brukerens valg. `erAo3Modus()` er også sann når appen har gått over av seg
   selv (under). Radioknapper, kontomerke og det som slettes ved bytte, følger valget.
-- Kontomerket i toppraden viser «KS · AO3» i AO3-modus, så avviket synes uten å åpne Profil.
+- Kontomerket i toppraden viser «Kari · AO3» i AO3-modus, så avviket synes uten å åpne Profil.
+  Fornavnet hentes én gang per konto (`POST /api/ao-fornavn`, `src/ao_fornavn.py`) fra AO 2s profilside
+  eller AO 3s `Users/Account/{user_account_id}`, og huskes bare på enheten (`ao_fornavn_v1`). Til det er
+  hentet, vises inntil to tegn av brukernavnet, aldri krøllalfa. Målt med testkontoen 26.12.2026.
 
 ## Automatisk overgang når AO 2 er borte
 

@@ -13,7 +13,7 @@
  * konfigen bevisst endres.
  */
 
-import { t } from './i18n.js?v=v1.83.0';
+import { t } from './i18n.js?v=v1.83.1';
 
 const COOKIE_NAME = 'enkelAoNewsRead';
 export const STORAGE_KEY = 'enkelAoNewsRead';

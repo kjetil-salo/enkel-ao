@@ -2,7 +2,7 @@
  * Service Worker for Enkel-AO (PWA app-shell og kartflis-cache).
  */
 
-const CACHE_NAME = 'enkel-ao-v324';
+const CACHE_NAME = 'enkel-ao-v325';
 const MAP_TILE_CACHE_NAME = 'enkel-ao-kartverket-tiles-v1';
 const NETWORK_MODE_CACHE_URL = 'https://enkel-ao.local/__network_mode__';
 
@@ -48,6 +48,7 @@ const STATIC_ASSETS = [
 '/img/ao-favicon.png',
 '/js/api.js',
 '/js/ao-modus.js',
+'/js/fornavn.js',
 '/js/i18n.js',
 '/js/i18n/nb.js',
 '/js/i18n/nn.js',

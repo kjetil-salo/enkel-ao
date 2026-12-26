@@ -88,6 +88,7 @@ from src.ao3_konto import (hent_arter_ao3, hent_artstall_ao3, hent_innboks_ao3, 
                            hent_uleste_ao3, hent_varsler_ao3, opprett_lokalitet_ao3)
 from src.ao_sightings import fetch_my_sightings, fetch_raw_row
 from src.ao_species_stats import hent_mine_artstall, hent_mine_arter
+from src.ao_fornavn import hent_fornavn, hent_fornavn_ao3
 from src.ao_projects import hent_prosjekter
 from src import ao_edit
 from src.ao_coobserver import fjern_meg
@@ -474,6 +475,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/ao-queue-count':
             self._handle_ao_queue_count_post()
+            return
+
+        if parsed.path == '/api/ao-fornavn':
+            self._handle_ao_fornavn_post()
             return
 
         if parsed.path == '/api/ao-my-species-stats':
@@ -1354,6 +1359,25 @@ class Handler(SimpleHTTPRequestHandler):
         if token:
             svar['refreshedLoginToken'] = token
         return svar
+
+    def _handle_ao_fornavn_post(self):
+        """Fornavnet til kontomerket i toppraden (src/ao_fornavn.py). `null` = vet ikke. Aldri 500."""
+        tomt = {'fornavn': None}
+        try:
+            data = self._read_json_body()
+            if data.get('mode') == 'ao3':
+                self._send_json(self._konto_via_ao3(data, hent_fornavn_ao3, tomt), status=200)
+                return
+            login_token, auth_cookie = data.get('loginToken'), data.get('authCookie')
+            if not login_token or not auth_cookie:
+                self._send_json(tomt, status=200)
+                return
+            svar, cookie, token = self._med_ao_fornyelse(
+                login_token, auth_cookie, lambda ac: hent_fornavn(login_token, ac))
+            self._send_json(self._legg_til_fornyelse({**tomt, **(svar or {})}, cookie, token), status=200)
+        except Exception as e:
+            logger.error(f'[FORNAVN] Kunne ikke hente fornavnet: {type(e).__name__}')
+            self._send_json(tomt, status=200)
 
     def _handle_ao_my_species_stats_post(self):
         """

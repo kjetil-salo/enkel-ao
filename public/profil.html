@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json">
-    <link rel="stylesheet" href="style.css?v=v1.83.0" />
+    <link rel="stylesheet" href="style.css?v=v1.83.1" />
       <style>
         .settings-card {
           background: var(--card-bg, #111827);
@@ -139,11 +139,12 @@
     </div>
 
     <script type="module">
-      import { t, applyTranslations } from './js/i18n.js?v=v1.83.0';
+      import { t, applyTranslations } from './js/i18n.js?v=v1.83.1';
       import { fjernOverforingssesjon, kontoKontekst, sammeKontoKontekst } from './js/arbeidsliste-sesjon.js';
-      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.83.0';
-      import { initAoStatus } from './js/ao-status.js?v=v1.83.0';
-      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.83.0';
+      import { lagrePrivateAoLokaliteter } from './js/api.js?v=v1.83.1';
+      import { initAoStatus } from './js/ao-status.js?v=v1.83.1';
+      import { FORNAVN_NOKKEL, hentFornavn } from './js/fornavn.js?v=v1.83.1';
+      import { hentAoModus, settAoModus, erValgtAo3, SESJONSNOKLER } from './js/ao-modus.js?v=v1.83.1';
       initAoStatus();
 
       applyTranslations();
@@ -289,6 +290,7 @@
               localStorage.removeItem('ao_tokens');
               if (Array.isArray(result.sites)) lagrePrivateAoLokaliteter(result.sites, 'ao3');
               loginStatus.textContent = t(ao3Modus ? 'ao_modus.ao3_success' : 'settings.ao_login.ao3_success');
+              hentFornavn({ force: true });
               return;
             }
             // LAGRE tokenene, ikke bare meld at innloggingen gikk bra — se tilsvarende
@@ -299,6 +301,7 @@
             if (!lagret.userId) lagret.userId = result.userId;
             localStorage.setItem('ao_tokens', JSON.stringify(lagret));
             loginStatus.textContent = t('settings.ao_login.success', { id: result.userId });
+            hentFornavn({ force: true });
           } else if (ao3Modus) {
             throw new Error(t(result.code === 'ao3_requires_email' ? 'ao_modus.ao3_requires_email'
               : result.code === 'ao3_unavailable' ? 'ao_modus.ao3_unavailable' : 'ao_modus.ao3_failed'));
@@ -356,6 +359,7 @@
         localStorage.removeItem('ao_tokens');
         localStorage.removeItem('ao_private_sites');
         localStorage.removeItem('ao_messages_cache_v1');
+        localStorage.removeItem(FORNAVN_NOKKEL);
         aoUsernameInput.value = '';
         aoPasswordInput.value = '';
         loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;

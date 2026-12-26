@@ -12,8 +12,8 @@ import {
   hasActiveAoLogin, ensureAoTokens, getCachedPrivateSites, createAoSite,
   oppdaterAoTokensFraRespons, loggInnMedLagretLegitimasjon,
   hasFreshPrivateSitesCache, fetchAndCachePrivateSites,
-} from './api.js?v=v1.83.0';
-import { erAo3Modus } from './ao-modus.js?v=v1.83.0';
+} from './api.js?v=v1.83.1';
+import { erAo3Modus } from './ao-modus.js?v=v1.83.1';
 import { haversine } from './utils.js';
 import { toLocalIso } from './datetime-helpers.js';
 import { lagKartvisning } from './pattedyr-kart.js?v=p11'; // egen cache-teller, se docs/pattedyr-mvp.md
