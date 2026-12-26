@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <title>Facebook-plansje: Enkel-AO finnes nå i App Store</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f1b38"/><stop offset="52%" stop-color="#17406f"/><stop offset="100%" stop-color="#0c6b68"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#050c18" flood-opacity="0.32"/></filter>
+    <clipPath id="logo"><rect x="318" y="44" width="132" height="132" rx="30"/></clipPath>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <circle cx="90" cy="180" r="140" fill="#7dd3fc" opacity="0.12"/>
+  <circle cx="972" cy="150" r="150" fill="#fde68a" opacity="0.12"/>
+  <circle cx="940" cy="1220" r="210" fill="#86efac" opacity="0.10"/>
+  <image href="screens/enkel-ao-logo.png" x="318" y="44" width="132" height="132" clip-path="url(#logo)"/>
+  <text x="472" y="132" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="800" fill="#f8fbff" letter-spacing="1">ENKEL-AO</text>
+  <text x="540" y="272" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#f8fbff">Nå som iPhone-app</text>
+  <text x="540" y="332" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="31" fill="#dce8ff">Registrer fugl i felt, og send alt til</text>
+  <text x="540" y="374" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="31" fill="#dce8ff">Artsobservasjoner når turen er ferdig.</text>
+  <circle cx="56" cy="498" r="24" fill="#facc15"/>
+  <text x="56" y="508" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#17304d">1</text>
+  <text x="94" y="494" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#f8fbff">Finn stedet</text>
+  <text x="94" y="524" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#cfe0f7">Lokalitetene rundt deg</text>
+  <clipPath id="k0"><rect x="30" y="560" width="320" height="525" rx="28"/></clipPath>
+  <g filter="url(#shadow)"><rect x="30" y="560" width="320" height="525" rx="28" fill="#fff"/>
+  <image href="screens/ios-lansering-kart.png" x="30" y="560" width="320" height="525" clip-path="url(#k0)" preserveAspectRatio="xMidYMin meet"/>
+  <rect x="30" y="560" width="320" height="525" rx="28" fill="none" stroke="#facc15" stroke-width="4"/></g>
+  <circle cx="406" cy="498" r="24" fill="#facc15"/>
+  <text x="406" y="508" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#17304d">2</text>
+  <text x="444" y="494" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#f8fbff">Velg art</text>
+  <text x="444" y="524" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#cfe0f7">Noen bokstaver holder</text>
+  <clipPath id="k1"><rect x="380" y="560" width="320" height="525" rx="28"/></clipPath>
+  <g filter="url(#shadow)"><rect x="380" y="560" width="320" height="525" rx="28" fill="#fff"/>
+  <image href="screens/ios-lansering-artssok.png" x="380" y="560" width="320" height="525" clip-path="url(#k1)" preserveAspectRatio="xMidYMin meet"/>
+  <rect x="380" y="560" width="320" height="525" rx="28" fill="none" stroke="#facc15" stroke-width="4"/></g>
+  <circle cx="756" cy="498" r="24" fill="#facc15"/>
+  <text x="756" y="508" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="800" fill="#17304d">3</text>
+  <text x="794" y="494" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="800" fill="#f8fbff">Send inn</text>
+  <text x="794" y="524" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#cfe0f7">Rett til Artsobservasjoner</text>
+  <clipPath id="k2"><rect x="730" y="560" width="320" height="525" rx="28"/></clipPath>
+  <g filter="url(#shadow)"><rect x="730" y="560" width="320" height="525" rx="28" fill="#fff"/>
+  <image href="screens/ios-lansering-liste.png" x="730" y="560" width="320" height="525" clip-path="url(#k2)" preserveAspectRatio="xMidYMin meet"/>
+  <rect x="730" y="560" width="320" height="525" rx="28" fill="none" stroke="#facc15" stroke-width="4"/></g>
+  <rect x="30" y="1140" width="1020" height="96" rx="32" fill="#facc15"/>
+  <text x="540" y="1201" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="38" font-weight="800" fill="#17304d">Søk «Enkel-AO» i App Store</text>
+  <text x="540" y="1284" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="700" fill="#f8fbff">Android eller PC? Bruk ao.efugl.no</text>
+  <text x="540" y="1322" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#9db6d4">Funn sendes til artsobservasjoner.no. Kart: © OpenStreetMap-bidragsytere.</text>
+</svg>
