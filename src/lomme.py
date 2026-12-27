@@ -191,14 +191,16 @@ def slett_tavle(tavle):
 # Utsending
 # ---------------------------------------------------------------------------
 
-def lag_payload(hendelse, tavle, innhold, slutter_ts=None, naa=None):
+def lag_payload(hendelse, tavle, innhold, slutter_ts=None, naa=None, fornyes=False):
     naa = int(naa or time.time())
     aps = {'timestamp': naa, 'event': hendelse, 'content-state': innhold}
     if hendelse == 'end':
-        aps['dismissal-date'] = naa + 3600
+        aps['dismissal-date'] = naa if fornyes else naa + 3600
     elif slutter_ts:
         aps['stale-date'] = int(slutter_ts)
     if hendelse == 'start':
+        # Uten denne får vi aldri tokenet til den nye aktiviteten (iOS 18 og nyere)
+        aps['input-push-token'] = 1
         aps['attributes-type'] = ATTRIBUTT_TYPE
         aps['attributes'] = {'kilde': tavle, 'startet': naa}
         # Påkrevd av Apple ved start. Uten `sound` er den lydløs.
@@ -267,9 +269,9 @@ def send_ut(tavle, slutt=False, post=None, naa=None):
             conn.execute(f"UPDATE lomme_abonnent SET {', '.join(f'{k} = ?' for k in felt)} WHERE enhet = ?",
                          (*felt.values(), enhet))
 
-    def send(token, hendelse):
+    def send(token, hendelse, fornyes=False):
         try:
-            return post(token, lag_payload(hendelse, tavle, innhold, t['slutter_ts'], naa))
+            return post(token, lag_payload(hendelse, tavle, innhold, t['slutter_ts'], naa, fornyes))
         except Exception as e:
             return False, False, type(e).__name__
 
@@ -308,7 +310,7 @@ def send_ut(tavle, slutt=False, post=None, naa=None):
                 # Kan ikke startes herfra, eller er nettopp startet og venter på nytt token
                 continue
             if token:
-                send(token, 'end')
+                send(token, 'end', fornyes=True)
             ok, ugyldig, grunn = send(a['start_token'], 'start')
             if ok:
                 sett(a['enhet'], token='', startet_ts=naa)

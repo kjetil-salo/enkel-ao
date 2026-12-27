@@ -37,6 +37,9 @@ tallene via APNs, med samme nøkkel som varslene (`APNS_*`).
 
 - iOS stopper en Live Activity etter åtte timer. `send_ut` avslutter den etter 7 t 45 min og starter en ny
   (iOS 17.2 og nyere). På eldre iOS må appen åpnes.
+- Første gang spør iPhonen på låseskjermen om live-aktiviteter er tillatt. Andre gang
+  spør den om «Tillat alltid». Til brukeren har svart, får vi ikke tokenet til en aktivitet serveren har startet, og tallene står stille. En aktivitet startet av
+  appen selv oppdateres også før det (sett i simulator, iOS 27.2).
 - Sveiper brukeren den bort, avviser Apple tokenet. Den kommer da ikke tilbake før neste dag, eller når
   appen åpnes.
 - Egne tall regnes ut på telefonen fra arbeidslista, en aktiv fellestur og sendt-loggen. De oppdateres når

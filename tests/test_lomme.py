@@ -111,7 +111,7 @@ def test_uten_aktivitet_startes_den_en_gang():
     apple = Apple()
     assert lomme.send_ut('nyttaar', post=apple)['startet'] == 1
     aps = apple.sendt[0][1]
-    assert aps['attributes-type'] == 'LommeAttributes' and aps['attributes']['kilde'] == 'nyttaar' and aps['alert']
+    assert aps['attributes-type'] == 'LommeAttributes' and aps['input-push-token'] == 1 and aps['attributes']['kilde'] == 'nyttaar' and aps['alert']
     lomme.send_ut('nyttaar', post=apple)
     assert len(apple.sendt) == 1
 
@@ -122,6 +122,8 @@ def test_fornyes_foer_aatte_timer():
     apple = Apple()
     lomme.send_ut('nyttaar', post=apple, naa=time.time() + lomme.FORNY_ETTER_SEK + 60)
     assert apple.hendelser == [('d', 'end'), ('c', 'start')]
+    # Den gamle skal ikke bli liggende ved siden av den nye
+    assert apple.sendt[0][1]['dismissal-date'] == apple.sendt[0][1]['timestamp']
 
 
 def test_sveipet_bort_kommer_ikke_tilbake_samme_dag():
