@@ -153,12 +153,20 @@ def _side(navn, kort=None, farge=None, ikon=None, tall='0'):
     return side
 
 
-def sett_tavle(tavle, navn, venstre, hoyre, undertekst='', slutter_ts=None, standard=False):
-    """Lag eller endre en tavle. `venstre` og `hoyre` er argumenter til `_side`."""
+def sett_tavle(tavle, navn, venstre, hoyre, undertekst='', slutter_ts=None, standard=False, tittel=None,
+               rader=()):
+    """Lag eller endre en tavle. `venstre` og `hoyre` er argumenter til `_side`.
+
+    `navn` står i menyen i appen, `tittel` (ellers navnet) øverst på låseskjermen.
+    `rader` er inntil fire `{navn, tall, farge?, ikon?}`, vist i stedet for underteksten fra app 1.4.0.
+    Eldre apper viser underteksten, så send den i tillegg."""
     if not _ID.fullmatch(tavle) or tavle in (AUTO, 'av', 'egne'):
         raise ValueError('ID kan bare ha a-z, 0-9 og bindestrek, og ikke være auto, av eller egne')
-    innhold = {'tittel': navn[:40], 'venstre': _side(**venstre), 'hoyre': _side(**hoyre),
+    innhold = {'tittel': (tittel or navn)[:40], 'venstre': _side(**venstre), 'hoyre': _side(**hoyre),
                'undertekst': undertekst[:80], 'utlopt': 'Avsluttet'}
+    if rader:
+        # Uten `kort`, som bare brukes i lommen
+        innhold['rader'] = [{k: v for k, v in _side(**rad).items() if k != 'kort'} for rad in rader[:4]]
     with _laas, _connect() as conn:
         if standard:
             conn.execute('UPDATE lomme_tavle SET standard = 0')

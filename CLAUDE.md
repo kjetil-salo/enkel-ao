@@ -324,7 +324,8 @@ The `Handler` class routes requests:
     er ufarlig, ubrukt duplisert kode — rør den gjerne, men den trengs ikke
 - `/api/lomme` (GET), `/api/lomme-abonner` / `/api/lomme-avslutt` (POST) → to tall i Dynamic Island og på
   låseskjermen i iPhone-appen (fra 1.3.0). `src/lomme.py` eier innholdet: tavler (konkurranser) og hvilke egne
-  tall som kan velges. Nye formål krever ikke ny app-versjon. Settes med `python3 -m src.lomme`. Se `docs/lomme.md`
+  tall som kan velges. Nye formål krever ikke ny app-versjon. Settes med `python3 -m src.lomme`. `src/nyttaarskryss.py`
+  teller nyttårskrysset i Hordaland (kjøres fra cron, sesongen står øverst i fila). Se `docs/lomme.md`
 - `/api/pattedyr/arter` (GET), `/api/pattedyr/former` (GET, polygon/radius for egne lokaliteter
   fra AO3 ByBoundingBox) og `/api/pattedyr/send` (POST) → pattedyr-MVP-en på `/pattedyr.html`
   (v1.67.0). Bevisst frakoblet hovedappen: egen side, egen liste (`pattedyr_obs_v1`), ikke i SW,
