@@ -85,6 +85,7 @@ const STATIC_ASSETS = [
 '/js/photo-picker.js',
 '/js/bilde-editor.js',
 '/js/sendt-handlinger.js',
+'/js/delt-bilde.js',
 '/js/bilde-rediger-modal.js',
 '/js/coobserver-picker.js',
 '/js/project-picker.js',

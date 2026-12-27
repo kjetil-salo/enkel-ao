@@ -118,3 +118,10 @@ Feltene i `content-state` kan ikke fjernes eller bytte type: da slutter tallene 
 Som 1.3.0, pluss ett valgfritt felt i `innhold`/`content-state`: `rader[]` med `navn` og `tall` (**strenger**), valgfritt `farge` og `ikon`. Inntil fire vises som kolonner i stedet for `undertekst`. 1.3.0 hopper over feltet, så `undertekst` må sendes i tillegg så lenge 1.3.0 er i bruk.
 
 `POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.
+
+## enkel-ao-ios 1.5.0
+
+Bruker API-et som 1.4.0. To nye funksjoner i skallet:
+
+- **Deling fra Bilder** (`docs/delt-bilde.md`). Frontend-krok: `sessionStorage`-nøkkelen `delteBilder_v1` (`[{url, tatt}]`) og hendelsen `deltebilder:nye`, som `/sendt.html` leser. Skallet bruker også `#ao-direct-btn` og `aoSendingPagar()` i `export-operations.js` for ikke å avbryte en sending.
+- **Påminnelse kl. 20 om usendte funn** (`skall/app-paaminnelse.js`), av som standard. Leser `fugleobservasjoner_v1` og `sentTs`, og setter bryteren inn etter `#typer` på `varsler.html`. Varselet lages på telefonen, uten serveren.

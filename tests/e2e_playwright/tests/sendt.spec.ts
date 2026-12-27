@@ -744,3 +744,50 @@ test('viser ingen lenke til Dagens funn når private lokaliteter ikke er kjent',
   await page.waitForTimeout(500);
   await expect(page.locator('.sett-her:visible')).toHaveCount(0);
 });
+
+// Bilder delt fra Bilder på iPhone: skallet legger dem i sessionStorage (docs/delt-bilde.md).
+async function delBilder(page: Page, antall: number, obs: object[] = []) {
+  await page.addInitScript(({ antall, obs }) => {
+    if (sessionStorage.getItem('deltTest')) return;
+    sessionStorage.setItem('deltTest', '1');
+    sessionStorage.setItem('delteBilder_v1', JSON.stringify(
+      Array(antall).fill({ url: '/icon-192.png', tatt: '2026-11-18T10:43:00' })));
+    localStorage.setItem('fugleobservasjoner_v1', JSON.stringify({ version: 1, observations: obs }));
+  }, { antall, obs });
+}
+
+test('delt bilde foreslår nærmeste funn og lastes opp til AO', async ({ page }) => {
+  await delBilder(page, 2);
+  await aapne(page);
+  let kropp: any;
+  await page.route('**/api/ao-upload-image', async route => {
+    kropp = route.request().postDataJSON();
+    await route.fulfill({ json: { ok: true, imageId: 9, imageCount: 1 } });
+  });
+  const forslag = page.locator('[data-delt-forslag]');
+  await expect(forslag).toHaveCount(3);
+  await expect(forslag.first()).toContainText('Stokkand');
+  await expect(page.locator('#delt-panel')).toContainText('1 til etter dette');
+  await forslag.first().click();
+  await expect(page.locator('#bm-rediger')).toBeVisible();
+  await page.locator('#bm-send').click();
+  await expect(page.locator('#bm-kvittering')).toBeVisible();
+  expect(kropp.sightingId).toBe(1);
+  expect(kropp.photo).toMatch(/^data:image\/jpeg/);
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('delteBilder_v1')!).length)).toBe(1);
+});
+
+test('delt bilde kan legges på et usendt funn', async ({ page }) => {
+  await delBilder(page, 1, [{ species: { taxonName: 'Kvinand' }, count: '3', activity: 'Rastende',
+    placeName: 'Mosvatnet', timestamp: '2026-11-18T10:43:00' }]);
+  await aapne(page);
+  const forslag = page.locator('[data-delt-forslag]').first();
+  await expect(forslag).toContainText('Kvinand');
+  await expect(forslag).toContainText('ikke sendt ennå');
+  await forslag.click();
+  await page.locator('#bilde-rediger-lag [data-brl="bruk"]').click();
+  await expect(page.locator('#delt-panel')).toContainText('Bildet er lagt på funnet');
+  const lagret = await page.evaluate(() => JSON.parse(localStorage.getItem('fugleobservasjoner_v1')!).observations[0].photo);
+  expect(lagret).toMatch(/^data:image\/jpeg/);
+  expect(await page.evaluate(() => sessionStorage.getItem('delteBilder_v1'))).toBeNull();
+});

@@ -111,6 +111,15 @@
       .funn-rolle.med { background: rgba(234,179,8,0.14); color: #facc15; }
       body.theme-light .funn-rolle.egen { background: #dbeafe !important; color: #1d4ed8 !important; }
       body.theme-light .funn-rolle.med { background: #fef3c7 !important; color: #92400e !important; }
+      .delt-panel { border: 1px solid var(--accent, #3b82f6); border-radius: 12px; padding: 12px; margin-bottom: 18px; }
+      .delt-topp { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+      .delt-topp img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+      .delt-topp p { margin: 4px 0 0; font-size: 0.85rem; }
+      .delt-forslag { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 10px 12px;
+        font: inherit; color: inherit; background: rgba(148,163,184,0.12); border: 1px solid rgba(148,163,184,0.3);
+        border-radius: 8px; cursor: pointer; }
+      .delt-forslag small { display: block; opacity: 0.75; }
+      .delt-status:empty { display: none; }
       .har-bilde { display: inline-flex; align-items: center; justify-content: center;
                    min-width: 32px; min-height: 44px; font-size: 1rem; }
       .advarsel { grid-column: 1 / -1; margin-top: 6px; padding: 7px 9px; border-radius: 8px; font-size: 0.85rem;
@@ -374,6 +383,8 @@
         fra denne enheten.
       </p>
 
+      <section id="delt-panel" class="delt-panel" hidden></section>
+
       <h2 data-i18n="sendt.ao_heading">🔭 Mine funn på Artsobservasjoner</h2>
       <p class="seksjon-info" data-i18n-html="sendt.ao_info">
         Alt du er med på hos Artsobservasjoner, hentet derfra — så lista er lik på alle
@@ -594,13 +605,15 @@
           opt.textContent = tr('sendt.days_option', { n: opt.value });
         });
       });
-      import { initPhotoPicker } from '/js/photo-picker.js';
+      import { initPhotoPicker, downscaleImage } from '/js/photo-picker.js';
       import { lagBildeEditor } from '/js/bilde-editor.js';
       import { loggInnMedLagretLegitimasjon, loadActivities, ensureAoPrivateSites, getCachedPrivateSites, hasFreshPrivateSitesCache } from '/js/api.js';
       import { settHerUrl } from '/js/sett-her.js';
       import { sokArter } from '/js/species-search.js';
       import { initSendtHandlinger } from '/js/sendt-handlinger.js';
       import { initCoObserverPicker } from '/js/coobserver-picker.js';
+      import { lesDelteBilder, lagreDelteBilder, foreslaFunn, dagerSomDekker, DELTE_BILDER_EVENT } from '/js/delt-bilde.js';
+      import { apneBildeRedigering } from '/js/bilde-rediger-modal.js';
 
       const MND_EN = ['January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'];
@@ -910,6 +923,7 @@
           : '';
         utenDetaljer = Number(data.utenDetaljer) || 0;
         tegnListe();
+        tegnDelt();
         ensureAoPrivateSites().then(visSettHer).catch(() => {});
       }
 
@@ -1115,7 +1129,7 @@
         previewImg: document.getElementById('bm-preview'),
         removeBtn: document.getElementById('bm-bytt'),
       }, () => !modal.hidden, async (dataUrl) => {
-        if (!dataUrl) { visSteg('velg'); return; }
+        if (!dataUrl) { delete modal.dataset.delt; visSteg('velg'); return; }
         try {
           await editor.settBilde(dataUrl);
           // Editoren nullstiller seg selv ved nytt bilde; sliderne må følge, ellers
@@ -1174,6 +1188,7 @@
         modal.hidden = false;
         document.body.style.overflow = 'hidden';
         document.getElementById('bm-fil').focus();
+        brukDelt();
       }
 
       function lukkModal() {
@@ -1183,6 +1198,98 @@
         velger.resetToUntouched();
         settModalStatus('');
       }
+
+      // ===================================================================
+      // Bilder delt fra Bilder på iPhone (docs/delt-bilde.md)
+      // ===================================================================
+
+      const deltPanel = document.getElementById('delt-panel');
+      let deltKo = [];
+      let deltUrl = null;   // det første bildet i køen, nedskalert
+      let deltSeq = 0;
+      let deltForslag = [];
+
+      async function lastDelte() {
+        const seq = ++deltSeq;
+        deltKo = lesDelteBilder();
+        deltUrl = null;
+        if (!deltKo.length) { tegnDelt(); return; }
+        try {
+          const url = await downscaleImage(await (await fetch(deltKo[0].url)).blob());
+          if (seq !== deltSeq) return;
+          deltUrl = url;
+        } catch (e) {
+          if (seq !== deltSeq) return;
+          console.warn('Kunne ikke lese det delte bildet', e);
+          lagreDelteBilder([]);
+          deltKo = [];
+          tegnDelt(tr('bilde.uleselig'));
+          return;
+        }
+        tegnDelt();
+      }
+
+      function ferdigMedDelt() {
+        lagreDelteBilder(deltKo.slice(1));
+        return lastDelte();
+      }
+
+      // Det delte bildet går rett til beskjæringen når et funn er valgt.
+      function brukDelt() {
+        if (!deltUrl) return;
+        modal.dataset.delt = '1';
+        velger.loadExisting(deltUrl);
+      }
+
+      function forslagHtml(k, i) {
+        const erAo = k.type === 'ao';
+        const linje = erAo
+          ? `${k.funn.quantity || ''} ${artsnavnFraAo(k.funn.taxonName)}`
+          : `${k.obs.count || ''} ${artsnavnFraAo(k.obs.species && k.obs.species.taxonName)}`;
+        const under = [String(k.fra || '').slice(11, 16), erAo ? k.funn.siteName : k.obs.placeName,
+          tr(erAo ? 'sendt.delt.hos_ao' : 'sendt.delt.ikke_sendt'), k.harBilde && tr('sendt.has_image')];
+        return `<button type="button" class="delt-forslag" data-delt-forslag="${i}">${tekst(linje)}
+          <small>${tekst(under.filter(Boolean).join(' · '))}</small></button>`;
+      }
+
+      function tegnDelt(melding = '') {
+        deltPanel.hidden = !deltUrl && !melding;
+        if (!deltUrl) { deltPanel.textContent = melding; return; }
+        const tatt = deltKo[0].tatt;
+        deltForslag = foreslaFunn(tatt, loadObservations(), funnCache);
+        deltPanel.innerHTML = `
+          <div class="delt-topp"><img src="${attr(deltUrl)}" alt="" />
+            <div><strong>${tekst(tr('sendt.delt.tittel'))}</strong>
+              <p>${tekst(tatt ? tr('sendt.delt.tatt', { dato: formatDato(tatt.slice(0, 10)), tid: tatt.slice(11, 16) }) : tr('sendt.delt.uten_tid'))}${
+                deltKo.length > 1 ? ` · ${tekst(tr('sendt.delt.igjen', { n: deltKo.length - 1 }))}` : ''}</p></div></div>
+          ${deltForslag.map(forslagHtml).join('')}
+          <p class="seksjon-info">${tekst(tr('sendt.delt.hint'))}</p>
+          <p class="delt-status" role="status">${tekst(melding)}</p>
+          <button type="button" class="btn-liten" data-delt-avbryt>${tekst(tr('sendt.delt.forkast'))}</button>`;
+      }
+
+      // Et usendt funn får bildet i arbeidslista, og det følger med når funnet sendes.
+      async function leggPaaUsendt({ indeks, obs }) {
+        if (obs.photo && !confirm(tr('sendt.delt.erstatt'))) return;
+        const bilde = await apneBildeRedigering(deltUrl);
+        if (!bilde) return;
+        const liste = loadObservations();
+        // Lista kan være endret mens beskjæringen var åpen.
+        if (JSON.stringify(liste[indeks]) !== JSON.stringify(obs)) { tegnDelt(tr('sendt.delt.endret')); return; }
+        liste[indeks].photo = bilde;
+        if (!saveObservations(liste)) { tegnDelt(tr('sendt.delt.ikke_plass')); return; }
+        await ferdigMedDelt();
+        tegnDelt(tr('sendt.delt.lagt_paa'));
+      }
+
+      deltPanel.addEventListener('click', (e) => {
+        if (e.target.closest('[data-delt-avbryt]')) { ferdigMedDelt(); return; }
+        const knapp = e.target.closest('[data-delt-forslag]');
+        const valgt = knapp && deltForslag[Number(knapp.dataset.deltForslag)];
+        if (!valgt) return;
+        if (valgt.type === 'ao') apneModal(valgt.funn);
+        else leggPaaUsendt(valgt);
+      });
 
       // ===================================================================
       // Kø-varsel: funn som ligger usynlige hos AO
@@ -1916,6 +2023,7 @@
         visSteg('velg');
         settModalStatus('');
         document.getElementById('bm-fil').focus();
+        brukDelt();
       });
 
       document.getElementById('bm-lukk').addEventListener('click', lukkModal);
@@ -1974,6 +2082,7 @@
           // til etter tur.
           const funn = funnCache.find((f) => String(f.sightingId) === String(sightingId));
           if (funn) funn.hasImage = true;
+          if (modal.dataset.delt) ferdigMedDelt();
           oppdaterRad(sightingId);
           oppdaterSammendrag();
 
@@ -2004,6 +2113,13 @@
       document.getElementById('ao-bare-uten-bilde').addEventListener('change', tegnListe);
       dagerEl.addEventListener('change', lastAoFunn);
       oppdaterEl.addEventListener('click', lastAoFunn);
+      function visDeltDag() {
+        const bilder = lesDelteBilder();
+        if (bilder.length) dagerEl.value = dagerSomDekker(bilder[0].tatt, [...dagerEl.options].map((o) => Number(o.value)));
+      }
+      visDeltDag();
+      lastDelte();
+      document.addEventListener(DELTE_BILDER_EVENT, () => { visDeltDag(); lastDelte(); lastAoFunn(); });
       lastAoFunn();
       // AO-lista er allerede hentet og ligger i funnCache - en ny AO-tur for
       // bare et språkbytte ville vært unødvendig tregt (5-12 sek, se over).
