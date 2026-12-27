@@ -63,6 +63,7 @@ from src.html_templates import (generate_stats_page, generate_error_page,
                                 generate_feedback_admin_page, generate_share_page,
                                 generate_share_missing_page)
 from src import stats_store
+from src import lomme
 from src import adminsti
 from src import feedback_store
 from src import medobs_store
@@ -255,6 +256,7 @@ MEDOBS_WINDOW_SEC = 600
 # Push-abonnementer: et ekte abonnement registreres én gang per enhet, pluss en
 # idempotent fornyelse når Innstillinger åpnes. Taket hindrer bare søppelrader.
 _push_hits = {}
+_lomme_hits = {}
 PUSH_MAX_PER_WINDOW = 30
 PUSH_WINDOW_SEC = 600
 
@@ -298,7 +300,7 @@ _ALLE_RATE_HITS = (
     _tale_hits, _ao_sites_hits, _ao_autocomplete_hits,
     _feedback_hits, _share_hits, _fellestur_hits, _fellestur_peer_hits,
     _fellestur_poll_hits, _ao_login_hits, _ao3_private_sites_hits, _ao3_funn_hits, _ao3_konto_hits, _ao3_oppslag_hits, _ao3_endre_hits, _ao_search_observers_hits,
-    _logview_hits, _log_export_hits, _medobs_hits, _push_hits,
+    _logview_hits, _log_export_hits, _medobs_hits, _push_hits, _lomme_hits,
     _arbeidsliste_ip_hits, _arbeidsliste_skrive_hits,
 )
 _siste_rate_opprydding = [0.0]
@@ -347,6 +349,8 @@ _MAX_BODY_PER_PATH = {
     # Et PushSubscription-objekt er et endepunkt (<1 KB) og to korte nøkler
     '/api/push-subscribe': 4 * 1024,
     '/api/push-unsubscribe': 4 * 1024,
+    '/api/lomme-abonner': 4 * 1024,
+    '/api/lomme-avslutt': 4 * 1024,
     '/api/ao-meldingsvakt-paa': 4 * 1024,
     '/api/ao-meldingsvakt-av': 4 * 1024,
     '/api/ao-meldingsvakt-status': 4 * 1024,
@@ -618,6 +622,10 @@ class Handler(SimpleHTTPRequestHandler):
 
         if parsed.path == '/api/push-subscribe':
             self._handle_push_subscribe_post()
+            return
+
+        if parsed.path in ('/api/lomme-abonner', '/api/lomme-avslutt'):
+            self._handle_lomme_post(parsed.path)
             return
 
         if parsed.path == '/api/push-unsubscribe':
@@ -986,6 +994,23 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_json({'ok': True})
         except Exception as e:
             logger.warning(f'[PUSH] Feil ved lagring av abonnement: {e}')
+            self._send_json({'ok': False, 'error': 'Kunne ikke lagre'}, status=500)
+
+    def _handle_lomme_post(self, sti):
+        """iPhone-appen sier hvilken tavle den viser i lommen (se src/lomme.py)."""
+        try:
+            if not _rate_ok(_lomme_hits, self._client_ip(), PUSH_MAX_PER_WINDOW, PUSH_WINDOW_SEC):
+                self._send_json({'ok': False}, status=429)
+                return
+            data = self._read_json_body()
+            if sti == '/api/lomme-avslutt':
+                lomme.avslutt(data.get('enhet'))
+            elif not lomme.abonner(data):
+                self._send_json({'ok': False, 'error': 'Ugyldig abonnement'}, status=400)
+                return
+            self._send_json({'ok': True})
+        except Exception as e:
+            logger.warning(f'[LOMME] Feil i {sti}: {type(e).__name__}')
             self._send_json({'ok': False, 'error': 'Kunne ikke lagre'}, status=500)
 
     def _handle_push_unsubscribe_post(self):
@@ -2624,6 +2649,9 @@ class Handler(SimpleHTTPRequestHandler):
                 # iPhone-appens versjonssperre. Formen endres aldri, se ios-kontrakt.md
                 from src.app_versjon import app_status
                 self._send_json(app_status())
+                return
+            if parsed.path == '/api/lomme':
+                self._send_json(lomme.hent_meny())
                 return
             if parsed.path == '/api/ao-status':
                 from src.ao_status import hent_status

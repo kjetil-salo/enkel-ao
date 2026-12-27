@@ -100,6 +100,18 @@ Første versjon som går over til AO 3 av seg selv (`docs/ao2-ao3-modus.md`). Br
 
 Formen er låst i `tests/test_ios_kontrakt.py`, `test_ao3_oppslag.py`, `test_ao3_endre.py` og `test_ao3_import.py`.
 
-## Neste appversjon (web-kode fra v1.84.4)
+## enkel-ao-ios 1.3.0 (web-kode fra v1.85.0)
+
+To tall i Dynamic Island og på låseskjermen (`docs/lomme.md`). Skallet bruker:
+
+| Endepunkt | Leser / sender |
+|---|---|
+| `GET /api/lomme` | `tavler[]` (`id`, `navn`, `innhold`, `slutterTs`), `standard` (ID eller `null`), `egne[]` (`id`, `navn`, `kort`, og enten `hva` + `periode` eller `sti` + `felt`; `navnEn`/`kortEn` valgfrie), `standardEgne[]`, `forvalgt` |
+| `POST /api/lomme-abonner` | sender `enhet`, `tavle`, og `startToken` eller `token` |
+| `POST /api/lomme-avslutt` | sender `enhet` |
+| Push til Apple | `attributes-type: LommeAttributes`, `attributes` (`kilde`, `startet`), `content-state` = `innhold`: `tittel`, `venstre`, `hoyre` (`navn`, `kort`, `tall` som **streng**, valgfritt `farge`, `ikon`), valgfritt `undertekst`, `utlopt` |
+
+Feltene i `content-state` kan ikke fjernes eller bytte type: da slutter tallene å oppdatere seg i det stille på alle telefoner som har versjonen. Egne tall med `sti` leses med `postAoMedFornyelse` i `api.js`, og feltet må være et tall. Skallet leser `fugleobservasjoner_v1`, `sent_observations_v1` og `fellesturMirror_v1` i `localStorage`, og setter valget inn etter lenken til `/varsler.html` på `settings.html`.
+
 
 `POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.

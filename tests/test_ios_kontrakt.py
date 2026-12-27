@@ -177,6 +177,18 @@ def test_push_public_key(base):
     assert 'publicKey' in data and isinstance(data['aoMeldinger'], bool)
 
 
+# Fra 1.3.0. Formen på tavlene og hendelsene til Apple er låst i test_lomme.py
+def test_lomme(base):
+    status, data = json_kall(base, 'GET', '/api/lomme')
+    assert status == 200
+    assert isinstance(data['tavler'], list) and isinstance(data['egne'], list)
+    assert isinstance(data['standardEgne'], list) and isinstance(data['forvalgt'], str)
+    assert data['standard'] is None or isinstance(data['standard'], str)
+    for sti in ('/api/lomme-abonner', '/api/lomme-avslutt'):
+        status, data = json_kall(base, 'POST', sti, {'enhet': 'a' * 32, 'tavle': 'auto'})
+        assert status == 200 and data == {'ok': True}
+
+
 def test_tale_kommando_uten_noekkel(base, monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     status, data = json_kall(base, 'POST', '/api/tale-kommando', {})
