@@ -98,6 +98,13 @@
       .valg .app-store { margin: auto auto 0; line-height: 0; }
       /* Inne i iPhone-appen er valget allerede tatt (i-app settes av skallet). */
       html.i-app .valg { display: none; }
+      .dagens { padding: 16px; margin-top: 32px; }
+      .dagens h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+      .dagens h2 img { border-radius: 8px; }
+      .dagens p { margin: 0 0 12px; }
+      .dagens .lenker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+      .dagens .cta { margin: 0; }
+      .dagens .app-store { line-height: 0; }
       ul { padding-left: 20px; }
       footer { color: var(--muted); font-size: 0.85rem; margin-top: 40px; }
     </style>
@@ -178,6 +185,15 @@
       <p>Ja. På iPhone kan du hente appen i App Store. Enkel-AO finnes også som nettapp, som virker i nettleseren på både iPhone og Android og kan legges på hjemskjermen som en vanlig app.</p>
       <h3>Hvilke arter kan jeg registrere?</h3>
       <p>Enkel-AO er laget for fugl. Registrering av pattedyr er under utprøving.</p>
+
+      <section class="kort dagens">
+        <h2><img src="/img/dagens-funn-ikon.png" alt="" width="36" height="36" />Se hva andre har sett</h2>
+        <p>Søsterappen Dagens funn viser ferske fuglefunn fra Artsobservasjoner og kan varsle deg om sjeldne arter.</p>
+        <div class="lenker">
+          <a class="cta" href="https://dagens.efugl.no" target="_blank" rel="noopener">Åpne Dagens funn</a>
+          <a class="app-store" href="https://apps.apple.com/no/app/id6848609696"><img src="/img/app-store-merke.svg" alt="Last ned Dagens funn fra App Store" width="150" height="50" /></a>
+        </div>
+      </section>
 
       <p style="margin-top:32px;">
         Les mer i <a href="/help.html">hjelpesidene</a>, se hva som er nytt i
