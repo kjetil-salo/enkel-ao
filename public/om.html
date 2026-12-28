@@ -90,6 +90,13 @@
         padding: 4px 16px;
         margin: 12px 0;
       }
+      .valg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+      .valg .kort { margin: 0; padding: 16px; display: flex; flex-direction: column; }
+      .valg h2 { margin: 0 0 4px; }
+      .valg p { margin: 0 0 12px; }
+      .valg .cta { margin: auto 0 0; text-align: center; }
+      /* Inne i iPhone-appen er valget allerede tatt (i-app settes av skallet). */
+      html.i-app .valg { display: none; }
       ul { padding-left: 20px; }
       footer { color: var(--muted); font-size: 0.85rem; margin-top: 40px; }
     </style>
@@ -108,7 +115,18 @@
         Skriv inn art og antall på noen sekunder mens fuglen fortsatt er der, og send
         funnene til Artsobservasjoner når det passer deg.
       </p>
-      <a class="cta" href="/">Åpne Enkel-AO</a>
+      <div class="valg">
+        <section class="kort">
+          <h2>iPhone</h2>
+          <p>Last ned appen gratis fra App Store.</p>
+          <a class="cta" href="https://apps.apple.com/no/app/id6848593302">Hent i App Store</a>
+        </section>
+        <section class="kort">
+          <h2>Android og andre</h2>
+          <p>Bruk nettappen rett i nettleseren, også på iPhone og PC. <a href="/help.html#installer">Slik legger du den på hjemskjermen</a>.</p>
+          <a class="cta" href="/">Åpne nettappen</a>
+        </section>
+      </div>
 
       <h2>Hvorfor en egen app for Artsobservasjoner?</h2>
       <p>
@@ -137,7 +155,7 @@
 
       <h2>Slik kommer du i gang</h2>
       <ol>
-        <li>Åpne <a href="/">ao.efugl.no</a> på mobilen og legg appen til på hjemskjermen.</li>
+        <li>Hent appen i App Store på iPhone, eller åpne <a href="/">ao.efugl.no</a> på mobilen og legg nettappen til på hjemskjermen.</li>
         <li>Logg inn med brukernavnet og passordet du har på Artsobservasjoner.
           Har du ikke konto, oppretter du en gratis på
           <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener">login.artsobservasjoner.no</a>.</li>
@@ -156,7 +174,7 @@
       <h3>Trenger jeg en konto på Artsobservasjoner?</h3>
       <p>Ja, for å sende funn. Du kan registrere uten konto, men innsending krever en bruker på Artsobservasjoner.</p>
       <h3>Virker den på iPhone og Android?</h3>
-      <p>Ja. Enkel-AO er en nettapp, så den virker i nettleseren på begge og kan legges på hjemskjermen som en vanlig app. Du trenger ikke App Store eller Google Play.</p>
+      <p>Ja. På iPhone kan du hente appen i App Store. Enkel-AO finnes også som nettapp, som virker i nettleseren på både iPhone og Android og kan legges på hjemskjermen som en vanlig app.</p>
       <h3>Hvilke arter kan jeg registrere?</h3>
       <p>Enkel-AO er laget for fugl. Registrering av pattedyr er under utprøving.</p>
 
