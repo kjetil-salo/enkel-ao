@@ -76,6 +76,7 @@ def _connect():
         enhet TEXT PRIMARY KEY, tavle TEXT NOT NULL, start_token TEXT NOT NULL DEFAULT '',
         token TEXT NOT NULL DEFAULT '', startet_ts REAL NOT NULL DEFAULT 0,
         pause_til REAL NOT NULL DEFAULT 0, oppdatert_ts REAL NOT NULL)""")
+    conn.execute('CREATE TABLE IF NOT EXISTS lomme_side (tavle TEXT PRIMARY KEY, grupper TEXT NOT NULL)')
     return conn
 
 
@@ -97,6 +98,20 @@ def hent_meny(naa=None):
         'standardEgne': STANDARD_EGNE,
         'forvalgt': FORVALGT,
     }
+
+
+def hent_side(tavle):
+    """Det `/tavle.html` viser når noen trykker på tallene. None når tavla ikke finnes.
+    Er konkurransen over, vises sluttstillingen til tavla slettes."""
+    if not isinstance(tavle, str) or not _ID.fullmatch(tavle):
+        return None
+    with _connect() as conn:
+        t = conn.execute('SELECT * FROM lomme_tavle WHERE id = ?', (tavle,)).fetchone()
+        side = conn.execute('SELECT grupper FROM lomme_side WHERE tavle = ?', (tavle,)).fetchone()
+    if not t:
+        return None
+    return {'id': t['id'], 'navn': t['navn'], 'innhold': json.loads(t['innhold']), 'slutterTs': t['slutter_ts'],
+            'oppdatertTs': t['oppdatert_ts'], 'grupper': json.loads(side['grupper']) if side else []}
 
 
 def abonner(data):
@@ -154,16 +169,19 @@ def _side(navn, kort=None, farge=None, ikon=None, tall='0'):
 
 
 def sett_tavle(tavle, navn, venstre, hoyre, undertekst='', slutter_ts=None, standard=False, tittel=None,
-               rader=()):
+               rader=(), grupper=()):
     """Lag eller endre en tavle. `venstre` og `hoyre` er argumenter til `_side`.
 
     `navn` står i menyen i appen, `tittel` (ellers navnet) øverst på låseskjermen.
     `rader` er inntil fire `{navn, tall, farge?, ikon?}`, vist i stedet for underteksten fra app 1.4.0.
-    Eldre apper viser underteksten, så send den i tillegg."""
+    Eldre apper viser underteksten, så send den i tillegg.
+    `grupper` er lister til tavlas egen side: `{navn, navnEn?, farge?, arter}`, der `arter` er norske navn."""
     if not _ID.fullmatch(tavle) or tavle in (AUTO, 'av', 'egne'):
         raise ValueError('ID kan bare ha a-z, 0-9 og bindestrek, og ikke være auto, av eller egne')
     innhold = {'tittel': (tittel or navn)[:40], 'venstre': _side(**venstre), 'hoyre': _side(**hoyre),
-               'undertekst': undertekst[:80], 'utlopt': 'Avsluttet'}
+               'undertekst': undertekst[:80], 'utlopt': 'Avsluttet',
+               # Siden et trykk åpner, fra app 1.4.0. Må finnes i www/ i appen.
+               'lenke': f'/tavle.html?id={tavle}'}
     if rader:
         # Uten `kort`, som bare brukes i lommen
         innhold['rader'] = [{k: v for k, v in _side(**rad).items() if k != 'kort'} for rad in rader[:4]]
@@ -172,6 +190,8 @@ def sett_tavle(tavle, navn, venstre, hoyre, undertekst='', slutter_ts=None, stan
             conn.execute('UPDATE lomme_tavle SET standard = 0')
         conn.execute('INSERT OR REPLACE INTO lomme_tavle VALUES (?,?,?,?,?,?)',
                      (tavle, navn[:40], json.dumps(innhold, ensure_ascii=False), slutter_ts, time.time(), int(standard)))
+        conn.execute('INSERT OR REPLACE INTO lomme_side VALUES (?,?)',
+                     (tavle, json.dumps(list(grupper), ensure_ascii=False)))
     return innhold
 
 
@@ -193,6 +213,7 @@ def sett_tall(tavle, venstre, hoyre, undertekst=None):
 def slett_tavle(tavle):
     with _laas, _connect() as conn:
         conn.execute('DELETE FROM lomme_tavle WHERE id = ?', (tavle,))
+        conn.execute('DELETE FROM lomme_side WHERE tavle = ?', (tavle,))
 
 
 # ---------------------------------------------------------------------------

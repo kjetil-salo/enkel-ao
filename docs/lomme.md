@@ -49,6 +49,17 @@ minutt, og gjør ingenting utenom 31. desember til 3. januar kl. 12 og mellom kl
 - Svarer ikke AO, beholdes forrige stilling, og klokkeslettet i tittelen viser hvor gammel den er.
 - Sesongen står øverst i fila og må endres hvert år.
 
+## Siden et trykk åpner
+
+Fra 1.4.0 åpner et trykk på tallene `/tavle.html?id=<tavle>`. Der står stillingen og artslistene: hva bare det ene
+laget har, hva bare det andre har, og hva begge har. Eldre versjoner åpner appen der den var, og det gjør også egne tall.
+
+- Siden er felles for alle tavler. Innholdet kommer fra `/api/lomme-side?id=…`, så en ny konkurranse krever ingen
+  ny app-versjon. Artslistene er valgfrie (`grupper` i `sett_tavle`). En tavle satt fra kommandolinja viser bare tallene.
+- `sett_tavle` legger stien i `innhold.lenke`. Siden må finnes i appen, så en helt ny side krever ny app-versjon.
+- Når krysset er over, vises sluttstillingen til tavla slettes.
+- Pågår en sending til AO, bytter ikke appen side.
+
 ## Hvorfor serveren sender tallene
 
 En Live Activity får ikke hente noe fra nettet selv. Den oppdateres av appen mens den er åpen, eller av en
@@ -71,6 +82,7 @@ tallene via APNs, med samme nøkkel som varslene (`APNS_*`).
 |---|---|
 | `src/lomme.py` | Tavler, abonnenter, utsending, kommandolinje. Tabellene `lomme_tavle` og `lomme_abonnent` |
 | `src/nyttaarskryss.py` | Teller stillingen i nyttårskrysset |
+| `public/tavle.html`, `public/js/tavle.js` | Siden et trykk åpner |
 | `enkel-ao-ios/skall/app-lomme.js` | Valget i Innstillinger, egne tall |
 | `enkel-ao-ios/ios/App/App/LommeBro.swift` | Starter og stopper aktiviteten, melder push-tokenene til serveren |
 | `enkel-ao-ios/ios/App/Lomme/` | Utseendet |
@@ -79,6 +91,9 @@ Formen på dataene er en kontrakt med appversjonene som er ute, se `ios-kontrakt
 
 ## Utprøvd
 
+I simulator må appen signeres ad hoc (`CODE_SIGN_IDENTITY=-`). Usignert mangler den push-rettigheten, og tallene vises aldri.
+
 - 27.12.2026: låseskjermen og Dynamic Island virker på en fysisk iPhone 17 Pro Max med 1.3.0.
+- 28.12.2026: trykk åpner siden i simulator (iOS 27.2), ved kameraet med appen i bakgrunnen og på låseskjermen med appen lukket.
 - Ikke bekreftet på fysisk telefon ennå: en tavle startet av serveren, oppdatering mens appen er lukket, og
   fornyelsen før åtte timer.

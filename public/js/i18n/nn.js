@@ -1129,4 +1129,12 @@ export default {
   'sendt.i_dag_kl': 'I dag kl. {tid}',
   // Artssøk
   'sok.treff': '{n} treff',
+  // Stillingen i en konkurranse (tavle.html)
+  'tavle.tittel': 'Stillinga',
+  'tavle.henter': '⏳ Hentar stillinga …',
+  'tavle.ingen': 'Inga stilling å vise no.',
+  'tavle.feil': 'Fekk ikkje henta stillinga. Sjekk nettet og prøv igjen.',
+  'tavle.oppdatert': 'Oppdatert {tid}',
+  'tavle.avsluttet': 'Avslutta',
+  'tavle.ingen_arter': 'Ingen artar',
 };

@@ -1126,4 +1126,12 @@ export default {
   'sendt.i_dag_kl': 'Today at {tid}',
   // Artssøk
   'sok.treff': '{n} found',
+  // Stillingen i en konkurranse (tavle.html)
+  'tavle.tittel': 'Standings',
+  'tavle.henter': '⏳ Loading the standings …',
+  'tavle.ingen': 'No standings to show right now.',
+  'tavle.feil': 'Could not load the standings. Check your connection and try again.',
+  'tavle.oppdatert': 'Updated {tid}',
+  'tavle.avsluttet': 'Finished',
+  'tavle.ingen_arter': 'No species',
 };

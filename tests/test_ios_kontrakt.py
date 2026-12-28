@@ -189,6 +189,12 @@ def test_lomme(base):
         assert status == 200 and data == {'ok': True}
 
 
+# Fra 1.4.0
+def test_lomme_side(base):
+    status, data = json_kall(base, 'GET', '/api/lomme-side?id=finnes-ikke')
+    assert status == 200 and data == {'side': None}
+
+
 def test_tale_kommando_uten_noekkel(base, monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     status, data = json_kall(base, 'POST', '/api/tale-kommando', {})

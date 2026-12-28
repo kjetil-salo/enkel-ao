@@ -38,6 +38,7 @@ RESTEN = {
     'Voss/Hardanger': [94232, 94236, 94217, 94233, 94235],              # Eidfjord, Kvam, Ullensvang, Ulvik, Voss
     'Sunnhordland': [94231, 94229, 94211, 94213, 94210, 94230, 94212],  # Bømlo, Etne, Fitjar, Kvinnherad, Stord, Sveio, Tysnes
 }
+MIDT_FARGE, REST_FARGE = '#ff5a5f', '#5ab0ff'
 
 _ARTSLISTE = Path(__file__).resolve().parent.parent / 'public' / 'data' / 'norske_arter.json'
 _SIDE = 100  # AO 3 gir aldri flere per side
@@ -88,11 +89,26 @@ def finn_arter(klient, omrader, fra, til, pause=0.5):
     raise RuntimeError(f'Ikke ferdig etter {_MAKS_KALL} kall')
 
 
-def tell_lagene(klient, fra, til):
-    """(Midthordland, resten, {delområde: antall})."""
+def finn_lagene(klient, fra, til):
+    """(artene i Midthordland, artene i resten, {delområde: artene})."""
     midt = finn_arter(klient, MIDTHORDLAND, fra, til)
     deler = {navn: finn_arter(klient, ider, fra, til) for navn, ider in RESTEN.items()}
-    return len(midt), len(set().union(*deler.values())), {navn: len(arter) for navn, arter in deler.items()}
+    return midt, set().union(*deler.values()), deler
+
+
+def _grupper(midt, rest):
+    """Artslistene på tavlas side. Det bare ett lag har, står først: det er det de andre mangler."""
+    navn = {}
+    for a in json.loads(_ARTSLISTE.read_text(encoding='utf-8')):
+        if not a.get('erGruppe'):
+            navn.setdefault(_art(a['latinName']), a['nameNob'])
+
+    def gruppe(tittel, tittel_en, arter, farge=None):
+        ut = {'navn': tittel, 'navnEn': tittel_en, 'arter': sorted(navn[a] for a in arter)}
+        return {**ut, 'farge': farge} if farge else ut
+    return [gruppe('Bare Midthordland', 'Midthordland only', midt - rest, MIDT_FARGE),
+            gruppe('Bare resten av Hordaland', 'Rest of Hordaland only', rest - midt, REST_FARGE),
+            gruppe('Begge lag', 'Both teams', midt & rest)]
 
 
 def _forrige():
@@ -110,16 +126,18 @@ def kjor(klient, naa=None, start=START, slutt=SLUTT, navn=NAVN):
     if naa.date() < start or naa.hour < STILLE_TIL_KL or naa > ned:
         # Etterpå tar en siste utsending tavla ned hos dem som fortsatt har den
         return lomme.send_ut(TAVLE, naa=naa.timestamp()) if naa > ned else None
-    midt, rest, deler = tell_lagene(klient, start, slutt)
+    midt_arter, rest_arter, del_arter = finn_lagene(klient, start, slutt)
+    midt, rest, deler = len(midt_arter), len(rest_arter), {navn: len(arter) for navn, arter in del_arter.items()}
     if midt + rest == 0 and _forrige():
         raise RuntimeError('AO svarte uten funn, beholder forrige stilling')
     lomme.sett_tavle(
         TAVLE, navn,
-        {'navn': 'Midthordland', 'kort': 'Midt', 'farge': '#ff5a5f', 'tall': midt},
-        {'navn': 'Resten av Hordaland', 'kort': 'Rest', 'farge': '#5ab0ff', 'tall': rest},
+        {'navn': 'Midthordland', 'kort': 'Midt', 'farge': MIDT_FARGE, 'tall': midt},
+        {'navn': 'Resten av Hordaland', 'kort': 'Rest', 'farge': REST_FARGE, 'tall': rest},
         undertekst=' · '.join(f'{d} {n}' for d, n in deler.items()),
-        rader=[{'navn': d, 'tall': n, 'farge': '#5ab0ff'} for d, n in deler.items()],
-        tittel=f'{navn} · kl. {naa:%H.%M}', slutter_ts=ned.timestamp(), standard=True)
+        rader=[{'navn': d, 'tall': n, 'farge': REST_FARGE} for d, n in deler.items()],
+        tittel=f'{navn} · kl. {naa:%H.%M}', slutter_ts=ned.timestamp(), standard=True,
+        grupper=_grupper(midt_arter, rest_arter))
     return {'stilling': (midt, rest), **deler, **lomme.send_ut(TAVLE, naa=naa.timestamp())}
 
 
@@ -133,7 +151,8 @@ def main(argv=None):
     try:
         with httpx.Client(headers={'User-Agent': 'Enkel-AO (https://ao.efugl.no)'}) as klient:
             if a.vis:
-                print(*tell_lagene(klient, *a.vis))
+                midt, rest, deler = finn_lagene(klient, *a.vis)
+                print(len(midt), len(rest), {navn: len(arter) for navn, arter in deler.items()})
             else:
                 ut = kjor(klient, None, *a.prov, 'Test: Nyttårskryss') if a.prov else kjor(klient)
                 if ut:

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Stillingen</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      /* Åpnes ved trykk på tallene på låseskjermen i iPhone-appen (docs/lomme.md). Alt innhold
+         kommer fra /api/lomme-side, så en ny konkurranse ikke krever en ny side. */
+      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+             background: var(--bg, #0f172a); color: var(--text, #e5e7eb); padding: 16px; margin: 0; }
+      .shell { max-width: 640px; margin: 0 auto; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      h1 { font-size: 1.25rem; margin: 0; }
+      .back-link { color: var(--accent, #3b82f6); text-decoration: none; font-size: 0.9rem; white-space: nowrap; }
+      /* Samme mørke flate som på låseskjermen, i alle temaer: lagfargene er valgt for den. */
+      .stilling { background: #0f1c38; color: #fff; border-radius: 16px; padding: 18px 12px; text-align: center; }
+      .lag, .deler { display: flex; }
+      .lag > *, .deler > * { flex: 1; min-width: 0; padding: 0 6px; }
+      .lag > * + * { border-left: 1px solid rgba(255,255,255,0.25); }
+      .lag .tall { font-size: 3rem; line-height: 1.1; }
+      .tall { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .lag .navn { font-weight: 600; }
+      .deler { margin-top: 16px; font-size: 0.8rem; }
+      .deler .tall { font-size: 1.15rem; }
+      .meta { color: var(--muted, #9ca3af); font-size: 0.85rem; text-align: center; margin: 10px 0 18px; }
+      details { border: 1px solid rgba(148,163,184,0.3); border-radius: 12px; margin-bottom: 12px; }
+      summary { padding: 13px 14px; font-weight: 600; cursor: pointer; }
+      .prikk { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 6px 0 2px; }
+      details ul { list-style: none; margin: 0; padding: 0 14px 14px; columns: 2; column-gap: 16px; font-size: 0.92rem; }
+      details li { padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; }
+      details li::first-letter { text-transform: uppercase; }
+      #melding { text-align: center; color: var(--muted, #9ca3af); padding: 24px 16px; }
+      body.theme-light { background: #ffffff !important; color: #1a1a1a !important; }
+    </style>
+  </head>
+  <body>
+    <script src="/js/theme.js"></script>
+    <div class="shell">
+      <header>
+        <h1 id="tittel" data-i18n="tavle.tittel">Stillingen</h1>
+        <a href="/" class="back-link" data-i18n="settings.back_link">← Tilbake</a>
+      </header>
+      <div id="innhold"></div>
+      <div id="melding" role="status" data-i18n="tavle.henter">⏳ Henter stillingen …</div>
+    </div>
+    <script type="module">
+      import './js/offline-db.js';
+      import { applyTranslations } from './js/i18n.js';
+      import { ventPaaArtsnavn } from './js/storage.js';
+      import { visTavle } from './js/tavle.js';
+      applyTranslations();
+      const id = new URLSearchParams(location.search).get('id') || '';
+      await ventPaaArtsnavn();
+      const hent = () => visTavle(document, id);
+      hent();
+      // Tallene telles på nytt hvert tiende minutt
+      setInterval(() => { if (!document.hidden) hent(); }, 2 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) hent(); });
+    </script>
+  </body>
+</html>

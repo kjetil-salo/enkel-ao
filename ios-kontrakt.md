@@ -113,8 +113,14 @@ To tall i Dynamic Island og på låseskjermen (`docs/lomme.md`). Skallet bruker:
 
 Feltene i `content-state` kan ikke fjernes eller bytte type: da slutter tallene å oppdatere seg i det stille på alle telefoner som har versjonen. Egne tall med `sti` leses med `postAoMedFornyelse` i `api.js`, og feltet må være et tall. Skallet leser `fugleobservasjoner_v1`, `sent_observations_v1` og `fellesturMirror_v1` i `localStorage`, og setter valget inn etter lenken til `/varsler.html` på `settings.html`.
 
-## enkel-ao-ios 1.4.0 (web-kode fra v1.85.1)
+## enkel-ao-ios 1.4.0 (web-kode fra v1.86.0)
 
 Som 1.3.0, pluss ett valgfritt felt i `innhold`/`content-state`: `rader[]` med `navn` og `tall` (**strenger**), valgfritt `farge` og `ikon`. Inntil fire vises som kolonner i stedet for `undertekst`. 1.3.0 hopper over feltet, så `undertekst` må sendes i tillegg så lenge 1.3.0 er i bruk.
+
+Et trykk på tallene åpner stien i det valgfrie feltet `lenke` (streng) i `innhold`/`content-state`. Den må peke på en side som finnes i appen, i dag `/tavle.html?id=…`. Skallet bruker `aoSendingPagar()` i `export-operations.js` for ikke å avbryte en sending.
+
+| Endepunkt | Leser |
+|---|---|
+| `GET /api/lomme-side?id=…` | `side` (`null` = ukjent tavle): `navn`, `innhold`, `slutterTs` (tall eller `null`), `oppdatertTs`, `grupper[]` (`navn`, `arter[]` med norske navn, valgfritt `navnEn`, `farge`) |
 
 `POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.

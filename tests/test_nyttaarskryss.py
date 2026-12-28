@@ -126,3 +126,11 @@ def test_feil_eller_tomt_svar_beholder_forrige_stilling(daarlig):
     with pytest.raises((httpx.HTTPError, RuntimeError)):
         nx.kjor(daarlig.klient, UNDER)
     assert lomme.hent_meny(UNDER.timestamp())['tavler'][0]['innhold']['venstre']['tall'] == '1'
+
+
+def test_siden_viser_hva_lagene_har_som_det_andre_mangler():
+    nx.kjor(Ao([funn('Parus major'), funn('Pica pica')], [funn('Pica pica')], sunn=[funn('Sitta europaea')]).klient, UNDER)
+    side = lomme.hent_side(nx.TAVLE)
+    assert [(g['navn'], g['arter']) for g in side['grupper']] == [
+        ('Bare Midthordland', ['kjøttmeis']), ('Bare resten av Hordaland', ['spettmeis']), ('Begge lag', ['skjære'])]
+    assert side['innhold']['lenke'] == '/tavle.html?id=nyttaarskryss'

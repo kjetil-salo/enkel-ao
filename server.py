@@ -2653,6 +2653,9 @@ class Handler(SimpleHTTPRequestHandler):
             if parsed.path == '/api/lomme':
                 self._send_json(lomme.hent_meny())
                 return
+            if parsed.path == '/api/lomme-side':
+                self._send_json({'side': lomme.hent_side(parse_qs(parsed.query).get('id', [''])[0])})
+                return
             if parsed.path == '/api/ao-status':
                 from src.ao_status import hent_status
                 self._send_json(hent_status())

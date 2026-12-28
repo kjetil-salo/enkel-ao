@@ -181,3 +181,15 @@ def test_kommandolinja(capsys, monkeypatch):
     assert lomme.main(['tall', 'ukjent', '3', '4']) == 1
     assert lomme.main(['slett', 'nyttaar']) == 0
     assert lomme.hent_meny()['tavler'] == []
+
+
+def test_siden_et_trykk_aapner(base):
+    grupper = [{'navn': 'Bare Bergen', 'arter': ['kjøttmeis']}]
+    tavle(grupper=grupper, slutter_ts=time.time() - 60)
+    # Finnes også etter at konkurransen er over, så sluttstillingen kan ses
+    side = requests.get(f'{base}/api/v1/lomme-side', params={'id': 'nyttaar'}, timeout=5).json()['side']
+    assert side['grupper'] == grupper and side['innhold']['venstre']['navn'] == 'Bergen'
+    lomme.slett_tavle('nyttaar')
+    for ukjent in ('nyttaar', '../x', ''):
+        svar = requests.get(f'{base}/api/lomme-side', params={'id': ukjent}, timeout=5)
+        assert svar.status_code == 200 and svar.json() == {'side': None}
