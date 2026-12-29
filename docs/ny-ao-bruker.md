@@ -26,6 +26,17 @@ innloggingsfeltene når enheten ikke har noen lagret AO-innlogging.
   blokken
 - Innloggede brukere ser bare den korte lenka i `settings.ao_login.desc2`
 
+## Når innloggingen avvises
+
+29.12.2026 prøvde en ny bruker elleve ganger uten å komme inn. Feilteksten sa bare «Feil epost,
+brukernavn eller passord». Nå får brukeren hjelp to steder:
+
+- **Serveren** (`_innlogging_avvist` i `server.py`) svarer 401 med `code: 'ao_innlogging_avvist'` og
+  en tekst som sier hva man kan gjøre. iPhone-appene som er ute, viser den ordrett. Andre feil fra AO
+  sendes uendret. Med brukernavn i stedet for e-post viser appen sin egen, innebygde tekst.
+- **Profilsiden** viser `#ao-login-hjelp`: Glemt passord, Opprett konto og Skriv til oss. Den vises
+  ikke når AO er nede. I iPhone-appen kommer den med første versjon etter 1.4.0.
+
 ## Hva teksten lover
 
 - Kontoen opprettes hos Artsdatabanken og er gratis

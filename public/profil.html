@@ -68,6 +68,19 @@
           🔐 Logg inn
         </button>
         <div id="ao-login-status" style="display:none;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;"></div>
+        <!-- Vises bare når Artsobservasjoner avviser innloggingen, ikke når AO er nede. -->
+        <section id="ao-login-hjelp" class="ny-ao-bruker" hidden>
+          <h4 class="ny-ao-bruker-tittel" data-i18n="profile.login_help.heading">Slik kommer du inn</h4>
+          <ol class="ny-ao-bruker-steg">
+            <li data-i18n="profile.login_help.step1">Bruk samme e-post og passord som på artsobservasjoner.no. Enkel-AO har ingen egen konto.</li>
+            <li data-i18n="profile.login_help.step2">Trykk på øyet i passordfeltet, og se at passordet er riktig skrevet.</li>
+          </ol>
+          <a href="https://www.artsobservasjoner.no/UserAccount/ResetPasswordReq" target="_blank" rel="noopener"
+            class="btn btn-primary-action ny-ao-bruker-knapp" data-i18n="profile.login_help.forgot">Glemt passord? Lag et nytt ↗</a>
+          <a href="https://login.artsobservasjoner.no/account/register" target="_blank" rel="noopener"
+            class="btn ny-ao-bruker-knapp" data-i18n="profile.login_help.register">Har du ikke konto? Opprett gratis ↗</a>
+          <a href="/feedback.html" class="btn ny-ao-bruker-knapp" data-i18n="profile.login_help.contact">Får du det ikke til? Skriv til oss</a>
+        </section>
         <p class="ao-felt-hint" data-i18n="settings.ao_login.lagring">Brukernavn og passord lagres bare på denne enheten, ikke på serveren vår.</p>
         <button type="button" id="clear-ao-login" data-i18n="settings.ao_login.clear_btn"
           style="display:none;margin-top:10px;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(239,68,68,0.35);background:transparent;color:var(--muted,#aaa);font-size:0.92em;cursor:pointer;">
@@ -141,6 +154,7 @@
       const aoUsernameInput = document.getElementById('ao-username');
       const aoPasswordInput = document.getElementById('ao-password');
       const togglePasswordBtn = document.getElementById('toggle-ao-password');
+      const loginHjelp = document.getElementById('ao-login-hjelp');
 
       aoUsernameInput.value = localStorage.getItem('ao_username') || '';
       aoPasswordInput.value = localStorage.getItem('ao_password') || '';
@@ -242,6 +256,7 @@
           return;
         }
 
+        loginHjelp.hidden = true;
         testLoginBtn.disabled = true;
         testLoginBtn.textContent = t('settings.ao_login.logging_in');
         loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;
@@ -303,7 +318,11 @@
               ? t('settings.ao_login.ao_nede')
               : t('settings.ao_login.ao_nede_epost'));
           } else if (resp.status === 401 && !username.includes('@')) {
+            loginHjelp.hidden = false;
             throw new Error(t('settings.ao_login.ao3_requires_email'));
+          } else if (result.code === 'ao_innlogging_avvist') {
+            loginHjelp.hidden = false;
+            throw new Error(t('settings.ao_login.avvist'));
           } else {
             throw new Error(result.error || t('settings.ao_login.failed'));
           }
@@ -355,6 +374,7 @@
         aoPasswordInput.value = '';
         loginStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.85em;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:${_sc('info')};`;
         loginStatus.textContent = t('settings.ao_login.cleared');
+        loginHjelp.hidden = true;
         updateClearLoginVisibility();
         oppdaterNyAoBruker();
       });

@@ -3355,6 +3355,10 @@ body.theme-clean .loc-pinned {
   margin-block: var(--space-xs);
 }
 
+.ny-ao-bruker-knapp + .ny-ao-bruker-knapp {
+  margin-top: var(--space-sm);
+}
+
 /* .btn har nowrap; den lange knappeteksten må kunne brytes på smal mobil. */
 .btn.ny-ao-bruker-knapp {
   display: flex;

@@ -424,6 +424,19 @@ def _ao2_reserveinfo(status, fase):
     return {'code': 'ao2_unavailable_before_import', 'error': 'Artsobservasjoner svarer ikke akkurat nå.'}
 
 
+def _innlogging_avvist(feil):
+    """
+    Svar når AO avviser innloggingen. iPhone-appene som er ute, viser `error` ordrett, så
+    teksten må si hva brukeren kan gjøre. Andre feil fra AO (f.eks. sperret konto) sendes uendret.
+    """
+    if not re.search(r'(feil|kontroller|ugyldig) (epost|e-post|brukernavn|passord)', feil, re.IGNORECASE):
+        return {'error': feil}
+    return {'code': 'ao_innlogging_avvist', 'error': (
+        'Artsobservasjoner godtok ikke e-posten eller passordet. Bruk det samme som på '
+        'artsobservasjoner.no. Der kan du også velge «Glemt passord?». '
+        'Har du ikke konto der, må du lage en først. Det er gratis.')}
+
+
 class EnkelAOServer(ThreadingHTTPServer):
     """Gi innkommende forbindelser plass når appfiler hentes parallelt."""
 
@@ -2436,7 +2449,7 @@ class Handler(SimpleHTTPRequestHandler):
                 self._send_json(feil, status=503)
             elif isinstance(e, ValueError):
                 logger.warning(f'[AO-LOGIN] Innlogging avvist (reason={reason}, ip={self._client_ip()})')
-                self._send_json({'error': str(e)}, status=401)
+                self._send_json(_innlogging_avvist(str(e)), status=401)
             else:
                 logger.error('[AO-LOGIN] AO svarte HTTP %s', ao2_status)
                 self._send_json({'error': 'Kunne ikke logge inn på Artsobservasjoner.'}, status=500)

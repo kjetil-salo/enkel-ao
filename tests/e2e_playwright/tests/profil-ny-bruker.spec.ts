@@ -74,3 +74,40 @@ test('innlogget bruker ser ikke «Ny her?», bare den korte registreringslenka',
   await expect(lenke).toHaveAttribute('href', NY_ADRESSE);
   await expect(lenke).toHaveAttribute('target', '_blank');
 });
+
+for (const [navn, bruker, svar] of [
+  ['e-post', 'ny@eksempel.no', { code: 'ao_innlogging_avvist', error: 'Avvist' }],
+  ['brukernavn', 'testalias', { code: 'ao_innlogging_avvist', error: 'Avvist' }],
+] as const) {
+  test(`avvist innlogging med ${navn} viser hjelp, som forsvinner når man kommer inn`, async ({ page }) => {
+    let avvis = true;
+    await page.route('**/api/ao-login', route => route.fulfill(avvis
+      ? { status: 401, json: svar }
+      : { json: { success: true, loginToken: 't', authCookie: 'c', userId: '42' } }));
+    await page.goto('/profil.html');
+    const hjelp = page.locator('#ao-login-hjelp');
+    await expect(hjelp).toBeHidden();
+    await page.locator('#ao-username').fill(bruker);
+    await page.locator('#ao-password').fill('feil');
+    await page.locator('#test-ao-login').click();
+    await expect(page.locator('#ao-login-status')).toContainText('Artsobservasjoner godtok ikke');
+    await expect(hjelp).toBeVisible();
+    await expect(hjelp.getByRole('link', { name: /Glemt passord/ })).toHaveAttribute('target', '_blank');
+
+    avvis = false;
+    await page.locator('#test-ao-login').click();
+    await expect(page.locator('#ao-login-status')).toContainText('Innlogget!');
+    await expect(hjelp).toBeHidden();
+  });
+}
+
+test('hjelpen vises ikke når Artsobservasjoner er nede', async ({ page }) => {
+  await page.route('**/api/ao-login', route => route.fulfill({
+    status: 503, json: { code: 'ao3_login_unconfirmed' } }));
+  await page.goto('/profil.html');
+  await page.locator('#ao-username').fill('ny@eksempel.no');
+  await page.locator('#ao-password').fill('testpassord');
+  await page.locator('#test-ao-login').click();
+  await expect(page.locator('#ao-login-status')).toContainText('nede akkurat nå');
+  await expect(page.locator('#ao-login-hjelp')).toBeHidden();
+});
