@@ -468,6 +468,25 @@ export function showOfflineNotAvailableDialog(
   return overlay;
 }
 
+/**
+ * Marker hele verdien når feltet får fokus, så et nytt tall erstatter det
+ * gamle. Gjentas rett etter trykket: WebKit (iPhone) opphever ellers
+ * markeringen, og for felt inne i en <label> skjer det først etter click.
+ * Et nytt trykk i et felt som alt har fokus, flytter markøren
+ * som vanlig.
+ */
+export function markerVedFokus(input) {
+  let trykketGaFokus = false;
+  input.addEventListener('pointerdown', () => {
+    trykketGaFokus = document.activeElement !== input;
+  });
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('click', () => {
+    if (trykketGaFokus) setTimeout(() => input.select(), 0);
+    trykketGaFokus = false;
+  });
+}
+
 // Re-eksporter haversine fra utils for bakoverkompatibilitet
 export { haversine } from './utils.js';
 

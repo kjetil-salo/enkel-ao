@@ -126,3 +126,24 @@ test.describe('Rediger funn: strengt artsvalg fra artsliste', () => {
     expect(savedSpecies.isSub).toBe(true);
   });
 });
+
+test('trykk på antall markerer tallet, så et nytt tall erstatter det', async ({ page, hasTouch }) => {
+  await page.route('**/api/**', (route) => route.fulfill({ json: [] }));
+  await page.goto(BASE);
+  await seed(page, [obs({ count: 23 })]);
+  await page.goto(BASE);
+
+  await page.locator('.edit-obs-btn').first().click();
+  const emAntall = page.locator('#em-count');
+  await (hasTouch ? emAntall.tap() : emAntall.click());
+  await page.keyboard.type('7');
+  await expect(page.locator('#em-count')).toHaveValue('7');
+  await page.locator('#em-cancel-btn').click();
+
+  // Registreringsfeltet: tilbake til et antall man alt har skrevet
+  const antall = page.locator('#count');
+  await antall.evaluate((el: HTMLInputElement) => { el.disabled = false; el.value = '12'; });
+  await (hasTouch ? antall.tap() : antall.click());
+  await page.keyboard.type('5');
+  await expect(antall).toHaveValue('5');
+});

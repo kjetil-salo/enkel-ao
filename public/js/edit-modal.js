@@ -20,6 +20,7 @@ import { initProjectPicker, lagreProsjekt } from './project-picker.js';
 import { isoToDate, isoToTime, updateDateTimeInIso } from './datetime-helpers.js';
 import { sokArter, buildSpeciesResultItem } from './species-search.js';
 import { t } from './i18n.js';
+import { markerVedFokus } from './ui.js';
 import { fetchAoSites, ensureAoPrivateSites } from './api.js';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, openMapPage } from './location.js';
 import { initAutocomplete } from './autocomplete.js';
@@ -520,6 +521,8 @@ function ensureInit() {
     clearBtn: document.getElementById('em-project-clear'),
     onChange: () => { prosjektEndret = true; },
   });
+
+  markerVedFokus(els.count);
 
   if (els.speciesChangeBtn) {
     els.speciesChangeBtn.addEventListener('click', startSpeciesChange);
