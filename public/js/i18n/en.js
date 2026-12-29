@@ -964,6 +964,7 @@ export default {
   'map.laster_ned': 'Downloading…',
   'map.punkt': 'Exact point',
   'map.kart': 'Map',
+  'map.satellitt': 'Satellite',
   'settings.storage.clear_tittel': '⚠️ Clear offline data?',
   'settings.storage.clear_tekst': 'Delete all downloaded sites and maps? This cannot be undone.',
   'location.create.navn': 'Enter a site name',

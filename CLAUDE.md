@@ -736,7 +736,9 @@ Pure ES6 modules with no framework:
     hele lista på nytt — et AO-kall per bilde ville vært merkbart tregt (målt 12 sek for en
     full henting), når flere bilder legges til etter tur
 - `map.js` — Kartvisning (Leaflet) med brukerposisjon, AO-lokaliteter og pin-drop for ny lokasjon
-  - Kartlag: OpenStreetMap (standard), Kartverket Topo, Kartverket Gråtone — velges via `L.control.layers` nederst til venstre
+  - Kartlag: OpenStreetMap (standard), Kartverket Topo, Kartverket Gråtone, Satellitt — velges via `L.control.layers` nederst til venstre
+  - Satellitt (Esri World Imagery, v1.87.0): uten API-nøkkel, krever nett og mellomlagres ikke.
+    Bilder til zoom 18 på fastlandet, 17 på Svalbard. Vilkårene for nøkkelfri bruk er uavklart
   - Kartverket-tiles er gratis WMTS uten nøkkel (`cache.kartverket.no/v1/wmts/1.0.0/{topo|topograatone}/...`)
   - **Tre-trinns visningsknapp** (`toggle-labels-btn`, v1.59.10): Alt → Skjul navn →
     Skjul alt → Alt. Tilstandsmaskinen er ren og ligger i `public/js/kart-visning.js`

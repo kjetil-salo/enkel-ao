@@ -968,6 +968,7 @@ export default {
   'map.laster_ned': 'Laster ned...',
   'map.punkt': 'Punktobservasjon',
   'map.kart': 'Kart',
+  'map.satellitt': 'Satellitt',
   'settings.storage.clear_tittel': '⚠️ Slett offline-data?',
   'settings.storage.clear_tekst': 'Er du sikker på at du vil slette alle nedlastede lokaliteter og kartlag? Dette kan ikke angres.',
   'location.create.navn': 'Skriv inn et lokalitetsnavn',

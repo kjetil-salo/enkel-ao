@@ -617,6 +617,20 @@ const osmLayer = createCachedTileLayer('https://{s}.tile.openstreetmap.org/{z}/{
   crossOrigin: 'anonymous',
 });
 
+// Satellittbilder. Over zoom 18 svarer Esri med en «ikke tilgjengelig»-flis, så der
+// forstørres 18. Flisene mellomlagres ikke (sw.js kjenner bare Kartverket og OSM).
+const satellittNavn = t('map.satellitt');
+const satellittLayer = createCachedTileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {
+    attribution: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+    minZoom: 0,
+    maxZoom: 19,
+    maxNativeZoom: 18,
+    crossOrigin: 'anonymous',
+  },
+);
+
 const userLocationPane = map.createPane('userLocationPane');
 userLocationPane.style.zIndex = 650;
 
@@ -633,12 +647,13 @@ L.control.layers({
   'OpenStreetMap': osmLayer,
   'Kartverket Topo': kartverketTopoLayer,
   'Kartverket Gråtone': kartverketGrayscaleLayer,
+  [satellittNavn]: satellittLayer,
 }, null, { position: 'bottomleft', collapsed: true }).addTo(map);
 
 function updateMapAttribution(activeLayerName) {
   const cornerAttr = document.getElementById('map-corner-attribution');
   if (!cornerAttr) return;
-  if (!activeLayerName || activeLayerName === 'OpenStreetMap') {
+  if (!activeLayerName || activeLayerName === 'OpenStreetMap' || activeLayerName === satellittNavn) {
     cornerAttr.style.display = 'none';
   } else {
     cornerAttr.style.display = 'block';
@@ -648,6 +663,7 @@ function updateMapAttribution(activeLayerName) {
 
 map.on('baselayerchange', (e) => {
   updateMapAttribution(e.name);
+  map.getContainer().classList.toggle('kart-satellitt', e.name === satellittNavn);
   if (e.name === 'Kartverket Topo') activeTileUrlTemplate = KARTVERKET_TOPO_URL_TEMPLATE;
   else if (e.name === 'Kartverket Gråtone') activeTileUrlTemplate = 'https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png';
   else activeTileUrlTemplate = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
