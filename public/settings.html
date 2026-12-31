@@ -328,6 +328,17 @@
       </div>
 
       <div class="settings-row">
+        <span class="settings-label" data-i18n="settings.bekreft_sending.label">Spør før sending til AO</span>
+        <label class="switch">
+          <input type="checkbox" id="bekreft-sending" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div style="font-size:0.92em;color:var(--muted,#aaa);margin-bottom:18px;" data-i18n="settings.bekreft_sending.desc">
+        Viser et vindu med antall arter og «Bekreft» eller «Avbryt» når du trykker Send, så du ikke sender ved et uhell. Av som standard.
+      </div>
+
+      <div class="settings-row">
         <span class="settings-label" data-i18n="settings.taksonomisk.label">Sorter arter taksonomisk</span>
         <label class="switch">
           <input type="checkbox" id="taksonomisk-sortering" />
@@ -983,7 +994,7 @@
       import { t } from './js/i18n.js';
       import { apneInnhentetListe, lagreInnhentetKopi, lesInnhentetListe, lukkInnhentetListe } from './js/arbeidsliste-lokal.js';
       import { loadTaksonomiskSortering, saveTaksonomiskSortering } from './js/taksonomisk-rekkefolge.js';
-      import { loadAllowUnknownCount, saveAllowUnknownCount, loadAllowEstimatedCount, saveAllowEstimatedCount, loadRoundTime5, saveRoundTime5 } from './js/storage.js';
+      import { loadBekreftSending, saveBekreftSending, loadAllowUnknownCount, saveAllowUnknownCount, loadAllowEstimatedCount, saveAllowEstimatedCount, loadRoundTime5, saveRoundTime5 } from './js/storage.js';
 
       // Tema-avhengig statusfarge. Brukt av statusboksene i denne modulen («Hent nyeste
       // versjon», sikkerhetskopi). Fantes i AO-innlogging-blokken før den flyttet til egen
@@ -1054,6 +1065,10 @@
       });
 
       // Tillat ukjent antall (viser sticky avkrysning i hovedskjemaet)
+      const bekreftSendingCb = document.getElementById('bekreft-sending');
+      bekreftSendingCb.checked = loadBekreftSending();
+      bekreftSendingCb.addEventListener('change', () => saveBekreftSending(bekreftSendingCb.checked));
+
       const allowUnknownCountCb = document.getElementById('allow-unknown-count');
       allowUnknownCountCb.checked = loadAllowUnknownCount();
       allowUnknownCountCb.addEventListener('change', () => {

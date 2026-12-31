@@ -594,6 +594,28 @@ export function loadRoundTime5() {
 }
 
 /**
+ * Lagre om appen skal spørre «Bekreft / Avbryt» før funn sendes til AO.
+ * Av som standard. Vern mot å trykke Send ved et uhell.
+ * @param {boolean} value
+ */
+export function saveBekreftSending(value) {
+  try {
+    window.localStorage.setItem('bekreft_sending_v1', value ? '1' : '0');
+  } catch (e) {
+    console.warn('Kunne ikke lagre valget om bekreftelse før sending', e);
+  }
+}
+
+/** @returns {boolean} true hvis appen skal spørre før funn sendes til AO */
+export function loadBekreftSending() {
+  try {
+    return window.localStorage.getItem('bekreft_sending_v1') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
  * Last om antall-feltet kan stå tomt ved registrering.
  * @returns {boolean}
  */

@@ -5,7 +5,7 @@
 import { aoInnlogging, erAo3Modus, erValgtAo3 } from './ao-modus.js';
 import { toCsv } from './observations.js';
 import { flashButton, showToast } from './ui.js';
-import { appendSentBatch, loadAoDirectAutoClear, artsnavnFraAo } from './storage.js';
+import { appendSentBatch, loadAoDirectAutoClear, loadBekreftSending, artsnavnFraAo } from './storage.js';
 import { t, getLocale } from './i18n.js';
 import { enhetsId } from './utils.js';
 import { isOfflineMode } from './offline-db.js';
@@ -397,6 +397,64 @@ export function _visOfflineInnsendingBekreftelse(antall) {
 }
 
 /**
+ * Frivillig ekstra trinn før sending (Innstillinger), mot utilsiktede trykk på Send.
+ * Avbryt har fokus, og alt annet enn «Bekreft» avbryter.
+ * @param {Array} utvalg funnene som sendes
+ * @returns {Promise<boolean>}
+ */
+export function _visSendBekreftelse(utvalg) {
+  return new Promise((resolve) => {
+    const arter = new Set(utvalg.map((o) => o.species?.taxonName)).size;
+    const overlay = document.createElement('div');
+    overlay.id = 'send-bekreft-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'send-bekreft-tittel');
+    Object.assign(overlay.style, {
+      position: 'fixed', inset: '0', zIndex: '10000', background: 'rgba(0,0,0,0.55)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px',
+    });
+
+    const box = document.createElement('div');
+    Object.assign(box.style, {
+      background: 'var(--card-bg, #1e293b)', borderRadius: '14px', padding: '20px',
+      maxWidth: '390px', width: '100%', boxShadow: '0 8px 32px rgba(0,0,0,0.35)',
+      border: '1px solid var(--border, rgba(148,163,184,0.25))',
+    });
+
+    const knapp = 'padding:12px 14px;border-radius:8px;font-size:1em;cursor:pointer;width:100%;margin-top:8px;';
+    box.innerHTML = `
+      <h3 id="send-bekreft-tittel" style="margin:0 0 10px 0;font-size:1.1em;">${t('export.send_confirm_title')}</h3>
+      <p style="margin:0 0 16px 0;font-size:1em;line-height:1.45;">
+        ${t(arter === 1 ? 'export.send_confirm_body_single' : 'export.send_confirm_body', {
+          arter, observasjoner: `${utvalg.length} ${observasjonsord(utvalg.length)}`,
+        })}
+      </p>
+      <button type="button" id="send-bekreft-ja" style="${knapp}border:none;background:var(--accent,#3b82f6);color:#fff;font-weight:600;">
+        ${t('export.send_confirm_yes')}
+      </button>
+      <button type="button" id="send-bekreft-avbryt" style="${knapp}border:1px solid var(--border,rgba(148,163,184,0.25));background:transparent;color:var(--text);">
+        ${t('common.cancel')}
+      </button>`;
+
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    const svar = (send) => {
+      document.removeEventListener('keydown', vedTast);
+      overlay.remove();
+      resolve(send);
+    };
+    const vedTast = (e) => { if (e.key === 'Escape') svar(false); };
+    document.addEventListener('keydown', vedTast);
+    box.querySelector('#send-bekreft-ja').addEventListener('click', () => svar(true));
+    box.querySelector('#send-bekreft-avbryt').addEventListener('click', () => svar(false));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) svar(false); });
+    box.querySelector('#send-bekreft-avbryt').focus();
+  });
+}
+
+/**
  * Trygg parsing av SSE-hendelser fra rå tekst eller ufullstendig buffer.
  * Håndterer både standard «data: {...}\n\n», delvis overførte buffere og ren JSON.
  * @param {string} text
@@ -497,6 +555,8 @@ export async function handleDirectSend(observations, dom, callbacks) {
     const tillatNettverk = await _visOfflineInnsendingBekreftelse(total);
     if (!tillatNettverk) return;
     allowOfflineBypass = true;
+  } else if (loadBekreftSending() && !await _visSendBekreftelse(utvalg)) {
+    return;
   }
 
   dom.aoDirectBtn.disabled = true;
