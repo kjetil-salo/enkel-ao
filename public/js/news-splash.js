@@ -23,27 +23,19 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-ao3-v1',
+  id: 'desember-2026-bekreft-sending-v1',
   items: [
     {
-      get title() { return t('nyhet.ao3.tittel'); },
-      get body() { return t('nyhet.ao3.tekst'); },
+      get title() { return t('nyhet.bekreft.tittel'); },
+      get body() { return t('nyhet.bekreft.tekst'); },
       image: {
-        src: '/img/nyhet-to-broer.jpg',
-        get alt() { return t('nyhet.ao3.alt'); },
+        src: '/img/nyhet-bekreft-sending.jpg',
+        get alt() { return t('nyhet.bekreft.alt'); },
       },
       link: {
-        href: '/profil.html',
-        get text() { return t('nyhet.ao3.lenke'); },
+        href: '/settings.html',
+        get text() { return t('nyhet.bekreft.lenke'); },
       },
-    },
-    {
-      get title() { return t('nyhet.dra.tittel'); },
-      get body() { return t('nyhet.dra.tekst'); },
-    },
-    {
-      get title() { return t('nyhet.sett.tittel'); },
-      get body() { return t('nyhet.sett.tekst'); },
     },
   ],
 };
