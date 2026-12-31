@@ -125,7 +125,7 @@ Et trykk på tallene åpner stien i det valgfrie feltet `lenke` (streng) i `innh
 
 `POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.
 
-## enkel-ao-ios 1.5.0
+## enkel-ao-ios 1.5.0 (web-kode fra v1.90.0)
 
 Bruker API-et som 1.4.0. To nye funksjoner i skallet:
 
