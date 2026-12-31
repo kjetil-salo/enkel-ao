@@ -1145,6 +1145,8 @@ export default {
   'nyhet.bekreft.tekst': 'Er du ein av dei som ved eit uhell har sendt inn funn før du eigentleg var klar? No kan du be om eit stadfestingsvindauge i Innstillingar. Slå på «Spør før sending til AO». Då ser du kor mange artar du er i ferd med å sende, og vel Stadfest eller Avbryt.',
   'nyhet.bekreft.lenke': 'Opne Innstillingar →',
   'nyhet.bekreft.alt': 'Ei hand i strikkevott held ein mobil med spørsmålet «Send til Artsobservasjoner?» og knappane Bekreft og Avbryt. Ein gråsporv på ein stolpe ser spørjande på skjermen.',
+  'nyhet.naermeste.tittel': '📍 Næraste lokalitet med eitt trykk',
+  'nyhet.naermeste.tekst': 'Har du flytta deg? Trykk på siktet ved sida av kartknappen, så vel appen lokaliteten nærast deg og viser kva for ein det vart. Knappen kjem fram når du har valt ein lokalitet.',
   // Rester fra skannen
   'fellestur.banner.logg': 'Sjå logg',
   'index.ikke_offline': '⚠️ Ikkje i offline',

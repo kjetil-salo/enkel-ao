@@ -1146,6 +1146,8 @@ export default {
   'nyhet.bekreft.tekst': 'Er du en av dem som ved et uhell har sendt inn funn før du egentlig var klar? Nå kan du be om et bekreftelsesvindu i Innstillinger. Slå på «Spør før sending til AO». Da ser du hvor mange arter du er i ferd med å sende, og velger Bekreft eller Avbryt.',
   'nyhet.bekreft.lenke': 'Åpne Innstillinger →',
   'nyhet.bekreft.alt': 'En hånd i strikkevante holder en mobil med spørsmålet «Send til Artsobservasjoner?» og knappene Bekreft og Avbryt. En gråspurv på en stolpe ser spørrende på skjermen.',
+  'nyhet.naermeste.tittel': '📍 Nærmeste lokasjon med ett trykk',
+  'nyhet.naermeste.tekst': 'Har du flyttet deg? Trykk på siktet ved siden av kartknappen, så velger appen lokasjonen nærmest deg og viser hvilken det ble. Knappen kommer fram når du har valgt en lokasjon.',
   // Rester fra skannen
   'fellestur.banner.logg': 'Se logg',
   'index.ikke_offline': '⚠️ Ikke i offline',

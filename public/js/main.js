@@ -1633,7 +1633,7 @@ async function velgNaermesteFraUrl(settLokalitet) {
   await velgNaermeste(settLokalitet);
 }
 
-/** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også 🎯 i lokasjonslinja. */
+/** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også siktet i lokasjonslinja. */
 async function velgNaermeste(settLokalitet) {
   showToast(t('main.naermeste.finner'), { raw: true, duration: 10000, stor: true });
   const res = await finnNaermeste(appState.currentPosition);

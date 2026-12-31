@@ -3112,6 +3112,10 @@ body.theme-clean .loc-pinned {
   background: var(--accent);
   color: #ffffff;
 }
+/* Siktet følger aksentfargen, men blir hvitt når knappen er fylt. */
+.loc-pinned-map-btn:not(:hover) .ikon-naermeste {
+  color: var(--accent);
+}
 
 /* Alt på én linje på telefon: mindre luft, og kort knappetekst på de smaleste. */
 .loc-change-kort {

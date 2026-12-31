@@ -23,7 +23,7 @@ const MAX_VISIBLE = 4;
 
 export const CURRENT_NEWS_SPLASH = {
   enabled: true,
-  id: 'desember-2026-bekreft-sending-v1',
+  id: 'desember-2026-bekreft-naermeste-v2',
   items: [
     {
       get title() { return t('nyhet.bekreft.tittel'); },
@@ -36,6 +36,10 @@ export const CURRENT_NEWS_SPLASH = {
         href: '/settings.html',
         get text() { return t('nyhet.bekreft.lenke'); },
       },
+    },
+    {
+      get title() { return t('nyhet.naermeste.tittel'); },
+      get body() { return t('nyhet.naermeste.tekst'); },
     },
   ],
 };

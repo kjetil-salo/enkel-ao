@@ -1142,6 +1142,8 @@ export default {
   'nyhet.bekreft.tekst': 'Have you ever sent your sightings by accident before you were ready? You can now ask for a confirmation window in Settings. Turn on “Ask before sending to AO”. You will see how many species you are about to send, and choose Confirm or Cancel.',
   'nyhet.bekreft.lenke': 'Open Settings →',
   'nyhet.bekreft.alt': 'A hand in a knitted glove holds a phone asking whether to send to Artsobservasjoner, with Confirm and Cancel buttons in Norwegian. A house sparrow on a post looks curiously at the screen.',
+  'nyhet.naermeste.tittel': '📍 Nearest site with one tap',
+  'nyhet.naermeste.tekst': 'Have you moved? Tap the crosshair next to the map button, and the app picks the site closest to you and shows which one it chose. The button appears once you have chosen a site.',
   // Rester fra skannen
   'fellestur.banner.logg': 'View log',
   'index.ikke_offline': '⚠️ Not available offline',

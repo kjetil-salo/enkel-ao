@@ -2,8 +2,8 @@ import { test, expect } from '../fixtures';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 
-/** 🎯 i lokasjonslinja: velg nærmeste lokalitet og vis kort hvilken det ble. */
-test('🎯 velger nærmeste lokalitet og viser navnet', async ({ page, context }) => {
+/** Siktet i lokasjonslinja: velg nærmeste lokalitet og vis kort hvilken det ble. */
+test('siktet velger nærmeste lokalitet og viser navnet', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 60.393, longitude: 5.323 });
   await page.route('**/api/ao-sites*', (route) => route.fulfill({
