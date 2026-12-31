@@ -735,6 +735,8 @@ Pure ES6 modules with no framework:
   - Ved vellykket opplasting byttes knappen til «🖼️ Har bilde» lokalt i stedet for å hente
     hele lista på nytt — et AO-kall per bilde ville vært merkbart tregt (målt 12 sek for en
     full henting), når flere bilder legges til etter tur
+- `delt-bilde.js` — bilde delt fra Bilder på iPhone (appen fra 1.5.0): foreslår funn etter opptakstid på
+  `sendt.html`. Se `docs/delt-bilde.md`
 - `map.js` — Kartvisning (Leaflet) med brukerposisjon, AO-lokaliteter og pin-drop for ny lokasjon
   - Kartlag: OpenStreetMap (standard), Kartverket Topo, Kartverket Gråtone, Satellitt — velges via `L.control.layers` nederst til venstre
   - Satellitt (Esri World Imagery, v1.87.0): uten API-nøkkel, krever nett og mellomlagres ikke.

@@ -124,3 +124,10 @@ Et trykk på tallene åpner stien i det valgfrie feltet `lenke` (streng) i `innh
 | `GET /api/lomme-side?id=…` | `side` (`null` = ukjent tavle): `navn`, `innhold`, `slutterTs` (tall eller `null`), `oppdatertTs`, `grupper[]` (`navn`, `arter[]` med norske navn, valgfritt `navnEn`, `farge`) |
 
 `POST /api/logview` og `POST /api/log-export` tar imot `deviceId` (32 heksadesimale tegn fra `localStorage`, `enhetsId()` i `utils.js`). Feltet er valgfritt: versjonene over sender det ikke, og føres da uten enhets-ID.
+
+## enkel-ao-ios 1.5.0
+
+Bruker API-et som 1.4.0. To nye funksjoner i skallet:
+
+- **Deling fra Bilder** (`docs/delt-bilde.md`). Frontend-krok: `sessionStorage`-nøkkelen `delteBilder_v1` (`[{url, tatt}]`) og hendelsen `deltebilder:nye`, som `/sendt.html` leser. Skallet bruker også `#ao-direct-btn` og `aoSendingPagar()` i `export-operations.js` for ikke å avbryte en sending.
+- **Påminnelse kl. 20 om usendte funn** (`skall/app-paaminnelse.js`), av som standard. Leser `fugleobservasjoner_v1` og `sentTs`, og setter bryteren inn etter `#typer` på `varsler.html`. Varselet lages på telefonen, uten serveren.
