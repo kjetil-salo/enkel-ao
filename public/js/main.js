@@ -8,7 +8,7 @@ import { erValgtAo3 } from './ao-modus.js';
 import { FORNAVN_NOKKEL, hentFornavn, lagretFornavn, merketekst } from './fornavn.js';
 import { logPageView, loadActivities, fetchAoSites, ensureAoPrivateSites, getCachedPrivateSites } from './api.js';
 import { loadObservations, saveObservations, loadAoSearchRadius, saveAoSearchRadius, loadLocationSortMode, saveLocationSortMode, loadAoDirectAutoClear, saveAoDirectAutoClear, saveLastKnownPosition, loadLastKnownPosition, saveCurrentPlace, loadCurrentPlace, clearCurrentPlace, activityDisplayName, lesArbeidslisteForOverforing, loadAllowUnknownCount, loadAllowEstimatedCount, leggTilMedobservatorer } from './storage.js';
-import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS, markerVedFokus } from './ui.js';
+import { setStatus, setLocationStatus, showToast, showOfflineNotAvailableDialog, haversine, MODE_SPLASH_DURATION_MS } from './ui.js';
 import { t, getLanguage, applyTranslations } from './i18n.js';
 import { DEFAULT_MAP_CENTER, setAoSiteSuggestions, initLocation, openMap, openMapPage, updateCreateSiteBtnVisibility, initCreateSite } from './location.js';
 import { renderObservations } from './observations.js';
@@ -1173,7 +1173,6 @@ function setupEventListeners() {
   }
   if (dom.countInput) {
     dom.countInput.addEventListener('input', () => updateSectionStates(appState, dom));
-    markerVedFokus(dom.countInput);
   }
   if (dom.countEstimatedRow && loadAllowEstimatedCount()) {
     dom.countEstimatedRow.style.display = 'flex';
