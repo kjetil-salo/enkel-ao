@@ -1635,16 +1635,25 @@ async function velgNaermesteFraUrl(settLokalitet) {
 
 /** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også 🎯 i lokasjonslinja. */
 async function velgNaermeste(settLokalitet) {
-  showToast(t('main.naermeste.finner'), { raw: true, duration: 10000 });
+  showToast(t('main.naermeste.finner'), { raw: true, duration: 10000, stor: true });
   const res = await finnNaermeste(appState.currentPosition);
   if (res.feil) {
-    showToast(`❌ ${res.feil}`, { raw: true, duration: 5000 });
+    showToast(`❌ ${res.feil}`, { raw: true, duration: 5000, stor: true });
     return;
   }
   appState.currentPosition = res.posisjon;
   settLokalitet(res.site.name, res.site.id ?? null);
-  const tekst = `📍 ${res.site.name} (${t('tale.unna', { m: Math.round(res.avstand) })})`;
-  showToast(res.privatMangler ? `${tekst} — ${privatAdvarsel()}` : tekst, { raw: true, duration: res.privatMangler ? 6000 : 3000 });
+  const melding = document.createElement('div');
+  const linje = (tekst, stil) => {
+    const el = document.createElement('div');
+    el.textContent = tekst;
+    el.style.cssText = stil;
+    melding.appendChild(el);
+  };
+  linje(`📍 ${res.site.name}`, 'font-weight:700;overflow-wrap:anywhere;');
+  linje(t('tale.unna', { m: Math.round(res.avstand) }), 'font-size:0.75em;margin-top:4px;');
+  if (res.privatMangler) linje(privatAdvarsel(), 'font-size:0.65em;margin-top:10px;');
+  showToast(melding, { raw: true, duration: res.privatMangler ? 6000 : 3000, stor: true });
 }
 
 /**

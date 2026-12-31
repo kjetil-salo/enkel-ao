@@ -138,3 +138,15 @@ describe('setLocationStatus', () => {
   });
 });
 
+
+describe('showToast med stor', () => {
+  it('gir tykkere ramme, og neste vanlige toast får vanlig utseende igjen', () => {
+    showToast('Herdla', { raw: true, stor: true });
+    const toast = document.getElementById('registered-toast');
+    expect(toast.style.borderWidth).toBe('4px');
+    showToast('Gråspurv');
+    expect(toast.style.borderWidth).toBe('2px');
+    expect(toast.style.fontSize).toBe('1.2em');
+    expect(toast.style.width).toBe('');
+  });
+});

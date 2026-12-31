@@ -37,12 +37,13 @@ export const MODE_SPLASH_DURATION_MS = DEFAULT_TOAST_DURATION_MS * 2; // 3000 ms
  * @param {boolean} options.raw - Vis meldingen uten automatisk "registrert"-suffix
  * @param {string} options.borderColor - Overstyr rammefargen (f.eks. advarsel)
  * @param {boolean} options.okKnapp - Vis en OK-knapp som lukker toasten med én gang
+ * @param {boolean} options.stor - Større skrift, bredere boks og dobbelt så tykk ramme
  * @param {boolean} options.nedtelling - Vis en vannrett stolpe langs bunnen som krymper til toasten forsvinner
  */
 export function showToast(msg, options = {}) {
   const {
     onUndo, duration = DEFAULT_TOAST_DURATION_MS, raw = false, borderColor = null,
-    okKnapp = false, nedtelling = false,
+    okKnapp = false, nedtelling = false, stor = false,
   } = options;
 
   // Lyst tema snur fargene i både toast og Angre-knapp. Leses ved hvert kall,
@@ -84,7 +85,11 @@ export function showToast(msg, options = {}) {
   toast.style.background = lysttema ? 'rgba(255,255,255,0.97)' : 'rgba(34,34,34,0.97)';
   toast.style.color = lysttema ? '#1a1a1a' : '#fff';
   toast.style.boxSizing = 'border-box';
-  toast.style.width = (onUndo || okKnapp) ? 'max-content' : '';
+  toast.style.width = (onUndo || okKnapp || stor) ? 'max-content' : '';
+  toast.style.fontSize = stor ? '1.5em' : '1.2em';
+  toast.style.padding = stor ? '20px 28px' : '12px 28px';
+  toast.style.borderWidth = stor ? '4px' : '2px';
+  toast.style.textAlign = stor ? 'center' : '';
   // Med OK-knapp (talen) står knappene i en rad UNDER teksten, så teksten får hele
   // bredden. Toasten gjenbrukes, så retningen settes tilbake for alle andre kall.
   toast.style.flexDirection = okKnapp ? 'column' : '';
@@ -229,7 +234,7 @@ export function showToast(msg, options = {}) {
       if (generation === timers.generation) stolpe.style.width = '0%';
     }));
   } else {
-    toast.style.paddingBottom = '';
+    toast.style.paddingBottom = stor ? '20px' : '12px';
   }
 
   // Plasser toasten midt i synlig viewport (over skjermtastatur)
