@@ -483,6 +483,7 @@ export default {
   'index.medobs.name_placeholder_add': 'Legg til namn…',
   'index.loc.pinned_label_title': 'Trykk for å byta lokalitet',
   'index.loc.change_btn': 'Byt lokalitet',
+  'index.loc.change_btn_kort': 'Byt',
   'index.loc.legend': '① Lokalitet',
   'index.loc.btn_title': 'Finn AO-lokalitetar nær posisjonen din',
   'index.loc.btn_label': '📍 Hent lokalitetar',

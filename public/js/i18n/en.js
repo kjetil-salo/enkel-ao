@@ -480,6 +480,7 @@ export default {
   'index.medobs.name_placeholder_add': 'Add a name…',
   'index.loc.pinned_label_title': 'Tap to change location',
   'index.loc.change_btn': 'Change location',
+  'index.loc.change_btn_kort': 'Change',
   'index.loc.legend': '① Location',
   'index.loc.btn_title': 'Find AO sites near your position',
   'index.loc.btn_label': '📍 Find nearby sites',

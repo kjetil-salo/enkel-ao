@@ -266,13 +266,12 @@
         <!-- Kompakt festet linje som viser aktiv plass (vises når plass er valgt) -->
         <div id="loc-pinned" class="loc-pinned" style="display:none;">
           <button type="button" id="loc-pinned-label" class="loc-pinned-label" title="Trykk for å bytte plass" data-i18n-attr="title:index.loc.pinned_label_title">
-            <span class="loc-pinned-pin" aria-hidden="true">📍</span>
             <span id="loc-pinned-name" class="loc-pinned-name"></span>
             <span id="loc-pinned-visit" class="loc-pinned-visit" style="display:none;"></span>
           </button>
           <button type="button" id="loc-pinned-map-btn" class="loc-pinned-map-btn" aria-label="Åpne kart" title="Åpne kart" data-i18n-attr="aria-label:main.map_btn.open_title,title:main.map_btn.open_title">🗺️</button>
           <button type="button" id="loc-pinned-naermeste-btn" class="loc-pinned-map-btn" aria-label="Velg nærmeste lokasjon" title="Velg nærmeste lokasjon" data-i18n-attr="aria-label:main.naermeste.knapp,title:main.naermeste.knapp">🎯</button>
-          <button type="button" id="loc-change-btn" class="loc-change-btn" data-i18n="index.loc.change_btn">Bytt lokasjon</button>
+          <button type="button" id="loc-change-btn" class="loc-change-btn" aria-label="Bytt lokasjon" data-i18n-attr="aria-label:index.loc.change_btn"><span class="loc-change-lang" data-i18n="index.loc.change_btn">Bytt lokasjon</span><span class="loc-change-kort" data-i18n="index.loc.change_btn_kort">Bytt</span></button>
         </div>
 
         <div class="tablet-layout">
