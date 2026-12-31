@@ -1045,6 +1045,7 @@ export default {
   'main.henter_lokaliteter': '🔄 Refreshing sites…',
   'main.medobs_ingen_obs': 'No observations found.',
   'main.medobs_sporsmal': 'Add {navn} to all observations ({n})?',
+  'main.naermeste.knapp': 'Choose the nearest site',
   'main.naermeste.finner': '📍 Finding the nearest site…',
   'main.offline_aktivert': '📴 Offline mode on',
   'main.online_aktivert': '🌐 Online mode on',

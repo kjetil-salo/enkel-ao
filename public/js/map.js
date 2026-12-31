@@ -1615,10 +1615,12 @@ function enterPinDropMode() {
   fab.style.display = 'none'; hint.style.display = 'block'; cancelPinBtn.style.display = 'block';
   if (kartSok) kartSok.classList.add('skjult');
   map.getContainer().style.cursor = 'crosshair';
+  // Trykk skal gå gjennom lokalitetene og treffe kartet, se .plasserer-lokasjon i map.html.
+  map.getContainer().classList.add('plasserer-lokasjon');
 
   mapClickHandler = (e) => {
     if (dropMarker) map.removeLayer(dropMarker);
-    dropMarker = L.marker(e.latlng, { icon: L.icon({ iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }), draggable: true }).addTo(map);
+    dropMarker = L.marker(e.latlng, { icon: L.icon({ className: 'ny-lokasjon-naal', iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png', shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png', iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }), draggable: true }).addTo(map);
     updateAccuracyCircle(e.latlng);
     dropMarker.on('drag', (ev) => updateAccuracyCircle(ev.target.getLatLng()));
     dropMarker.on('dragend', (ev) => { const p = ev.target.getLatLng(); stedsnavnForslag.oppdater(p.lat, p.lng); });
@@ -1634,6 +1636,7 @@ function exitPinDropMode() {
   pinDropMode = false;
   hint.style.display = 'none'; cancelPinBtn.style.display = 'none'; panel.style.display = 'none';
   map.getContainer().style.cursor = '';
+  map.getContainer().classList.remove('plasserer-lokasjon');
   if (mapClickHandler) { map.off('click', mapClickHandler); mapClickHandler = null; }
   if (dropMarker) { map.removeLayer(dropMarker); dropMarker = null; }
   removeAccuracyCircle();

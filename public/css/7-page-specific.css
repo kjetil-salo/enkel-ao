@@ -3026,6 +3026,9 @@ body.theme-clean .obs-group-lock-btn:active {
 .loc-pinned {
   display: flex;
   align-items: center;
+  /* Får ikke navnet plass ved siden av knappene, går de ned på egen linje. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-sm);
   position: sticky;
   top: 0;
@@ -3060,7 +3063,8 @@ body.theme-clean .loc-pinned {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 .loc-pinned-label {
-  flex: 1;
+  flex: 1 1 auto;
+  max-width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;

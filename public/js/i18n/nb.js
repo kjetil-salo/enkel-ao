@@ -1049,6 +1049,7 @@ export default {
   'main.henter_lokaliteter': '🔄 Henter oppdaterte lokaliteter …',
   'main.medobs_ingen_obs': 'Ingen observasjoner funnet.',
   'main.medobs_sporsmal': 'Legg til {navn} på alle {n} obs?',
+  'main.naermeste.knapp': 'Velg nærmeste lokasjon',
   'main.naermeste.finner': '📍 Finner nærmeste lokasjon …',
   'main.offline_aktivert': '📴 Offline-modus aktivert',
   'main.online_aktivert': '🌐 Online-modus aktivert',

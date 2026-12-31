@@ -249,6 +249,12 @@
       font-weight: 700;
     }
 
+    /* Mens en ny lokasjon plasseres, skal flater, nåler og samlesirkler ikke ta imot
+       trykk. Ellers velges lokaliteten under fingeren i stedet for å sette nåla. */
+    #map.plasserer-lokasjon .leaflet-interactive:not(.ny-lokasjon-naal) {
+      pointer-events: none;
+    }
+
     /* Skjul navnelapper på kartet når innstillingen er satt til å skjule navn */
     #map.map-hide-labels .site-label,
     .map-hide-labels .site-label,

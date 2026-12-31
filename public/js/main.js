@@ -1605,6 +1605,17 @@ async function init() {
     },
   });
   velgNaermesteFraUrl(settLokalitet);
+  const naermesteBtn = document.getElementById('loc-pinned-naermeste-btn');
+  if (naermesteBtn) {
+    naermesteBtn.addEventListener('click', async () => {
+      naermesteBtn.disabled = true;
+      try {
+        await velgNaermeste(settLokalitet);
+      } finally {
+        naermesteBtn.disabled = false;
+      }
+    });
+  }
   oppdaterVarselBjelle();
   // Tilbake fra /varsler.html via bfcache: init kjøres ikke på nytt.
   window.addEventListener('pageshow', (e) => { if (e.persisted) oppdaterVarselBjelle(); });
@@ -1620,6 +1631,11 @@ async function velgNaermesteFraUrl(settLokalitet) {
   if (url.searchParams.get('lokasjon') !== 'naermeste') return;
   url.searchParams.delete('lokasjon');
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  await velgNaermeste(settLokalitet);
+}
+
+/** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også 🎯 i lokasjonslinja. */
+async function velgNaermeste(settLokalitet) {
   showToast(t('main.naermeste.finner'), { raw: true, duration: 10000 });
   const res = await finnNaermeste(appState.currentPosition);
   if (res.feil) {
