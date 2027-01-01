@@ -102,12 +102,12 @@ For HVER fase, gjenta dette mønsteret:
 
 ### Steg 5: Deploy
 
-1. **Staging (Fly.io) først** hvis endringen berører:
+1. **Staging (Pi) først** hvis endringen berører:
    - Service Worker eller PWA-manifest
    - AO-innloggingsflyt eller direkteimport
    - Kjerneregistreringsflyt
    ```bash
-   ./update-app.sh staging
+   ./deploy-staging-pi.sh
    ```
 2. **Direkte til Pi** er OK for:
    - Rene backend-endringer uten frontend

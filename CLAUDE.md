@@ -40,7 +40,6 @@ make run                   # Run container on port 3000
 docker-compose up --build  # Run with mock Nominatim (safe for load testing)
 
 # Deploy to Fly.io
-./update-app.sh staging    # Deploy to staging
 ./update-app.sh production # Deploy to production — tester kjøres automatisk!
 
 # Deploy to Raspberry Pi (primær produksjon)
@@ -1039,7 +1038,6 @@ AO_URL=http://localhost:8080 AO_MOBILE_URL=http://localhost:8080 python3 server.
 - **Pi-staging** (`deploy-staging-pi.sh`, `https://aos.efugl.no`) kjører pytest+vitest selv
   før deploy og er det reelle testmiljøet. Stedssøk bruker en separat SQLite-kopi i
   `data/staging-locations.db`, klargjort med SQLite backup fra produksjonens lokalitetsdatabase.
-  Fly-staging mangler `LOCATION_DB_PATH`, så stedssøk uten AO-innlogging virker ikke der.
   Bruk Pi-staging før `update-ao-pi.sh` ved usikre endringer.
   Fly har fra nå av kun rolle som reserve om Pi går ned — se README.md.
 - **`update-ao-pi.sh` kjører IKKE tester selv** — kjør `pytest`+`npm test` manuelt før bruk.

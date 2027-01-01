@@ -178,8 +178,7 @@ kildekode etter EGMs definisjon:
   suitene.
 - **Produksjon er Raspberry Pi** (`update-ao-pi.sh`), ikke Fly.io.
   `update-ao-pi.sh` kjører ikke tester selv. `deploy-staging-pi.sh` gjør det, og
-  Pi-staging er det reelle testmiljøet — Fly-staging mangler
-  `LOCATION_DB_PATH`, så stedssøk uten AO-innlogging virker ikke der.
+  Pi-staging er det eneste testmiljøet.
 
 ## Global Side Effects
 

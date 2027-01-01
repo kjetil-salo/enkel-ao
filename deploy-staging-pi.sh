@@ -60,7 +60,6 @@ rsync -av --delete \
   --exclude 'tools' \
   --exclude 'docs' \
   --exclude 'fly.toml' \
-  --exclude 'fly.staging.toml' \
   --exclude 'mock' \
   --exclude 'docker-compose.pi.yml' \
   --exclude '/data' \

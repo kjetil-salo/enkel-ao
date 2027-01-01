@@ -13,7 +13,7 @@ Dette dokumentet beskriver en enkel, sikker og gjentakbar strategi for å deploy
   - `main` branch deployer til `enkel-ao` (production)
 - Fly-app navn:
   - Production: `enkel-ao` (https://enkel-ao.fly.dev)
-  - Staging: `enkel-ao-staging` (https://enkel-ao-staging.fly.dev)
+  - Staging: ingen. Fly-staging ble slettet 2027-01-01, staging er Pi (https://aos.efugl.no)
 
 CI/CD (høy-nivå)
 - Når commits pushes til `staging` branch: kjør testene, bygg image, deploy til `fugle-staging`.
@@ -46,8 +46,8 @@ Lokale deploy-kommandoer
 - Deploy staging:
 
 ```bash
-./update-app.sh staging
-# Deployer til https://enkel-ao-staging.fly.dev
+./deploy-staging-pi.sh
+# Deployer til https://aos.efugl.no (Pi)
 ```
 
 - Deploy production:

@@ -30,7 +30,6 @@ rsync -av \
   --exclude 'tools' \
   --exclude 'docs' \
   --exclude 'fly.toml' \
-  --exclude 'fly.staging.toml' \
   --exclude 'mock' \
   --exclude '/data' \
   "$SOURCE_DIR/" \

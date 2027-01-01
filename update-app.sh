@@ -1,19 +1,11 @@
 #!/bin/bash
-# Oppdater Fugleobservasjoner app til staging eller production
+# Oppdater Fugleobservasjoner app lokalt eller til production (Fly)
 
 set -e
 
 ENVIRONMENT=${1:-local}
 
-if [[ "$ENVIRONMENT" == "staging" ]]; then
-    echo "🔄 Deployer til STAGING..."
-    SCRIPT_DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-    PROJECT_ROOT="$SCRIPT_DIR"
-    cd "$PROJECT_ROOT"
-    flyctl deploy --config fly.staging.toml --app enkel-ao-staging --remote-only
-    echo "✅ Staging deployment ferdig! URL: https://enkel-ao-staging.fly.dev"
-    exit 0
-elif [[ "$ENVIRONMENT" == "production" ]]; then
+if [[ "$ENVIRONMENT" == "production" ]]; then
     echo "🔄 Deployer til PRODUCTION..."
 
     # Kjør tester før production deploy

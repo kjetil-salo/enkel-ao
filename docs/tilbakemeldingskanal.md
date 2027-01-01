@@ -84,7 +84,7 @@ leverandøren, `SMTP_PORT=2525`, `FEEDBACK_NOTIFY_FROM=noreply@eksempel.no` og
 `FEEDBACK_NOTIFY_TO=eier@eksempel.no`.
 
 Secrets ligger **utenfor repo**: på Fly som app-secrets (`flyctl secrets set … -a
-enkel-ao-staging`), på Pi i `~/enkel-ao/.env` (leses via `env_file` i
+enkel-ao`), på Pi i `~/enkel-ao/.env` (leses via `env_file` i
 `docker-compose.pi.yml`).
 
 ## Fremtidige faser (ikke gjort)
