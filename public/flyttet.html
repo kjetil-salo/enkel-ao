@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <title>Enkel-AO har flyttet til ao.efugl.no</title>
+    <meta name="description" content="Enkel-AO har ny adresse. Hent iPhone-appen i App Store, eller bruk nettappen på ao.efugl.no." />
+    <link rel="canonical" href="https://ao.efugl.no/om.html" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 24px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        line-height: 1.6;
+        color: #e5e7eb;
+        background: #0b1220;
+      }
+      main { max-width: 640px; margin: 0 auto; }
+      header { display: flex; align-items: center; gap: 10px; }
+      header img { border-radius: 8px; }
+      h1 { font-size: 1.7rem; line-height: 1.25; margin: 24px 0 8px; }
+      h2 { font-size: 1.2rem; margin: 0 0 4px; }
+      a { color: #60a5fa; }
+      .kort { padding: 16px; border: 1px solid #1f2937; border-radius: 12px; background: #111827; }
+      .kort p { margin: 0 0 12px; }
+      .valg { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 20px 0; }
+      .app-store { display: inline-block; line-height: 0; }
+      .knapp { display: inline-block; padding: 12px 20px; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 600; text-decoration: none; }
+      #usendt { margin: 20px 0; border-color: #f59e0b; }
+      #usendt[hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/favicon.png" alt="" width="36" height="36" />
+        <strong>Enkel-AO</strong>
+      </header>
+      <h1>Enkel-AO har flyttet</h1>
+      <p>Denne adressen er ikke lenger i bruk. Velg hvordan du vil bruke Enkel-AO videre:</p>
+
+      <section class="kort" id="usendt" hidden>
+        <h2>Du har funn liggende her</h2>
+        <p>Lista di på denne adressen er ikke tom, og den følger ikke med til den nye. Send funnene til Artsobservasjoner før du bytter.</p>
+        <a class="knapp" href="/index.html">Åpne lista mi</a>
+      </section>
+
+      <div class="valg">
+        <section class="kort">
+          <h2>iPhone</h2>
+          <p>Last ned appen gratis fra App Store.</p>
+          <a class="app-store" href="https://apps.apple.com/no/app/id6848593302"><img src="/img/app-store-merke.svg" alt="Last ned fra App Store" width="150" height="50" /></a>
+        </section>
+        <section class="kort">
+          <h2>Android og andre</h2>
+          <p>Bruk nettappen i nettleseren. <a href="https://ao.efugl.no/help.html#installer">Slik legger du den på hjemskjermen</a>.</p>
+          <a class="knapp" href="https://ao.efugl.no/">Åpne nettappen</a>
+        </section>
+      </div>
+
+      <p>Har du den gamle på hjemskjermen, kan du slette den når lista er tom. Du må logge inn på nytt på den nye adressen.</p>
+      <p><a href="https://ao.efugl.no/om.html">Les mer om Enkel-AO</a></p>
+    </main>
+    <script>
+      // Funnene bor i nettleseren per adresse. Nøklene eies av js/storage.js og js/arbeidsliste-lokal.js.
+      (function () {
+        function harFunn(nokkel) {
+          var raw = null;
+          try {
+            raw = localStorage.getItem(nokkel);
+            return raw !== null && JSON.parse(raw).observations.length !== 0;
+          } catch (e) {
+            return raw !== null; // Uleselig liste: la brukeren se selv.
+          }
+        }
+        if (harFunn('fugleobservasjoner_v1') || harFunn('arbeidsliste_innhentet_v1')) {
+          document.getElementById('usendt').hidden = false;
+        }
+      })();
+    </script>
+  </body>
+</html>

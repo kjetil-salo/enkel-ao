@@ -3285,8 +3285,18 @@ class Handler(SimpleHTTPRequestHandler):
         self._send_html_response(html)
         return True
 
+    def _er_gammel_adresse(self):
+        """Render-adressen er lagt ned. Fly er reserve for ao.efugl.no og skal vise appen."""
+        vert = self.headers.get('Host', '').split(':', 1)[0].lower()
+        return vert.endswith('.onrender.com')
+
     def _handle_static_files(self, parsed):
         """Håndter statiske filer."""
+        if parsed.path == '/' and self._er_gammel_adresse():
+            # /index.html er fortsatt appen, så usendte funn kan hentes ut. Siden sendes uten
+            # X-App-Skall, ellers legger service workeren den i cachen i stedet for appen.
+            self.path = '/public/flyttet.html'
+            return super().do_GET()
         if parsed.path == '/':
             self.path = '/public/index.html'
         elif parsed.path.startswith('/public/'):
@@ -3359,7 +3369,7 @@ class Handler(SimpleHTTPRequestHandler):
         elif path_no_query.endswith(('.html', '.json')) or path_no_query == '/' or path_no_query == '/public/index.html':
             self.send_header('Cache-Control', 'no-cache, must-revalidate')
             # Service workeren bruker JS og CSS fra telefonen når siden hører til samme utgave
-            if APP_SKALL and not path_no_query.endswith('.json'):
+            if APP_SKALL and not path_no_query.endswith(('.json', '/flyttet.html')):
                 self.send_header('X-App-Skall', APP_SKALL)
         # Andre filer: Standard 1-time cache
         else:
