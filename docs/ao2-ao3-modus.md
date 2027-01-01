@@ -59,7 +59,8 @@ tilgjengelig når AO 2 er borte.
 |---|---|
 | Innlogging | `/api/ao-login` med `mode: 'ao3'` går bare til AO 3. AO 2 spørres aldri |
 | Sende funn | Rett til `/api/ao3-import` (`src/ao3_import.py`), uten AO2-innlogging først |
-| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias, andrehånds og ikke spontan |
+| Funn AO3-veien ikke tar direkte | «Kopier og åpne AO3» (manuell import). Gjelder medobservatører uten AO-alias og ikke spontan |
+| Andrehåndsopplysning | Sendes direkte uten rapportøren som observatør, se «Mangler AO3-vei» |
 | «Interessant» | Finnes ikke i AO 3. Funnet sendes uten, og brukeren får vite hvilke arter det gjelder (`merkeUtelatt`) |
 | Skjult til dato | Sendes direkte. Utkastet publiseres aldri før AO 3 bekrefter datoen |
 | Egne private lokaliteter | Hentes fra AO 3 (`/api/ao-private-sites` POST) |
@@ -97,7 +98,8 @@ og prefikset i `logintoken` er andre tall. `hent_ao3_konto()` krever i tillegg a
 | Funksjon | Status |
 |---|---|
 | «Interessant» | AO 3 har ikke feltet. API-et ignorerer det, og importen avviser kolonnen |
-| Andrehånds, ikke spontan | Bare i AO3s import (`POST /core/ImportSightings`), ikke i API-et. Importen finner lokaliteten på navn, ikke ID, så den brukes ikke automatisk |
+| Andrehånds | API-et har ikke merket. Et funn sendt som andrehånds via AO 2 står hos AO 3 med `observers: []` og rapportøren bare som rapportør (lest 1.1.2027), så appen sender `observerIds` uten rapportøren. Utkastet publiseres ikke hvis AO 3 setter rapportøren inn. **Ikke målt:** om API-et godtar en tom liste. AO 3s egen side legger alltid inn brukeren selv |
+| Ikke spontan | Bare i AO3s import (`POST /core/ImportSightings`), ikke i API-et. Importen finner lokaliteten på navn, ikke ID, så den brukes ikke automatisk |
 | Fjerne seg selv fra andres funn | Ikke funnet i AO3s nettside |
 
 ## Endre, slette og legge bilde på et sendt funn

@@ -252,8 +252,23 @@ def test_funn_som_ikke_ble_skjult_publiseres_aldri(monkeypatch):
     assert [k[0] for k in kall] == ['opprett']
 
 
-@pytest.mark.parametrize('merke', ['secondhand', 'notSpontaneous'])
+@pytest.mark.parametrize('merke', ['notSpontaneous'])
 def test_merker_som_bare_finnes_i_importen_stopper_for_noe_er_opprettet(monkeypatch, merke):
     kall, _ = _mock_ao3(monkeypatch)
     assert ao3_import.send_via_ao3('a@example.org', 'x', [_funn(**{merke: True})])['code'] == 'ao3_manual'
     assert kall == []
+
+
+@pytest.mark.parametrize('medobs,ventet', [([], []), ([{'name': 'Ola N', 'alias': 'ola'}], [71])])
+def test_andrehaands_sendes_uten_rapportoren_som_observator(monkeypatch, medobs, ventet):
+    _, utkast = _mock_ao3(monkeypatch)
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(secondhand=True, coObservers=medobs), _funn()])
+    assert resultat['success']
+    assert [utkast[i]['observerIds'] for i in (101, 102)] == [ventet, [17]]
+
+
+def test_andrehaands_publiseres_ikke_naar_ao3_setter_inn_rapportoren(monkeypatch):
+    kall, _ = _mock_ao3(monkeypatch, konto=[17])
+    resultat = ao3_import.send_via_ao3('a@example.org', 'x', [_funn(secondhand=True)])
+    assert resultat['code'] == 'ao3_unconfirmed'
+    assert [k[0] for k in kall] == ['opprett']

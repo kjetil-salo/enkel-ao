@@ -19,13 +19,14 @@ med lokaliteter fra den innloggede AO3-kontoen. Resultatet mellomlagres for
 denne kontoen i nettleseren.
 
 Ved direkte AO3-publisering settes den innloggede AO-brukeren som observatør
-i tillegg til rapportør. Appen kontrollerer at observatøren står i utkastet
+i tillegg til rapportør, unntatt ved andrehåndsopplysning. Appen kontrollerer at observatøren står i utkastet
 før den publiserer.
 
 Ved aliasinnlogging viser appen **Gå til AO-innlogging**, der brukeren kan bytte
 til e-postadressen på samme konto og prøve å publisere igjen.
 
-Bilder, prosjekt, skjult til dato og medobservatører med AO-alias sendes direkte. Ved andrehånds og ikke spontan
+Bilder, prosjekt, skjult til dato og medobservatører med AO-alias sendes direkte. Det gjør også
+andrehåndsopplysninger, uten rapportøren som observatør. Ved ikke spontan
 viser appen **Kopier og åpne AO3**. Knappen kopierer de valgte observasjonene
 i formatet for AO3s fuglemal og åpner importen.
 

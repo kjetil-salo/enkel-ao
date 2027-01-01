@@ -284,9 +284,9 @@ def _dato(dato):
 
 
 def _prepare(funn, artsgruppe=8):
-    # Disse to merkene finnes bare i AO3s import, ikke i API-et. «Interessant» finnes ingen av
+    # Merket finnes bare i AO3s import, ikke i API-et. «Interessant» finnes ingen av
     # stedene (målt 26.12.2026), så det stopper ikke funnet. Se `merkeUtelatt` i send_via_ao3().
-    if any(funn.get(k) for k in ('secondhand', 'notSpontaneous')):
+    if funn.get('notSpontaneous'):
         raise _KanIkkeSende('Bruk AO3-importen for å kontrollere alle feltene i lista.')
     art = funn['species']
     takson = int(art['taxonId'])
@@ -371,7 +371,10 @@ def send_via_ao3(epost, passord, observasjoner, artsgruppe=8, eier=None):
             ider = []
             bilder_feilet = []
             for nr, (funn, medobservatorer, bilde) in enumerate(klargjort):
-                observatorer = [observatør, *(i for i in medobservatorer if i != observatør)]
+                # Andrehåndsopplysning: AO3 har ikke merket, men viser slike funn uten rapportøren som
+                # observatør. Setter AO3 rapportøren inn likevel, stopper kontrollen under publiseringen.
+                rapportor = [] if observasjoner[nr].get('secondhand') else [observatør]
+                observatorer = [*rapportor, *(i for i in medobservatorer if i != observatør)]
                 innsending_startet = True
                 svar = klient.post(AO3 + '/core/Sightings',
                                   json={**funn, 'observerIds': observatorer}, headers=_AO3_HEADERS)
