@@ -160,8 +160,9 @@ def _med_endringer(foresporsel, endringer, rapportor_id):
         if modus == 'remove':
             ut['observerIds'] = [i for i in naa if i not in valgte]
         else:
-            # Rapportøren står alltid igjen, også når alle medobservatørene fjernes.
-            behold = naa if modus == 'add' else [rapportor_id]
+            # Rapportøren blir stående når medobservatørene byttes, men settes ikke inn på en
+            # andrehåndsopplysning, der rapportøren ikke er observatør.
+            behold = naa if modus == 'add' else [i for i in naa if i == rapportor_id]
             ut['observerIds'] = list(dict.fromkeys([*behold, *valgte]))
     return ut
 

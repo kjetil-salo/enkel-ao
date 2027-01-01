@@ -131,6 +131,15 @@ def test_medobservatorer_og_rapportoren_staar_alltid_igjen(ao3, modus, aliaser, 
     assert ao3.sendt['observerIds'] == ventet
 
 
+@pytest.mark.parametrize('modus,aliaser,ventet', [
+    ('add', ['kari'], [71, 72]), ('remove', ['ola'], []), ('replace', ['kari'], [72])])
+def test_rapportoren_settes_ikke_inn_paa_andrehaandsopplysning(ao3, modus, aliaser, ventet):
+    ao3.funn['observerIds'] = [71]
+    ao3.funn['observers'] = [o for o in ao3.funn['observers'] if o['id'] == 71]
+    assert ao3_endre.lagre_endring_ao3(*EPOST, 101, {'coobservers': {'mode': modus, 'aliases': aliaser}})['bekreftet']
+    assert ao3.sendt['observerIds'] == ventet
+
+
 @pytest.mark.parametrize('endringer,tekst', [
     ({'coobservers': {'mode': 'add', 'aliases': ['fremmed']}}, 'fremmed'),
     ({'activity_navn': 'Finnes ikke'}, 'Finnes ikke'), ({'quantity': '0'}, 'minst 1'), ({'quantity': 'to'}, 'Ugyldig'),

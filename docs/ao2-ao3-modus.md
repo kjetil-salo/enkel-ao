@@ -98,7 +98,7 @@ og prefikset i `logintoken` er andre tall. `hent_ao3_konto()` krever i tillegg a
 | Funksjon | Status |
 |---|---|
 | «Interessant» | AO 3 har ikke feltet. API-et ignorerer det, og importen avviser kolonnen |
-| Andrehånds | API-et har ikke merket. Et funn sendt som andrehånds via AO 2 står hos AO 3 med `observers: []` og rapportøren bare som rapportør (lest 1.1.2027), så appen sender `observerIds` uten rapportøren. Utkastet publiseres ikke hvis AO 3 setter rapportøren inn. **Ikke målt:** om API-et godtar en tom liste. AO 3s egen side legger alltid inn brukeren selv |
+| Andrehånds | API-et har ikke merket. Et funn sendt som andrehånds via AO 2 står hos AO 3 med `observers: []` og rapportøren bare som rapportør (lest 1.1.2027), så appen sender `observerIds` uten rapportøren. Utkastet publiseres ikke hvis AO 3 setter rapportøren inn. Målt 1.1.2027 med et utkast på testkontoen: API-et godtar en tom liste og setter ikke inn rapportøren. Publisering av et slikt funn er ikke prøvd |
 | Ikke spontan | Bare i AO3s import (`POST /core/ImportSightings`), ikke i API-et. Importen finner lokaliteten på navn, ikke ID, så den brukes ikke automatisk |
 | Fjerne seg selv fra andres funn | Ikke funnet i AO3s nettside |
 
