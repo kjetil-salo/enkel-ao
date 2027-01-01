@@ -130,6 +130,8 @@ function buildCandidateEntry(item, fallbackNorwegian, isSub, parentArt = null) {
   if (nameNno !== undefined) {
     entry.nameNno = nameNno;
   }
+  // Underarter: navnet AO-importen godtar. Serveren slår det også opp selv (src/ao_artsnavn.py).
+  if (item.aoNavn) entry.aoNavn = item.aoNavn;
   if (item.nameEng) entry.nameEng = item.nameEng;
   if (item.nameEngAlt) entry.nameEngAlt = item.nameEngAlt;
   if (item.latinName !== undefined) {

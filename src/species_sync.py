@@ -9,6 +9,7 @@ Kjelder:
    Hentar offisielle norske artsnamn på både bokmål (nb-NO) og nynorsk (nn-NO).
 """
 
+import html as html_modul
 import json
 import logging
 import re
@@ -496,6 +497,55 @@ def merge_species_counts_and_names(
     return species_list, updated_count
 
 
+_MIN_AO_TAKSA = 1000  # AO har rundt 1180. Færre betyr et ufullstendig svar, og da slettes ingenting
+
+
+def tilpass_til_ao(species_list: list[dict], ao_counts: list[dict]) -> list[dict]:
+    """
+    Behold bare arter og underarter AO tar imot, og gi underartene AOs eget navn (`aoNavn`).
+
+    Underarter AO har, men som mangler i lista, legges til. Gruppe-takson røres ikke, de eies av
+    tools/sync_species_groups.py. Se docs/underarter-ao-navn.md.
+    """
+    if len(ao_counts) < _MIN_AO_TAKSA:
+        logger.warning(f'[SPECIES-SYNC] Bare {len(ao_counts)} taksa fra AO, hopper over navnekontrollen')
+        return species_list
+
+    ao = {int(r['taxonId']): {**r, 'nameNob': ' '.join(html_modul.unescape(r['nameNob']).split())}
+          for r in ao_counts}
+    ut = []
+    for art in species_list:
+        if art.get('erGruppe'):
+            ut.append(art)
+            continue
+        if int(art.get('taxonId') or 0) not in ao:
+            continue
+        art['norwegian'] = art['nameNob'] = ao[int(art['taxonId'])]['nameNob']
+        subs = [s for s in art.get('subspecies') or [] if int(s.get('taxonId') or 0) in ao]
+        kjente = {int(s['taxonId']) for s in subs}
+        forledd = f"{art['norwegian']}, underarten "
+        for tid, rad in ao.items():
+            if tid in kjente or not rad['nameNob'].startswith(forledd):
+                continue
+            epitet = rad['nameNob'][len(forledd):]
+            nno = f"{art.get('nameNno') or art['norwegian']}, underarten {epitet}"
+            latin = f"{' '.join(art['latin'].split()[:2])} {epitet}"
+            subs.append({
+                'norwegian': rad['nameNob'], 'latin': latin, 'nynorsk': nno, 'antallFunn': rad['antallFunn'],
+                'nameNob': rad['nameNob'], 'nameNno': nno, 'latinName': latin,
+                'parentId': art['taxonId'], 'isSub': True, 'id': tid, 'taxonId': tid,
+                **({'nameEng': f"{art['nameEng']}, subspecies {epitet}"} if art.get('nameEng') else {}),
+            })
+        for s in subs:
+            s['aoNavn'] = ao[int(s['taxonId'])]['nameNob']
+            # Uten eget navn arvet underarten hovedartens, og ble sendt som hovedarten.
+            if s.get('norwegian') in (None, '', 'nan'):
+                s['norwegian'] = s['aoNavn']
+        art['subspecies'] = subs
+        ut.append(art)
+    return ut
+
+
 def sync_species_data(
     json_path: Path = SPECIES_JSON_PATH,
     stored_search_url: str | None = None,
@@ -537,6 +587,7 @@ def sync_species_data(
         ao_counts,
         adb_updates=adb_updates,
     )
+    updated_list = tilpass_til_ao(updated_list, ao_counts)
 
     if save_to_disk and json_path:
         json_path.write_text(

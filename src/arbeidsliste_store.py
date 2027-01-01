@@ -40,7 +40,7 @@ _FLAGGFELT = frozenset({
 })
 _ART_TEKST = frozenset({
     'taxonName', 'scientificNameHtml', 'scientificName', 'latin', 'latinName',
-    'nynorsk', 'nameNno', 'nameNob', 'source', 'gruppeType',
+    'nynorsk', 'nameNno', 'nameNob', 'aoNavn', 'source', 'gruppeType',
 })
 _ART_ID = frozenset({'id', 'taxonId', 'parentId', 'speciesGroupId', 'protectionLevelId'})
 _ART_FLAGG = frozenset({'leaf', 'isSub', 'erGruppe'})

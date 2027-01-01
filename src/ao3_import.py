@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from src.ao_artsnavn import ao_artsnavn
+
 
 AO3 = 'https://mobil.artsobservasjoner.no'
 AO3_LOGIN = 'https://login.artsobservasjoner.no'
@@ -297,7 +299,7 @@ def _prepare(funn, artsgruppe=8):
         raise _KanIkkeSende('Bruk AO3-importen for funn uten entydig art, lokalitet eller antall.')
     ao3_art = _ao3_art(takson)
     navn = ((ao3_art.get('vernacularName') or {}).get('name') or '').strip().casefold()
-    if ao3_art['speciesGroupId'] != artsgruppe or navn != art['taxonName'].strip().casefold():
+    if ao3_art['speciesGroupId'] != artsgruppe or navn != ao_artsnavn(art).strip().casefold():
         raise _KanIkkeSende('Artens navn og ID kunne ikke verifiseres i AO3.')
 
     if artsgruppe == 8:

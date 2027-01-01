@@ -149,9 +149,7 @@ def test_extended_data_model_fields_and_antall_funn():
     tschutschensis = by_latin['motacilla tschutschensis']
     assert tschutschensis['nameNno'] == 'austgulerle'
     assert tschutschensis['nynorsk'] == 'austgulerle'
-    tsch_subs = tschutschensis.get('subspecies', [])
-    assert len(tsch_subs) >= 1
-    assert tsch_subs[0]['nameNno'] == 'austgulerle, underarten plexa/tschutschensis'
+    assert tschutschensis['subspecies'] == []  # AO har ingen underarter av østgulerle
 
     # Sjekk algoritmen for spesialtilfella
     from src.species_sync import _translate_dedicated_sub_to_nno

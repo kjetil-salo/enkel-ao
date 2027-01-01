@@ -732,7 +732,7 @@ export function toCsv(observations, { ao3 = false } = {}) {
     // Kråke: AO har slått sammen kråke og svartkråke – begge heter nå "kråke" i navnebasen.
     // Bruk latinsk navn for å unngå tvetydighet ved import. Fjern HTML-tags fra scientificNameHtml.
     // TODO: Fjern dette unntaket når AO har fikset navnekonflikten (~juli 2026).
-    const taxonName = (obs.species && obs.species.taxonName) || '';
+    const taxonName = (obs.species && (obs.species.aoNavn || obs.species.taxonName)) || '';
     const useLatin = taxonName.toLowerCase() === 'kråke' && obs.species && obs.species.scientificNameHtml;
     const resolvedName = useLatin
       ? obs.species.scientificNameHtml.replace(/<[^>]+>/g, '').trim()
