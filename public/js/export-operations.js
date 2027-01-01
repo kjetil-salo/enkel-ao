@@ -506,6 +506,51 @@ export function _parseSseEvents(text) {
   return events;
 }
 
+/** Noe ble ikke publisert: si hvilket funn, hvorfor, og hva brukeren skal gjøre. */
+function visDelvisSending(dom, resultat, antallMerket) {
+  const uklare = resultat.notPublished || [];
+  const holdt = resultat.holdt || [];
+  const ikkePublisert = (resultat.heldBack || 0) + uklare.length;
+  const publisert = Math.max(0, (resultat.count || 0) - (resultat.heldBack || 0));
+  const boks = dom.aoDirectStatus;
+  boks.style.cssText = 'display:block;margin-top:8px;padding:12px;border-radius:8px;font-size:1rem;line-height:1.45;background:rgba(234,179,8,0.14);border:2px solid #eab308;color:inherit;';
+  boks.setAttribute('role', 'alert');
+
+  const linje = (tekst, stil = 'margin:6px 0 0') => {
+    const p = document.createElement('p');
+    p.style.cssText = stil;
+    p.textContent = tekst;
+    return p;
+  };
+  const punkter = document.createElement('ul');
+  punkter.style.cssText = 'margin:6px 0 0;padding-left:20px;';
+  const punkt = (tekst) => punkter.appendChild(document.createElement('li')).append(tekst);
+  for (const h of holdt) {
+    const navn = [artsnavnFraAo(h.art), h.tider?.[0]].filter(Boolean).join(' ');
+    punkt(`${navn}: ${h.kode === 'ao' ? h.tekst : t(`export.partial_grunn_${h.kode}`)}`);
+  }
+  uklare.forEach((art) => punkt(`${artsnavnFraAo(art)}: ${t('export.partial_grunn_uklar')}`));
+
+  const lenke = document.createElement('a');
+  lenke.href = 'https://www.artsobservasjoner.no/ReviewSighting';
+  lenke.target = '_blank';
+  lenke.rel = 'noopener';
+  lenke.className = 'btn btn-secondary-action';
+  lenke.style.cssText = 'display:inline-block;margin-top:10px;text-decoration:none;';
+  lenke.textContent = t('export.partial_open');
+
+  const deler = [linje(t('export.partial_title', { count: ikkePublisert, ord: observasjonsord(ikkePublisert) }),
+    'margin:0;font-weight:700;')];
+  if (punkter.children.length) deler.push(punkter);
+  if (publisert) {
+    deler.push(linje(t(antallMerket === publisert ? 'export.partial_ok_marked' : 'export.partial_ok_unmarked',
+      { count: publisert, ord: observasjonsord(publisert) })));
+  }
+  deler.push(linje(t('export.partial_action')), lenke);
+  boks.replaceChildren(...deler);
+  boks.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+}
+
 export async function handleDirectSend(observations, dom, callbacks) {
   if (!observations.length || senderTilAo) return;
 
@@ -606,8 +651,21 @@ export async function handleDirectSend(observations, dom, callbacks) {
     }
   };
 
+  const merkSomSendt = (funn) => {
+    oppdaterUavklarteFunn(funn, false);
+    const sendtTidspunkt = new Date().toISOString();
+    funn.forEach((o) => { o.sentTs = sendtTidspunkt; });
+    appendSentBatch(funn.map((o) => {
+      const { photo, _photoMarker, ...rest } = o;
+      return photo ? { ...rest, hadPhoto: true } : rest;
+    }));
+    if (sammeListe() && observations.length) {
+      callbacks.doRenderObservations();
+      callbacks.saveState();
+    }
+  };
+
   const completeSuccessfulSend = (res) => {
-    oppdaterUavklarteFunn(utvalg, false);
     const count = (res && res.count) || total;
     dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:${_statusColor('success')};`;
     const mottaker = res?.via === 'ao3' ? 'AO3' : 'AO';
@@ -622,18 +680,9 @@ export async function handleDirectSend(observations, dom, callbacks) {
     dom.aoDirectBtn.disabled = false;
     fetch('/api/log-export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'direct', deviceId: enhetsId() }) }).catch(() => {});
 
-    const sendtTidspunkt = new Date().toISOString();
     const tomKandidat = sammeListe() && sammeKontoKontekst(konto) && JSON.stringify(observations) === listeVedStart;
-    utvalg.forEach((o) => { o.sentTs = sendtTidspunkt; });
-    appendSentBatch(utvalg.map((o) => {
-      const { photo, _photoMarker, ...rest } = o;
-      return photo ? { ...rest, hadPhoto: true } : rest;
-    }));
-    if (sammeListe() && observations.length) {
-      callbacks.doRenderObservations();
-      callbacks.saveState();
-      if (tomKandidat) scheduleClearList();
-    }
+    merkSomSendt(utvalg);
+    if (tomKandidat && observations.length) scheduleClearList();
   };
 
   const reserveGyldig = () => sammeListe() && sammeKontoKontekst(konto) && localStorage.getItem('ao_password') === password
@@ -907,26 +956,10 @@ export async function handleDirectSend(observations, dom, callbacks) {
 
     const notPublished = importResult.notPublished || [];
     if (notPublished.length || importResult.heldBack) {
-      const biter = [];
-      // AO oppgir importert antall før funn som ble liggende i kø, trekkes fra.
-      const publisert = Math.max(0, (importResult.count || 0) - (importResult.heldBack || 0));
-      if (publisert) {
-        biter.push(t('export.partial_published', { count: publisert, ord: observasjonsord(publisert) }));
-      }
-      if (notPublished.length) {
-        const n = notPublished.length;
-        biter.push(t('export.partial_unclear', { count: n, ord: observasjonsord(n) })
-          + ` <span style="opacity:.85">${notPublished.join(', ')}</span>.`);
-      }
-      if (importResult.heldBack) {
-        const detaljer = importResult.heldBackDetails
-          ? ` <span style="opacity:.85">${importResult.heldBackDetails}</span>` : '';
-        biter.push(t('export.partial_held', { count: importResult.heldBack, ord: observasjonsord(importResult.heldBack) }) + detaljer);
-      }
-      biter.push(t('export.review_remaining'));
-
-      dom.aoDirectStatus.style.cssText = `display:block;margin-top:8px;padding:10px;border-radius:8px;font-size:0.9rem;background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.4);color:${_statusColor('error')};`;
-      dom.aoDirectStatus.innerHTML = biter.join('<br>');
+      // Bare funn serveren er sikker på, merkes som sendt. Resten beholder dublettvernet.
+      const publiserte = (importResult.publisertNr || []).map((i) => utvalg[i]).filter(Boolean);
+      if (publiserte.length) merkSomSendt(publiserte);
+      visDelvisSending(dom, importResult, publiserte.length);
       dom.aoDirectBtn.disabled = false;
       return;
     }

@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import time
+from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import quote_plus
 
@@ -755,38 +756,73 @@ def review_queue_rows(login_token, auth_cookie, size=200):
         return None
 
 
-def _describe_held_back(login_token, auth_cookie, limit=3, temp_sighting_ids=None):
-    """
-    Kort, menneskelig beskrivelse av hva som ble liggende igjen i gjennomgangskøen.
+def _ren_tekst(html):
+    return ' '.join(unescape(re.sub(r'<[^>]+>', ' ', str(html or ''))).split())
 
-    Gir brukeren «tårnseiler 26.07 15:00» i stedet for bare et tall. Returnerer tom
-    streng hvis køen ikke kan leses — da faller melding tilbake til antall alene.
 
-    `temp_sighting_ids` begrenser beskrivelsen til VÅR batch (scoped publisering) — uten
-    den ville andres ventende funn i køen blitt listet som om de var våre, se
-    docs/ao-publish-selective-capture.md.
+def _les_holdt_rad(row):
+    """Art, tid og grunn for en rad AO ikke publiserte.
+
+    AO legger feilen som HTML inne i feltet den gjelder (`val_error_li`), for eksempel i `TaxonName`.
+    `kode` er 'art', 'tid', 'ao' (AOs egen tekst i `tekst`) eller 'ukjent', og oversettes i appen.
     """
-    rows = review_queue_rows(login_token, auth_cookie)
-    if not rows:
-        return ''
-    if temp_sighting_ids is not None:
-        wanted = {str(x) for x in temp_sighting_ids}
-        rows = [r for r in rows if str(r.get('TemporarySightingId')) in wanted]
-        if not rows:
-            return ''
-    biter = []
-    for row in rows[:limit]:
-        navn = (row.get('TaxonName') or '').strip() or 'ukjent art'
-        dato = (row.get('SearchableStartDate') or '').strip()
-        tid = (row.get('TimePresentation') or '').strip()
-        regel = (row.get('TriggeredValidationRulesText') or '').strip()
-        tekst = ' '.join(x for x in (navn, dato, tid) if x)
-        if regel:
-            tekst += f' ({regel})'
-        biter.append(tekst)
-    if len(rows) > limit:
-        biter.append(f'+{len(rows) - limit} til')
+    feil = []
+    for verdi in row.values():
+        for tekst in re.findall(r"class='val_error_li'[^>]*>(.*?)</li>", verdi if isinstance(verdi, str) else ''):
+            tekst = _ren_tekst(tekst)
+            if tekst and tekst not in feil:
+                feil.append(tekst)
+    # «Feltet er obligatorisk» følger alltid med når AO har forkastet en verdi, og forklarer ingenting
+    feil = [f for f in feil if f != 'Feltet er obligatorisk'] or feil
+    art = _ren_tekst(re.sub(r"<div class='val_messages'>.*", '', str(row.get('TaxonName') or ''), flags=re.S))
+    tider = re.findall(r'\b\d\d:\d\d\b', _ren_tekst(row.get('TimePresentation')))
+    if any(f.startswith('Angitt art ugyldig') for f in feil):
+        kode = 'art'
+    elif feil:
+        kode = 'ao'
+    elif len(tider) == 2 and tider[1] < tider[0]:
+        kode = 'tid'
+    else:
+        kode = 'ukjent'
+    return {'art': art or 'ukjent art', 'dato': _ren_tekst(row.get('SearchableStartDate')), 'tider': tider,
+            'kode': kode, 'tekst': ' '.join(feil) if kode == 'ao' else ''}
+
+
+_HOLDT_TEKST = {'art': 'AO godtok ikke artsnavnet', 'tid': 'til-tiden er før fra-tiden',
+                'ukjent': 'AO oppga ingen grunn'}
+
+
+def _describe_held_back(rader, limit=3):
+    """Kort tekst om radene fra `_les_holdt_rad`, til loggen og eldre appversjoner."""
+    biter = [f"{' '.join([r['art'], r['dato'], *r['tider'][:1]])} ({r['tekst'] or _HOLDT_TEKST[r['kode']]})"
+             for r in rader[:limit]]
+    if len(rader) > limit:
+        biter.append(f'+{len(rader) - limit} til')
     return ', '.join(biter)
+
+
+def _publiserte_nr(observations, rows, rader, held_back, unmatched):
+    """Plassene i `observations` som sikkert er publisert, eller None når det ikke kan avgjøres.
+
+    Appen merker disse som sendt. Et funn merkes derfor bare når alle radene i AOs kø er gjenkjent, og
+    ingen av dem kan være dette funnet. To like funn der ett ble liggende, blir stående umerket.
+    """
+    if len(rader) != held_back:
+        return None
+    nokler = []
+    for obs in observations:
+        # Nøyaktig det som ble sendt: art, fra-dato og fra-/til-klokkeslett
+        k = observations_to_csv([obs]).split('\n')[1].split('\t')
+        nokler.append((' '.join(k[0].split()).casefold(), k[6], [x for x in (k[8], k[9]) if x]))
+    holdt = set()
+    for row, rad in zip(rows, rader):
+        markert = [i for i, obs in enumerate(observations)
+                   if obs.get('_importMarker') and obs['_importMarker'] in (row.get('PrivateCommentLong') or '')]
+        treff = markert or [i for i, n in enumerate(nokler) if n == (rad['art'].casefold(), rad['dato'], rad['tider'])]
+        if not treff:
+            return None
+        holdt.update(treff)
+    return [i for i, obs in enumerate(observations) if i not in holdt and _obs_label(obs) not in unmatched]
 
 
 def _decode_data_url(data_url):
@@ -1649,10 +1685,24 @@ def post_with_curl(observations, login_token=None, auth_cookie=None, area_id='',
         result['message'] += (f' — {len(unmatched_for_publish)} kunne ikke identifiseres entydig i AOs '
                               'gjennomgangskø og ble ikke publisert (ligger fortsatt der)')
     if held_back:
-        detaljer = _describe_held_back(login_token, auth_cookie, temp_sighting_ids=temp_sighting_ids)
+        rows = review_queue_rows(login_token, auth_cookie, size=queue_size) or []
+        if temp_sighting_ids is not None:
+            # Andres ventende funn i køen skal ikke listes som våre (docs/ao-publish-selective-capture.md)
+            rows = [r for r in rows if str(r.get('TemporarySightingId')) in {str(x) for x in temp_sighting_ids}]
+        holdt = [_les_holdt_rad(r) for r in rows]
+        detaljer = _describe_held_back(holdt)
         logger.warning(f'[AO-HTTPX] {held_back} observasjon(er) ble ikke publisert: {detaljer or "ukjent årsak"}')
         result['heldBack'] = held_back
         result['heldBackDetails'] = detaljer
+        result['holdt'] = holdt
+        try:
+            publiserte = _publiserte_nr(observations, rows, holdt, held_back, unmatched_for_publish)
+        except Exception as e:
+            # Funnene er alt publisert. En feil her skal aldri se ut som en mislykket sending.
+            logger.warning(f'[AO-HTTPX] Kunne ikke avgjøre hvilke funn som er publisert: {type(e).__name__}')
+            publiserte = None
+        if publiserte is not None:
+            result['publisertNr'] = publiserte
         result['message'] = (f'{published_count} importert, men {held_back} ble ikke publisert '
                              '— de ligger til gjennomgang på AO')
     return result

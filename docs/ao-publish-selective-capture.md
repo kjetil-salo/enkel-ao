@@ -149,6 +149,12 @@ Scoped publisering er bevisst stille i selve mekanikken, men ikke overfor bruker
 - **Etter sending:** `notPublished` (vår fail-safe: fant ikke raden igjen) og `heldBack`
   (AO underkjente raden) vises i ÉN samlet gul boks med artsnavn og lenke til
   gjennomgangssiden. De kan opptre samtidig, og en tidligere variant viste bare den første.
+  - `holdt` (v1.90.4) gir art, tid og grunn per rad. `kode` er `art`, `tid`, `ao` (AOs egen
+    tekst) eller `ukjent`, og oversettes i appen.
+  - `publisertNr` (v1.90.4) er plassene i den innsendte lista som sikkert er publisert. Appen
+    merker bare disse som sendt. Feltet mangler når køradene ikke kan kobles sikkert til
+    funnene, og da merkes ingenting.
+  - Eldre iPhone-apper bruker `heldBack`, `heldBackDetails` og `notPublished`. Ikke fjern dem.
 
 ## Gjenstår å verifisere i felt (etter deploy v1.53.32)
 
