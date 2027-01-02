@@ -311,8 +311,17 @@
                 .loc-dot { width:8px !important; height:8px !important; margin-right:6px !important; }
                 .row .icon-btn { height:34px !important; }
               }
+              #loc-btn { white-space: nowrap; }
+              #loc-naermeste-btn .ikon-naermeste { color: var(--accent); }
+              /* De smaleste telefonene: plass til alle fire knappene på én linje */
+              @media (max-width: 385px) {
+                #gps-controls-row { gap: 6px !important; }
+                #loc-btn { padding: 6px 8px !important; }
+                #loc-naermeste-btn, #create-site-btn { min-width: 38px !important; padding: 6px 7px !important; }
+              }
             </style>
             <button class="icon-btn" id="loc-map-btn" aria-label="Åpne kart" title="Åpne kart" data-i18n-attr="aria-label:main.map_btn.open_title" style="font-size:1.5em;padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);height:38px;min-width:46px;transition:all 0.2s;box-shadow:0 2px 8px rgba(59,130,246,0.10);">🗺️<span id="loc-map-btn-label" style="font-size:0.8rem;font-weight:600;margin-left:6px;vertical-align:middle;">Kart</span></button>
+            <button type="button" class="icon-btn" id="loc-naermeste-btn" aria-label="Velg nærmeste lokasjon" title="Velg nærmeste lokasjon" data-i18n-attr="aria-label:main.naermeste.knapp,title:main.naermeste.knapp" style="padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--accent);height:38px;min-width:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(59,130,246,0.10);"><svg class="ikon-naermeste" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/><circle cx="12" cy="12" r="2.6" fill="#ef4444" stroke="none"/></svg></button>
             <button class="icon-btn" id="create-site-btn" aria-label="Opprett ny AO-lokasjon" title="Opprett ny AO-lokasjon" data-i18n-attr="aria-label:index.create_site.btn_title,title:index.create_site.btn_title" style="font-size:1.3em;padding:6px 10px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);height:38px;min-width:46px;transition:all 0.2s;display:none;box-shadow:0 2px 8px rgba(59,130,246,0.10);">➕</button>
           </div>
           <div id="radius-row" class="radius-row" style="display:none;">

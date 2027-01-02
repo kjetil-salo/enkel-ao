@@ -1604,14 +1604,16 @@ async function init() {
     },
   });
   velgNaermesteFraUrl(settLokalitet);
-  const naermesteBtn = document.getElementById('loc-pinned-naermeste-btn');
-  if (naermesteBtn) {
-    naermesteBtn.addEventListener('click', async () => {
-      naermesteBtn.disabled = true;
+  // Siktet finnes både i den åpne lokasjonsboksen og i den festede linja.
+  const naermesteKnapper = ['loc-naermeste-btn', 'loc-pinned-naermeste-btn']
+    .map((id) => document.getElementById(id)).filter(Boolean);
+  for (const knapp of naermesteKnapper) {
+    knapp.addEventListener('click', async () => {
+      naermesteKnapper.forEach((k) => { k.disabled = true; });
       try {
         await velgNaermeste(settLokalitet);
       } finally {
-        naermesteBtn.disabled = false;
+        naermesteKnapper.forEach((k) => { k.disabled = false; });
       }
     });
   }
@@ -1633,7 +1635,7 @@ async function velgNaermesteFraUrl(settLokalitet) {
   await velgNaermeste(settLokalitet);
 }
 
-/** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også siktet i lokasjonslinja. */
+/** Finn og velg nærmeste lokalitet, og vis kort hvilken det ble. Også siktet i lokasjonsboksen og -linja. */
 async function velgNaermeste(settLokalitet) {
   showToast(t('main.naermeste.finner'), { raw: true, duration: 10000, stor: true });
   const res = await finnNaermeste(appState.currentPosition);
